@@ -1,0 +1,163 @@
+/* 精灵物语 · 主线剧情章节（前后端共用）
+ * 剧情进度全部从权威存档字段推导：章节解锁条件只看存档，不信任客户端。
+ * 已读标记记录在 save.progress.flags，格式为 'story:<id>:read'，由服务端写入并发奖。
+ * v2 主流程无第三人称 3D 世界，剧情通过主面板「剧情」入口播放多段对话呈现。 */
+
+import type { SaveData } from './types';
+import type { QuestReward } from './quests';
+
+/** 章节解锁条件：文案用于锁定态提示，met 从权威存档判断 */
+export interface StoryRequirement {
+  text: string;
+  met: (save: SaveData) => boolean;
+}
+
+export interface StoryChapter {
+  id: string;
+  stage: number;
+  title: string;
+  subtitle: string;
+  /** 主说话人（对话头像与署名） */
+  speaker: string;
+  /** 多段对话台词，逐句点击推进 */
+  lines: string[];
+  /** 解锁条件 */
+  require: StoryRequirement;
+  /** 首次阅读奖励（服务端权威发放，仅一次） */
+  reward: QuestReward;
+}
+
+/** 已读标记 key */
+export const storyFlag = (id: string) => `story:${id}:read`;
+
+/**
+ * 主线章节：6 段连贯剧情，与任务链、副本解锁、P0 新内容呼应。
+ * 顺序即主线推进顺序；每章解锁条件只依赖权威存档字段。
+ */
+export const STORY_CHAPTERS: StoryChapter[] = [
+  {
+    id: 'awaken', stage: 1,
+    title: '第一章 · 青芽的晨光',
+    subtitle: '村长 木老',
+    speaker: '村长 木老',
+    lines: [
+      '天刚亮，青芽村的喷泉就已经响起了水声。',
+      '你来了。昨天挑选伙伴时，我看到你眼里的光——和当年的冒险家们一模一样。',
+      '精灵不是用来征服的，而是一起长大的伙伴。记住这一点，你的旅途就不会走偏。',
+      '村外有片微风草原，那里有野生的焰苗兽。去吧，让我看看你能走多远。'
+    ],
+    require: { text: '选择初始伙伴后开启', met: (s) => s.progress.flags.includes('story:starter_chosen') },
+    reward: { coins: 30 }
+  },
+  {
+    id: 'first_trail', stage: 2,
+    title: '第二章 · 踏过草叶',
+    subtitle: '向导 小岚',
+    speaker: '向导 小岚',
+    lines: [
+      '嘿！这么快就出来了？我还以为你会先在村里转两圈呢。',
+      '副本里每点一次「探索」，都可能遇到精灵、捡到道具，也可能什么都没有——这就是冒险。',
+      '别急着往深处冲，先把每一步走稳。走满三十步，木老会给你一份小奖励。',
+      '对了，遇到野生精灵别慌，先观察它的属性再决定打法。'
+    ],
+    require: { text: '在副本中探索 5 次后开启', met: (s) => s.profile.steps >= 5 },
+    reward: { ball: 3 }
+  },
+  {
+    id: 'first_win', stage: 3,
+    title: '第三章 · 第一场胜利',
+    subtitle: '村长 木老',
+    speaker: '村长 木老',
+    lines: [
+      '听说你赢了第一场对战。做得好。',
+      '战斗不是比谁的声音大，而是比谁更懂自己的伙伴。属性相克、技能选择、换人时机——每一样都是学问。',
+      '赢了别骄傲，输了也别气馁。真正的训练家，是从每一次对战里学到东西的人。',
+      '拿着这些活力草，下次战斗会用得上。'
+    ],
+    require: { text: '赢得 1 场对战解锁', met: (s) => s.profile.wins >= 1 },
+    reward: { herb: 3 }
+  },
+  {
+    id: 'bonds', stage: 4,
+    title: '第四章 · 收藏的意义',
+    subtitle: '向导 小岚',
+    speaker: '向导 小岚',
+    lines: [
+      '哇，你的图鉴已经记录了好几种精灵了！',
+      '你知道吗，图鉴不只是名单。每记录一种精灵，就多一分对这片大陆的了解。',
+      '有些精灵白天见不到，有些藏在很深的副本里。慢慢找，别急。',
+      '等你抓到三种不同的伙伴，再来找我，我有一样东西给你。'
+    ],
+    require: { text: '捕获 3 种精灵后开启', met: (s) => s.pokedex.caught.length >= 3 },
+    reward: { coins: 80, ball: 2 }
+  },
+  {
+    id: 'growth', stage: 5,
+    title: '第五章 · 成长的重量',
+    subtitle: '村长 木老',
+    speaker: '村长 木老',
+    lines: [
+      '你的伙伴已经长到十级了。它比你初见时强了太多。',
+      '有些精灵在成长到某个阶段会发生变化——长出新的力量，换上新的模样。那叫进化。',
+      '但请记住，变强不代表变陌生。它还是那个陪你走过第一片草原的伙伴。',
+      '带着这份心意继续前进吧，青芽村永远为你留着灯。'
+    ],
+    require: { text: '任意伙伴达到 Lv.10 后开启', met: (s) => s.team.some(m => m.level >= 10) },
+    reward: { herb: 5, coins: 100 }
+  },
+  {
+    id: 'horizon', stage: 6,
+    title: '终章 · 更远的大陆',
+    subtitle: '商店老板 阿布',
+    speaker: '商店老板 阿布',
+    lines: [
+      '哟，大冒险家回来了！我看你图鉴都快填满了，事迹都传到我店里来了。',
+      '既然你走遍了草原、溪谷和岩洞，是时候听听那些更远地方的故事了。',
+      '北方有一片霜寒冰原，终年飘雪，住着披着冰甲的精灵；南方是熔火山地，岩浆裂缝里藏着火系的精灵。',
+      '那两条路比你现在走过的一切都险。但以你的本事——嘿，我看好你。',
+      '路，就在你脚下。青芽村的补给，随时给你备着。'
+    ],
+    require: { text: '捕获 12 种精灵后开启', met: (s) => s.pokedex.caught.length >= 12 },
+    reward: { coins: 300, ball: 10 }
+  }
+];
+
+export interface StoryView {
+  id: string;
+  stage: number;
+  title: string;
+  subtitle: string;
+  speaker: string;
+  lines: string[];
+  unlocked: boolean;
+  read: boolean;
+  requireText: string;
+  reward: QuestReward;
+}
+
+/** 计算单章在存档中的视图状态 */
+export function storyView(def: StoryChapter, save: SaveData): StoryView {
+  return {
+    id: def.id, stage: def.stage, title: def.title, subtitle: def.subtitle,
+    speaker: def.speaker, lines: def.lines,
+    unlocked: def.require.met(save),
+    read: save.progress.flags.includes(storyFlag(def.id)),
+    requireText: def.require.text,
+    reward: def.reward
+  };
+}
+
+/** 全部章节视图 */
+export function allStoryViews(save: SaveData): StoryView[] {
+  return STORY_CHAPTERS.map(def => storyView(def, save));
+}
+
+/** 已读章节数 */
+export function storyReadCount(save: SaveData): number {
+  return STORY_CHAPTERS.filter(def => save.progress.flags.includes(storyFlag(def.id))).length;
+}
+
+/** 当前可读（已解锁且未读）的下一章，无则返回 null */
+export function nextStoryChapter(save: SaveData): StoryView | null {
+  return allStoryViews(save).find(v => v.unlocked && !v.read) || null;
+}

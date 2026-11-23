@@ -2,7 +2,7 @@
  * 思路：按 SPIRIT_CELL 裁出每格，用 flood-fill 从四边抠掉「与边缘连通的纯白背景」，
  * 只抠纯白（r/g/b>240 且接近），保留精灵内部的白色区域（如风羽兽的白羽）。
  * 加载完成后供 drawSpiritSprite 同步取用；未加载时调用方回退程序化绘制。 */
-import { SPIRIT_SHEETS, SPIRIT_CELL } from './config';
+import { SPIRIT_SHEETS, SPIRIT_CELL, SPIRIT_LAYOUT } from './config';
 
 const cache = new Map<number, HTMLCanvasElement>();
 let state: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
@@ -41,9 +41,9 @@ function cutout(cell: HTMLCanvasElement): HTMLCanvasElement {
   return cell;
 }
 
-/** 从群像裁出某物种的单格（3列×2行），返回带透明背景的 canvas */
-function cropCell(img: HTMLImageElement, col: number, row: number): HTMLCanvasElement {
-  const cw = Math.floor(img.naturalWidth / 3), ch = Math.floor(img.naturalHeight / 2);
+/** 从群像裁出某物种的单格（列/行数按所属图集布局），返回带透明背景的 canvas */
+function cropCell(img: HTMLImageElement, col: number, row: number, cols: number, rows: number): HTMLCanvasElement {
+  const cw = Math.floor(img.naturalWidth / cols), ch = Math.floor(img.naturalHeight / rows);
   const cell = document.createElement('canvas');
   cell.width = cw; cell.height = ch;
   const ctx = cell.getContext('2d')!;
@@ -69,7 +69,8 @@ export function preloadSpirits(): Promise<void> {
             const sid = Number(species);
             const [col, row, sheet = 0] = SPIRIT_CELL[sid];
             if (sheet !== sheetIdx || !imgs[sheet]) continue;
-            cache.set(sid, cropCell(imgs[sheet]!, col, row));
+            const layout = SPIRIT_LAYOUT[sheet] || SPIRIT_LAYOUT[0];
+            cache.set(sid, cropCell(imgs[sheet]!, col, row, layout.cols, layout.rows));
           }
         } catch (e) {
           console.warn('spirit cutout failed', e);

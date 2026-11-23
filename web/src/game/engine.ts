@@ -1,6 +1,6 @@
 /* 精灵物语 · 游戏引擎：地图探索（可见野怪）+ 投球出战动画 + 回合战斗，纯逻辑，通过 onUpdate 通知 React */
-import type { Monster, SaveData, BattleSettleDto, CaptureSettleDto, SettleResult } from '@shared/types';
-import { TILE, SKILLS, TYPES, TYPE_CHART, MONSTERS, ENCOUNTERS } from './config';
+import type { Monster, SaveData, BattleSettleDto, CaptureSettleDto, SettleResult, BallId, Race } from '@shared/types';
+import { TILE, SKILLS, TYPES, TYPE_CHART, MONSTERS, ENCOUNTERS, BALLS, isBallId, speciesRace } from './config';
 import { isWalkable } from './sprites';
 import { rnd, newMonster, maxHpFor } from './model';
 import { checksum, seededRandom, captureRate, grantExp } from '@shared/rules';
@@ -41,7 +41,7 @@ export interface BattleView {
   ally: Monster;
   message: string;
   options: string[];
-  mode: 'main' | 'skills';
+  mode: 'main' | 'skills' | 'balls';
   allyFx: 'idle' | 'attack' | 'hurt' | 'heal';
   enemyFx: 'idle' | 'attack' | 'hurt';
   ballFx: { t: number; caught: boolean } | null;
@@ -91,6 +91,7 @@ export class GameEngine {
   // 权威结算上下文
   private battleId = '';
   private battleSeed = 0;
+  private captureSeq = 0;   // 每次投球独立计数，生成唯一 captureId 与 seed，避免服务端幂等键冲突
   private rounds = 0;
   private herbsUsed = 0;
   private settled = false;
@@ -426,6 +427,7 @@ export class GameEngine {
   private resetBattleContext() {
     this.battleId = 'b_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 1e6).toString(36);
     this.battleSeed = Math.floor(Math.random() * 1e9);
+    this.captureSeq = 0;
     this.rounds = 0; this.herbsUsed = 0; this.settled = false;
   }
 
@@ -434,14 +436,14 @@ export class GameEngine {
     this.resetBattleContext();
     const base = MONSTERS[s.enemy.species], maxHp = maxHpFor(s.enemy.species, s.enemy.level);
     const enemy: Monster = {
-      id: 'wild_' + Date.now(), species: s.enemy.species, level: s.enemy.level, exp: 0, iv: [8, 8, 8, 8],
+      id: 'wild_' + Date.now(), species: s.enemy.species, race: speciesRace(s.enemy.species), level: s.enemy.level, exp: 0, iv: [8, 8, 8, 8],
       skills: [...base.skills], hp: maxHp, maxHp, gender: Math.random() < 0.5 ? 'male' : 'female', nature: '野生'
     };
     this.state.summon = null;
     this.state.scene = 'battle';
     this.state.battle = {
       enemy, ally: this.save.team[this.allyIndex], message: `野生的 ${base.name} 出现了！`,
-      options: ['技能', '灵兽球', '活力草', '逃跑'], mode: 'main',
+      options: ['技能', '精灵球', '活力草', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: ''
     };
   }
@@ -451,14 +453,14 @@ export class GameEngine {
     this.resetBattleContext();
     const base = MONSTERS[speciesId], maxHp = maxHpFor(speciesId, level);
     const enemy: Monster = {
-      id: 'wild_' + Date.now(), species: speciesId, level, exp: 0, iv: [8, 8, 8, 8],
+      id: 'wild_' + Date.now(), species: speciesId, race: speciesRace(speciesId), level, exp: 0, iv: [8, 8, 8, 8],
       skills: [...base.skills], hp: maxHp, maxHp, gender: Math.random() < 0.5 ? 'male' : 'female', nature: '野生'
     };
     this.allyIndex = Math.max(0, this.save.team.findIndex(m => m.hp > 0));
     this.state.scene = 'battle';
     this.state.battle = {
       enemy, ally: this.save.team[this.allyIndex], message: `野生的 ${base.name} 出现了！`,
-      options: ['技能', '灵兽球', '活力草', '逃跑'], mode: 'main',
+      options: ['技能', '精灵球', '活力草', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: ''
     };
     if (!this.save.pokedex.seen.includes(speciesId)) this.save.pokedex.seen.push(speciesId);
@@ -493,12 +495,13 @@ export class GameEngine {
     };
   }
 
-  battleAction(action: 'fight' | 'ball' | 'herb' | 'run' | 'back' | 'skill', skillIdx?: number) {
+  battleAction(action: 'fight' | 'ball' | 'throw_ball' | 'herb' | 'run' | 'back' | 'skill', skillIdx?: number, ballId?: BallId) {
     const b = this.state.battle; if (!b || b.ballFx) return;
     if (action === 'skill') { if (skillIdx !== undefined) this.useSkill(skillIdx); return; }
     if (action === 'fight') { b.mode = 'skills'; return; }
+    if (action === 'ball') { b.mode = 'balls'; return; }       // 进入选球子菜单
+    if (action === 'throw_ball') { b.mode = 'main'; if (ballId) this.throwBall(ballId); return; }
     if (action === 'back') { b.mode = 'main'; return; }
-    if (action === 'ball') return this.throwBall();
     if (action === 'herb') return this.useHerb();
     if (action === 'run') return this.runAway();
   }
@@ -561,21 +564,34 @@ export class GameEngine {
     }, 380);
   }
 
-  private throwBall() {
-    const b = this.state.battle; if (!b || this.settled || b.ballFx) return;
-    if (!this.save.bag.ball) { this.setBattleMsg('没有灵兽球了！'); return; }
-    this.setBattleMsg('掷出了灵兽球……');
+  private throwBall(ballId: BallId) {
+    const b = this.state.battle;
+    // 只有战斗真正结束（settled）或球动画进行中才拦截；捕获失败不再置 settled，允许反复投球
+    if (!b || this.settled || b.ballFx) return;
+    if (!isBallId(ballId)) { this.setBattleMsg('无效的精灵球！'); return; }
+    const ball = BALLS[ballId];
+    if (!this.save.bag[ballId]) { this.setBattleMsg(`没有${ball.name}了！`); return; }
+
+    // 每次投球生成独立的 captureId 与 seed：
+    //  - captureId 避免服务端按 battleId 的幂等把第 2 次投球判为重复结算（3003）
+    //  - 新 seed 让每次投球都是一次全新判定，否则同 seed+同血量结果恒定、再投也无意义
+    const seq = ++this.captureSeq;
+    const captureId = this.battleId + '_c' + seq;
+    const captureSeed = (this.battleSeed + seq * 7919) >>> 0;
+    const enemyRace: Race = speciesRace(b.enemy.species);
+    this.setBattleMsg(`掷出了${ball.name}……`);
     this.onSfx('throw');
-    // 用同一种子本地预测捕获结果，仅用于球的摇晃/发光动画，保证流畅
-    const rate = captureRate(b.enemy.hp, b.enemy.maxHp);
-    const predicted = seededRandom(this.battleSeed + 707)() < rate;
+    const rate = captureRate(b.enemy.hp, b.enemy.maxHp, ballId, enemyRace);
+    const predicted = seededRandom(captureSeed + 707)() < rate;
     b.ballFx = { t: 0, caught: predicted };
     const dto: CaptureSettleDto = {
-      battleId: this.battleId, enemySpecies: b.enemy.species, enemyLevel: b.enemy.level,
+      battleId: captureId, ballId, enemySpecies: b.enemy.species, enemyRace,
+      enemyLevel: b.enemy.level,
       enemyHp: b.enemy.hp, enemyMaxHp: b.enemy.maxHp, allyIndex: this.allyIndex,
-      seed: this.battleSeed, clientChecksum: ''
+      seed: captureSeed, clientChecksum: ''
     };
-    const payload = [dto.battleId, dto.enemySpecies, dto.enemyLevel, dto.enemyHp, dto.enemyMaxHp, dto.allyIndex, dto.seed].join('|');
+    // 字段顺序须与服务端 GameService.capturePayload 完全一致，否则校验和不符
+    const payload = [dto.battleId, dto.ballId, dto.enemySpecies, dto.enemyRace, dto.enemyLevel, dto.enemyHp, dto.enemyMaxHp, dto.allyIndex, dto.seed].join('|');
     dto.clientChecksum = checksum(payload);
     const enemySpecies = b.enemy.species, ally = b.ally;
 
@@ -591,24 +607,26 @@ export class GameEngine {
       if (res && res.ok && res.result) {
         const authoritative = res.result;
         this.applyAuthoritative(authoritative);
-        this.settled = true;
         if (authoritative.caught) {
+          this.settled = true; // 捕获成功 → 战斗结束，此后不再接受任何战斗操作
           this.onSfx('catch');
           this.setBattleMsg(`啪！捕获成功！${MONSTERS[enemySpecies].name} 加入了队伍。`);
           authoritative.events.filter(e => e.type !== 'info').forEach(e => this.onDialog([e.text]));
           setTimeout(() => this.endBattle(), 1100);
         } else {
+          // 捕获失败：战斗继续，可立即再次投球。保持精灵引用为权威存档对象，恢复主操作态。
           this.onSfx('miss');
-          this.setBattleMsg('可惜！它挣脱了灵兽球！');
-          // 权威存档已扣球/写入，继续战斗需保持引用为权威存档里的精灵
+          this.setBattleMsg(`可惜！它挣脱了${ball.name}！再掷一颗试试？`);
           b.ally = this.save.team[this.allyIndex] || ally;
-          setTimeout(() => this.enemyTurn(), 700);
+          b.mode = 'main';
+          this.onSaveDirty();
+          setTimeout(() => { if (this.state.battle && !this.settled) this.enemyTurn(); }, 700);
         }
       } else {
-        // 降级：网络失败时本地判定（其他字段仍本地计算，保证可玩）
-        this.settled = true;
-        this.save.bag.ball = Math.max(0, this.save.bag.ball - 1);
+        // 降级：网络失败时本地判定（保证可玩）
+        this.save.bag[ballId] = Math.max(0, (this.save.bag[ballId] || 0) - 1);
         if (predicted) {
+          this.settled = true;
           this.onSfx('catch');
           this.setBattleMsg(`啪！捕获成功！${MONSTERS[enemySpecies].name} 加入了队伍。`);
           if (!this.save.pokedex.caught.includes(enemySpecies)) this.save.pokedex.caught.push(enemySpecies);
@@ -619,8 +637,11 @@ export class GameEngine {
           setTimeout(() => this.endBattle(), 1100);
         } else {
           this.onSfx('miss');
-          this.setBattleMsg('可惜！它挣脱了灵兽球！');
-          setTimeout(() => this.enemyTurn(), 700);
+          this.setBattleMsg(`可惜！它挣脱了${ball.name}！再掷一颗试试？`);
+          b.ally = this.save.team[this.allyIndex] || ally;
+          b.mode = 'main';
+          this.onSaveDirty();
+          setTimeout(() => { if (this.state.battle && !this.settled) this.enemyTurn(); }, 700);
         }
       }
     }, 1900);

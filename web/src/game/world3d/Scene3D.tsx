@@ -138,10 +138,13 @@ function Npcs({ engine, mapId }: { engine: GameEngine; mapId: MapId }) {
 /** 跟随伙伴：小的 AI 精灵广告牌 */
 function Follower({ engine }: { engine: GameEngine }) {
   const group = useRef<THREE.Group>(null);
-  const species = engine.save.team[0]?.species || 1;
-  // SPIRIT_CELL 现为 [col,row,sheet]，旧 3D 玩法只用初代图集，取前两项
+  let species = engine.save.team[0]?.species || 1;
+  // SPIRIT_CELL 现为 [col,row,sheet]，旧 3D 玩法只用初代图集(sheet 0)；
+  // 妖精族属 sheet 2，若设为出战则回退到初始伙伴，避免用错格裁切导致错位显示
   const cell = SPIRIT_CELL[species] || [0, 0, 0];
-  const tex = useBillboardTexture(ART.spirits, 'white', [cell[0], cell[1]]);
+  if ((cell[2] || 0) !== 0) species = 1;
+  const safeCell = SPIRIT_CELL[species] || [0, 0, 0];
+  const tex = useBillboardTexture(ART.spirits, 'white', [safeCell[0], safeCell[1]]);
   useFrame(({ clock }) => {
     if (!group.current) return;
     const p = engine.state.player;
@@ -160,7 +163,8 @@ function Follower({ engine }: { engine: GameEngine }) {
 function WildMonster({ wild, engine }: { wild: WildSpirit; engine: GameEngine }) {
   const group = useRef<THREE.Group>(null);
   const wildCell = SPIRIT_CELL[wild.species] || [0, 0, 0];
-  const tex = useBillboardTexture(ART.spirits, 'white', [wildCell[0], wildCell[1]]);
+  const safeWild = (wildCell[2] || 0) === 0 ? wildCell : [0, 0, 0];
+  const tex = useBillboardTexture(ART.spirits, 'white', [safeWild[0], safeWild[1]]);
   useFrame(({ clock }) => {
     if (!group.current) return;
     const [x, z] = pxToWorld(wild.x, wild.y);

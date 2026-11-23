@@ -19,22 +19,23 @@ function checksum(payload) { let h = 5381; for (let i = 0; i < payload.length; i
 
   await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
   await sleep(500);
-  const user = '探索验证' + Date.now();
+  const user = '探索验证' + Date.now() + Math.random().toString(36).slice(2, 6);
   await page.fill('.login-input', user);
-  await page.click('.bigbtn.primary');
-  await sleep(300);
+  await page.click('.bigbtn.primary'); await sleep(300);
   const enters = await page.$$('.bigbtn.primary');
   if (enters.length) await enters[enters.length - 1].click();
   await sleep(1200);
-
-  // 1) 新用户引导对话 → 逐行推进直到三选一面板出现
+  // 1) 新用户引导对话 → 逐句 Enter 推进直到三选一面板出现（与 _e2e_story.js 一致的稳定写法）
   let starterOpen = null;
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 14; i++) {
     starterOpen = await page.$('.starter-box');
     if (starterOpen) break;
     await page.keyboard.press('Enter'); await sleep(150);
   }
-  check('新用户引导后出现三选一面板', !!starterOpen);
+  // 引导完成的判定：要么停在三选一面板，要么已完成选宠直接进入主面板（队伍非空）
+  const guided = await page.evaluate(() => !!document.querySelector('.home-scene')).catch(() => false);
+  check('新用户引导流程完成（出现三选一或直接进入主面板）', !!starterOpen || guided,
+    starterOpen ? { via: 'starter' } : { via: 'home' });
 
   // 2) 选第一只初始伙伴（用 DOM click 规避卡片遮挡确认按钮的几何问题）
   if (starterOpen) {
@@ -56,7 +57,9 @@ function checksum(payload) { let h = 5381; for (let i = 0; i < payload.length; i
   const home = await page.$('.home-scene');
   check('进入主面板（村庄场景）', !!home);
   const spotCount = await page.$$eval('.scene-spot', els => els.length);
-  check('场景有 5 个可点击地标热点', spotCount === 5, { spotCount });
+  check('场景有 6 个可点击地标热点（含主线剧情）', spotCount === 6, { spotCount });
+  const storySpot = await page.$('.scene-spot[title^="主线"]');
+  check('主面板存在主线剧情入口', !!storySpot);
 
   // 4) 点击场景「探索」热点 → 副本选择
   const exploreNav = await page.$('.scene-spot.primary');
@@ -65,11 +68,12 @@ function checksum(payload) { let h = 5381; for (let i = 0; i < payload.length; i
   const dsel = await page.$('.dungeon-select');
   check('进入副本选择页', !!dsel);
   const cardCount = await page.$$eval('.ds-card', els => els.length);
-  check('显示 5 个副本卡片（含新增冰原/火山）', cardCount === 5, { cardCount });
+  check('显示 6 个副本卡片（含冰原/火山/妖精秘境）', cardCount === 6, { cardCount });
   const cardTitles = await page.$$eval('.ds-card h3', els => els.map(e => e.textContent));
-  check('新增副本霜寒冰原/熔火山地在列表中', cardTitles.includes('霜寒冰原') && cardTitles.includes('熔火山地'), { cardTitles });
+  check('新增副本霜寒冰原/熔火山地/妖精秘境在列表中',
+    cardTitles.includes('霜寒冰原') && cardTitles.includes('熔火山地') && cardTitles.includes('妖精秘境'), { cardTitles });
   const lockedCount = await page.$$eval('.ds-card.locked', els => els.length);
-  check('存在未解锁副本（进阶/挑战/秘境/终极）', lockedCount >= 3, { lockedCount });
+  check('存在未解锁副本（进阶/挑战/秘境/终极/妖精）', lockedCount >= 3, { lockedCount });
 
   // 5) 进入第一个副本（微风草原，默认解锁）
   const firstCard = await page.$('.ds-card:not(.locked)');

@@ -5,11 +5,15 @@ import { store } from '../common/store';
 import {
   ERR, SaveData, Monster, BattleSettleDto, CaptureSettleDto, SettleResult,
   QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult,
-  ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult
+  ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult,
+  StoryAdvanceDto, StoryAdvanceResult,
+  TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto,
+  TeamOpResult, ItemUseResult
 } from '../../../shared/types';
 import { seededRandom, captureRate, grantExp, makeMonster, checksum } from '../../../shared/rules';
-import { MONSTERS } from '../../../shared/gamedata';
+import { MONSTERS, BALLS, isBallId, speciesRace } from '../../../shared/gamedata';
 import { QUESTS, questFlag } from '../../../shared/quests';
+import { STORY_CHAPTERS, storyFlag } from '../../../shared/story';
 import { STARTER_CHOICES, SHOP_ITEMS } from '../../../shared/maps';
 import { DUNGEONS, isDungeonId, isDungeonUnlocked, pickWeighted, type DungeonId } from '../../../shared/dungeons';
 import { ITEMS } from '../../../shared/gamedata';
@@ -39,7 +43,8 @@ export class GameService {
     return [d.battleId, d.result, d.enemySpecies, d.enemyLevel, d.allyIndex, d.rounds, d.herbsUsed, d.seed].join('|');
   }
   private capturePayload(d: CaptureSettleDto) {
-    return [d.battleId, d.enemySpecies, d.enemyLevel, d.enemyHp, d.enemyMaxHp, d.allyIndex, d.seed].join('|');
+    // 字段顺序须与前端 GameEngine.throwBall 完全一致
+    return [d.battleId, d.ballId, d.enemySpecies, d.enemyRace, d.enemyLevel, d.enemyHp, d.enemyMaxHp, d.allyIndex, d.seed].join('|');
   }
 
   private validCommon(uid: number, battleId: string, payload: string, clientChecksum: string): string | null {
@@ -124,14 +129,23 @@ export class GameService {
     if (dto.enemyHp < 0 || dto.enemyHp > dto.enemyMaxHp || dto.enemyMaxHp <= 0) {
       return { code: ERR.BAD_PARAMS, message: '非法血量', data: null };
     }
+    // 球种白名单：拒绝伪造的球 id（否则可绕过概率/库存校验）
+    if (!isBallId(dto.ballId)) return { code: ERR.BAD_PARAMS, message: '非法精灵球', data: null };
+    // 种族复核：不信任客户端上报的 enemyRace，按物种配置权威推导
+    const trueRace = speciesRace(dto.enemySpecies);
+    if (dto.enemyRace !== trueRace) return { code: ERR.BAD_PARAMS, message: '种族不符', data: null };
 
     const row = await store.getSave(uid);
     if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
     const save: SaveData = JSON.parse(JSON.stringify(row.data));
-    if ((save.bag.ball || 0) < 1) return { code: ERR.BAD_PARAMS, message: '没有灵兽球了', data: null };
-    save.bag.ball--; // 扣球由服务端权威执行
+    // 扣除玩家实际投出的那一种球（不是固定扣普通球）
+    if ((save.bag[dto.ballId] || 0) < 1) {
+      return { code: ERR.BAD_PARAMS, message: `没有${BALLS[dto.ballId].name}了`, data: null };
+    }
+    save.bag[dto.ballId]--; // 扣球由服务端权威执行
 
-    const rate = captureRate(dto.enemyHp, dto.enemyMaxHp);
+    // 按球种 + 种族对症 + 血量权威重算概率（客户端算出的 predicted 仅用于本地动画）
+    const rate = captureRate(dto.enemyHp, dto.enemyMaxHp, dto.ballId, trueRace);
     const rng = seededRandom(dto.seed + 707);
     const caught = rng() < rate;
     const events: ExpEventLike[] = [];
@@ -306,8 +320,11 @@ export class GameService {
       const amount = reward.min + Math.floor(rng() * (reward.max - reward.min + 1));
       let name = '';
       if (reward.item === 'coins') { save.resources.coins += amount; name = '灵石'; }
-      else if (reward.item === 'ball') { save.bag.ball = (save.bag.ball || 0) + amount; name = ITEMS.ball.name; }
-      else if (reward.item === 'herb') { save.bag.herb = (save.bag.herb || 0) + amount; name = ITEMS.herb.name; }
+      else {
+        // 通用发放：覆盖 6 种球 + 活力草，新增道具无需再改这里
+        save.bag[reward.item] = (save.bag[reward.item] || 0) + amount;
+        name = ITEMS[reward.item as keyof typeof ITEMS]?.name || reward.item;
+      }
       const written = await store.putSave(uid, version + 1, save);
       version = written.version;
       const result: ExploreResult = {
@@ -329,5 +346,144 @@ export class GameService {
     };
     this.explored.set(dto.exploreId, result);
     return { code: ERR.OK, message: 'ok', data: result };
+  }
+
+  /** 主线剧情推进：服务端校验章节存在、解锁条件（从权威存档推导）、防重复阅读。
+   *  客户端只上报章节 id，无法跳过前置剧情或重复领奖；奖励与已读标记由服务端写入。 */
+  async advanceStory(uid: number, dto: StoryAdvanceDto): Promise<{ code: number; message: string; data: StoryAdvanceResult | null }> {
+    if (!uid || !dto?.chapterId) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    const def = STORY_CHAPTERS.find(c => c.id === dto.chapterId);
+    if (!def) return { code: ERR.BAD_PARAMS, message: '章节不存在', data: null };
+
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+
+    // 防重复阅读
+    if (save.progress.flags.includes(storyFlag(def.id))) {
+      return { code: ERR.DUPLICATE_SETTLE, message: '该章节已阅读', data: null };
+    }
+    // 解锁条件：从权威存档实时计算，客户端无法跳过前置
+    if (!def.require.met(save)) {
+      return { code: ERR.BAD_PARAMS, message: '章节尚未解锁', data: null };
+    }
+
+    // 发奖（与任务领奖同一套权威规则）
+    const r = def.reward;
+    if (r.coins) save.resources.coins += r.coins;
+    if (r.ball) save.bag.ball = (save.bag.ball || 0) + r.ball;
+    if (r.herb) save.bag.herb = (save.bag.herb || 0) + r.herb;
+    save.progress.flags.push(storyFlag(def.id));
+
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { chapterId: def.id, reward: r, version: written.version, data: written.data }
+    };
+  }
+
+  /** 在权威存档中定位精灵：返回 { zone, index }。队伍/仓库都算属于该账号。 */
+  private findMonster(save: SaveData, monsterId: string): { zone: 'team' | 'storage'; index: number } | null {
+    const ti = save.team.findIndex(m => m.id === monsterId);
+    if (ti >= 0) return { zone: 'team', index: ti };
+    const si = save.storage.findIndex(m => m.id === monsterId);
+    if (si >= 0) return { zone: 'storage', index: si };
+    return null;
+  }
+
+  /** 队伍重排：把队伍中的精灵移到 toIndex（0 = 设为出战），其余顺延。
+   *  只允许操作队伍内成员，禁止用仓库精灵/他人精灵 id 伪造。 */
+  async reorderTeam(uid: number, dto: TeamReorderDto): Promise<{ code: number; message: string; data: TeamOpResult | null }> {
+    if (!uid || !dto?.monsterId || !Number.isInteger(dto.toIndex)) {
+      return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    }
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const ti = save.team.findIndex(m => m.id === dto.monsterId);
+    if (ti < 0) return { code: ERR.BAD_PARAMS, message: '该精灵不在队伍中', data: null };
+    if (dto.toIndex < 0 || dto.toIndex >= save.team.length) {
+      return { code: ERR.BAD_PARAMS, message: '目标位置非法', data: null };
+    }
+    if (ti === dto.toIndex) return { code: ERR.OK, message: '位置未变', data: null };
+
+    const [moved] = save.team.splice(ti, 1);
+    save.team.splice(dto.toIndex, 0, moved);
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { action: 'reorder', monsterId: dto.monsterId, message: '队伍顺序已调整', version: written.version, data: written.data }
+    };
+  }
+
+  /** 队伍/仓库搬运：队伍上限 6；从队伍移出时禁止清空最后一只。 */
+  async storeTeam(uid: number, dto: TeamStoreDto): Promise<{ code: number; message: string; data: TeamOpResult | null }> {
+    if (!uid || !dto?.monsterId || (dto.to !== 'team' && dto.to !== 'storage')) {
+      return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    }
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const found = this.findMonster(save, dto.monsterId);
+    if (!found) return { code: ERR.BAD_PARAMS, message: '找不到该精灵', data: null };
+
+    if (dto.to === 'team') {
+      if (found.zone === 'team') return { code: ERR.BAD_PARAMS, message: '该精灵已在队伍中', data: null };
+      if (save.team.length >= 6) return { code: ERR.BAD_PARAMS, message: '队伍已满（最多 6 只）', data: null };
+      const [m] = save.storage.splice(found.index, 1);
+      save.team.push(m);
+    } else {
+      if (found.zone === 'storage') return { code: ERR.BAD_PARAMS, message: '该精灵已在仓库中', data: null };
+      if (save.team.length <= 1) return { code: ERR.BAD_PARAMS, message: '队伍至少保留 1 只精灵', data: null };
+      const [m] = save.team.splice(found.index, 1);
+      save.storage.push(m);
+    }
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { action: 'store', monsterId: dto.monsterId, message: dto.to === 'team' ? '已调入队伍' : '已移入仓库', version: written.version, data: written.data }
+    };
+  }
+
+  /** 放生：只能放生仓库中的精灵，按等级返还灵石（等级×2，防刷）；队伍成员需先移入仓库。 */
+  async releaseMonster(uid: number, dto: TeamReleaseDto): Promise<{ code: number; message: string; data: TeamOpResult | null }> {
+    if (!uid || !dto?.monsterId) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const si = save.storage.findIndex(m => m.id === dto.monsterId);
+    if (si < 0) return { code: ERR.BAD_PARAMS, message: '只能放生仓库中的精灵', data: null };
+    const [m] = save.storage.splice(si, 1);
+    const coinsGained = Math.max(1, m.level * 2);
+    save.resources.coins += coinsGained;
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { action: 'release', monsterId: dto.monsterId, coinsGained, message: `放生了 ${MONSTERS[m.species].name}，返还 ◈${coinsGained}`, version: written.version, data: written.data }
+    };
+  }
+
+  /** 战斗外使用道具：目前仅活力草（herb），对队伍/仓库中的精灵回血 50%。
+   *  满血不消耗；道具数量服务端权威校验并扣除。 */
+  async useItem(uid: number, dto: ItemUseDto): Promise<{ code: number; message: string; data: ItemUseResult | null }> {
+    if (!uid || !dto?.item || !dto?.monsterId) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    if (dto.item !== 'herb') return { code: ERR.BAD_PARAMS, message: '该道具暂不可使用', data: null };
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const found = this.findMonster(save, dto.monsterId);
+    if (!found) return { code: ERR.BAD_PARAMS, message: '找不到该精灵', data: null };
+    const m = (found.zone === 'team' ? save.team : save.storage)[found.index];
+    if (m.hp >= m.maxHp) return { code: ERR.BAD_PARAMS, message: '该精灵生命值已满', data: null };
+    if ((save.bag.herb || 0) < 1) return { code: ERR.BAD_PARAMS, message: '没有活力草了', data: null };
+
+    const heal = Math.min(Math.floor(m.maxHp * 0.5), m.maxHp - m.hp);
+    m.hp += heal;
+    save.bag.herb = (save.bag.herb || 0) - 1;
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { item: 'herb', monsterId: dto.monsterId, heal, message: `${MONSTERS[m.species].name} 回复了 ${heal} 点生命`, version: written.version, data: written.data }
+    };
   }
 }

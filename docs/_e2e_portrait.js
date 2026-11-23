@@ -78,24 +78,32 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
   });
   check('选宠界面显示训练师立绘', !!starterVisible && starterPortrait && starterPortrait.w > 0, { starterVisible: !!starterVisible, starterPortrait });
 
-  // 6) 训练师名片：用已有队伍的老账号 Lee 登录（跳过选宠），开菜单点名片
+  // 6) 训练师名片：用独立账号登录，确保有队伍后开菜单点名片
+  //    不依赖固定老账号（local 存储下它可能是新号）——若弹出选宠面板就先选一只
   const page2 = await browser.newPage({ viewport: { width: 1000, height: 1000 } });
   page2.on('pageerror', e => errors.push('PAGE2: ' + String(e)));
   page2.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('CONSOLE2: ' + m.text()); });
   await page2.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
   await sleep(600);
-  if (await page2.$('.login-input')) {
-    await page2.fill('.login-input', 'Lee');
-    await page2.click('.bigbtn.primary');
-    await sleep(300);
-    const es2 = await page2.$$('.bigbtn.primary');
-    if (es2.length) await es2[es2.length - 1].click();
-    await sleep(1600);
-  }
+  await page2.fill('.login-input', '名片验证' + Date.now());
+  await page2.click('.bigbtn.primary'); await sleep(300);
+  const es2 = await page2.$$('.bigbtn.primary');
+  if (es2.length) await es2[es2.length - 1].click();
+  await sleep(1600);
   // 走完欢迎对话
   for (let i = 0; i < 8; i++) { const d = await page2.$('.dialog'); if (!d) break; await d.click(); await sleep(120); }
   await sleep(300);
-  // 打开右上角暂停菜单
+  // 新账号会弹选宠面板（遮挡菜单），先选一只关掉它
+  if (await page2.$('.starter-box')) {
+    await page2.evaluate(() => { const c = document.querySelector('.starter-card'); if (c) c.click(); });
+    await sleep(200);
+    await page2.evaluate(() => { const c = document.querySelector('.starter-confirm'); if (c) c.click(); });
+    await sleep(600);
+    for (let i = 0; i < 8; i++) { const d = await page2.$('.dialog'); if (!d) break; await d.click(); await sleep(120); }
+    await sleep(300);
+  }
+  // 确认无面板遮挡再开右上角暂停菜单
+  await page2.waitForFunction(() => !document.querySelector('.panel') && !!document.querySelector('.menu-toggle'), { timeout: 5000 }).catch(() => {});
   await page2.click('.menu-toggle');
   await sleep(300);
   // 点训练师名片入口（暂停菜单里的功能项）

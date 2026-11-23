@@ -96,6 +96,16 @@ body{ font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   color:var(--text); cursor:pointer; font-size:14px; }
 .actbtn:hover{ border-color:var(--accent); background:#2c4056; }
 .actbtn small{ display:block; color:var(--muted); font-size:10.5px; margin-top:2px; }
+/* 战斗选球子菜单 */
+.ball-menu-title{ grid-column:1/-1; text-align:center; font-size:12px; color:var(--muted); margin:0 0 2px; }
+.ball-menu-grid{ grid-column:1/-1; display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+.ball-opt{ padding:9px 4px; font-size:12.5px; }
+.ball-opt.matched{ border-color:#c79bff; box-shadow:inset 0 0 0 1px rgba(199,155,255,.25); }
+.ball-opt:disabled{ opacity:.4; cursor:not-allowed; }
+.ball-opt .rate-hi{ color:#5fd0a6; }
+.ball-opt .rate-lo{ color:#e8a35a; }
+.ball-back{ grid-column:1/-1; }
+.bag-ball-icon{ display:inline-block; width:18px; }
 .panel{ background:rgba(8,14,20,.72); }
 .panel-box{ width:88%; max-height:94%; background:var(--panel); border:1px solid var(--line);
   border-radius:16px; overflow:hidden; display:flex; flex-direction:column; margin:auto; }
@@ -114,11 +124,15 @@ body{ font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
 .mon-card.active{ border-color:var(--accent); }
 .mon-thumb{ width:56px;height:56px;border-radius:10px;flex:none;background:#203047; }
 .mon-meta{ font-size:13px; } .mon-meta .nm{ font-weight:700; } .mon-meta .sb{ color:var(--muted); font-size:11px; margin-top:3px; }
+.dex-wrap{ display:flex; flex-direction:column; gap:12px; }
+.dex-section-title{ font-size:14px; font-weight:700; padding-bottom:6px; border-bottom:1px solid var(--line); }
+.dex-section-title span{ font-size:11px; font-weight:400; color:var(--muted); margin-left:8px; }
+.dex-section-title.fairy{ color:#c79bff; border-bottom-color:rgba(199,155,255,.35); margin-top:6px; }
 .dex-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px; }
 .dex-card{ background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 8px; text-align:center; }
 .dex-card.locked{ opacity:.45; } .dex-card canvas{ border-radius:10px; background:#203047; }
 .dex-card .dn{ font-size:12.5px; margin-top:6px; font-weight:700; } .dex-card .dt{ font-size:11px; color:var(--muted); }
-.dialog{ position:absolute; bottom:0; left:0; right:0; padding:10px; background:linear-gradient(transparent,rgba(6,12,18,.8)); cursor:pointer; }
+.dialog{ position:absolute; bottom:0; left:0; right:0; z-index:6; padding:10px; background:linear-gradient(transparent,rgba(6,12,18,.8)); cursor:pointer; }
 .dialog-box{ background:rgba(12,22,33,.97); border:1px solid var(--line); border-radius:12px; padding:12px 16px; min-height:60px; position:relative; padding-left:96px; }
 .dialog-portrait{ position:absolute; left:8px; top:50%; transform:translateY(-50%); width:76px; height:76px; object-fit:contain;
   border-radius:10px; border:1px solid var(--line); background:rgba(255,255,255,.04); filter:drop-shadow(0 2px 5px rgba(0,0,0,.4)); }
@@ -167,6 +181,27 @@ kbd{ display:inline-block; min-width:22px; text-align:center; padding:2px 6px; b
 .quest-reward{ color:var(--accent2); }
 .quest-claim{ margin-left:auto; flex:none; background:var(--accent2); color:#2a1f00; border:none;
   border-radius:8px; padding:5px 14px; font-size:12px; font-weight:700; cursor:pointer; }
+/* 主线剧情：章节卡片 + 说话人署名 */
+.story-panel .panel-body{ padding-bottom:18px; }
+.story-list{ display:flex; flex-direction:column; gap:10px; }
+.story-card{ background:var(--panel2); border:1px solid var(--line); border-left:3px solid #3a5675;
+  border-radius:11px; padding:11px 14px; }
+.story-card.ready{ border-color:#a8893c; border-left-color:var(--accent2); background:#2f2a1c; }
+.story-card.read{ opacity:.7; border-left-color:var(--accent); }
+.story-card.locked{ opacity:.6; }
+.story-card-head{ display:flex; align-items:center; gap:9px; }
+.story-stage{ font-size:10px; color:var(--accent2); background:#173a30; border:1px solid #2c6b57;
+  padding:2px 8px; border-radius:10px; flex:none; letter-spacing:.5px; }
+.story-card.locked .story-stage{ color:var(--muted); background:#1a2636; border-color:var(--line); }
+.story-title{ font-size:13.5px; font-weight:700; }
+.story-speaker{ font-size:11px; color:var(--accent); margin:5px 0 0; }
+.story-req{ font-size:11px; color:var(--muted); margin:5px 0 8px; line-height:1.5; }
+.story-card.ready .story-req{ color:var(--accent2); }
+.story-bottom{ display:flex; align-items:center; gap:10px; }
+.story-reward{ font-size:11px; color:var(--accent2); }
+.dialog-box.no-portrait{ padding-left:16px; }
+.dialog-speaker{ display:inline-block; font-size:11px; font-weight:700; color:var(--accent2);
+  background:#173a30; border:1px solid #2c6b57; padding:2px 9px; border-radius:9px; margin-bottom:6px; }
 .quest-claim:hover{ filter:brightness(1.1); }
 .quest-claim:disabled{ opacity:.6; cursor:default; }
 /* 三选一初始伙伴 */
@@ -421,3 +456,44 @@ kbd{ display:inline-block; min-width:22px; text-align:center; padding:2px 6px; b
 .pause-exit{ flex:0 0 auto; margin:6px 0 0; padding:10px; border-radius:11px; border:1px solid #7d3a3a;
   background:#3a1e22; color:#ff9d92; font-size:13px; font-weight:700; cursor:pointer; transition:.15s; }
 .pause-exit:hover{ background:#51262b; border-color:#c25a52; color:#fff; }
+
+/* ===== 队伍管理 / 背包道具 / 精灵详情（P2-Web） ===== */
+.team-sec-title{ font-size:13px; font-weight:700; color:var(--accent); margin:10px 2px 8px;
+  padding-left:8px; border-left:3px solid var(--accent); }
+.team-manage .mon-card{ flex-direction:column; align-items:stretch; gap:8px; padding:10px; }
+.mon-card-top{ display:flex; gap:10px; align-items:center; cursor:pointer; }
+.mon-card-ops{ display:flex; flex-wrap:wrap; gap:5px; }
+.mon-card-ops button{ flex:1 1 auto; min-width:56px; padding:5px 6px; font-size:11px; cursor:pointer;
+  background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:7px; transition:.15s; }
+.mon-card-ops button:hover:not(:disabled){ border-color:var(--accent); color:var(--accent); }
+.mon-card-ops button.danger:hover:not(:disabled){ border-color:#e2604c; color:#e2604c; }
+.mon-card-ops button:disabled{ opacity:.45; cursor:not-allowed; }
+.team-tip{ font-size:11px; color:var(--muted); line-height:1.7; margin:14px 2px 2px; }
+.btn-back{ background:none; border:none; color:var(--accent); font-size:13px; cursor:pointer; padding:4px 0 10px; }
+.mon-detail-head{ display:flex; gap:16px; align-items:center; margin-bottom:8px; }
+.mon-detail-head h3{ font-size:18px; } .mon-detail-head .sb{ color:var(--muted); font-size:12px; margin-top:5px; }
+.mon-detail-sec{ font-size:12px; font-weight:700; color:var(--accent2); margin:14px 0 8px; }
+.mon-detail-skills{ display:flex; flex-wrap:wrap; gap:8px; }
+.skill-chip{ background:var(--panel2); border:1px solid var(--line); border-radius:9px; padding:7px 11px; font-size:12.5px; }
+.skill-chip small{ display:block; color:var(--muted); font-size:10px; margin-top:3px; }
+.mon-detail-ivs{ display:flex; flex-direction:column; gap:7px; }
+.mon-detail-ivs>div{ display:flex; align-items:center; gap:9px; font-size:12px; }
+.mon-detail-ivs span{ width:30px; color:var(--muted); }
+.mon-detail-ivs b{ width:22px; text-align:right; color:var(--accent2); }
+.ivbar{ flex:1; height:7px; background:#2a3749; border-radius:4px; overflow:hidden; }
+.ivbar i{ display:block; height:100%; background:linear-gradient(90deg,#4fd18b,#8be0b6); }
+.bag-group-title{ font-size:12px; font-weight:700; color:var(--muted); margin:12px 0 2px; padding-bottom:4px; border-bottom:1px dashed var(--line); }
+.bag-group-title:first-child{ margin-top:2px; }
+.bag-row{ padding:11px 4px; border-bottom:1px solid var(--line); font-size:13px; display:flex; align-items:center; gap:8px; }
+.bag-count{ margin-left:auto; color:var(--accent2); font-weight:700; }
+.bag-use{ padding:4px 12px; font-size:12px; cursor:pointer; background:var(--accent); color:#08131d;
+  border:none; border-radius:7px; font-weight:700; }
+.bag-use:disabled{ opacity:.4; cursor:not-allowed; }
+.herb-use .card-grid{ grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); }
+.herb-target{ display:flex; align-items:center; gap:8px; padding:9px; background:var(--panel2);
+  border:1px solid var(--line); border-radius:10px; color:var(--text); cursor:pointer; font-size:12.5px; }
+.herb-target:hover:not(:disabled){ border-color:var(--accent); }
+.herb-target:disabled{ opacity:.45; cursor:not-allowed; }
+.herb-target span{ display:flex; flex-direction:column; text-align:left; }
+.herb-target small{ color:var(--muted); font-size:10px; margin-top:3px; }
+.help-note b{ color:var(--accent2); }

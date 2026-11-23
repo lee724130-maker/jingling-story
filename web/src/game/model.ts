@@ -1,6 +1,6 @@
 /* 精灵物语 · 数据模型：复用 shared 规则，保证前后端一致 */
 import type { Monster, SaveData, Gender } from '@shared/types';
-import { START_PARTNER, START_BALLS, START_HERBS } from './config';
+import { START_PARTNER, START_BALLS, START_FAIRY_BALLS, START_HERBS } from './config';
 import { makeMonster, maxHpFor } from '@shared/rules';
 
 export { maxHpFor } from '@shared/rules';
@@ -21,7 +21,7 @@ export function createNewSave(name: string, gender: Gender): SaveData {
     resources: { coins: 100, gems: 0 },
     team: [],
     storage: [],
-    bag: { ball: START_BALLS, herb: START_HERBS },
+    bag: { ball: START_BALLS, fairy_ball: START_FAIRY_BALLS, herb: START_HERBS },
     progress: { map: 'qingya', flags: ['tutorial_done', 'story:need_starter'] },
     pokedex: { seen: [], caught: [] },
     lastHeal: { x: 0, y: 0 }

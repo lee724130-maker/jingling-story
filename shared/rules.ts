@@ -2,7 +2,7 @@
  * 权威原则：伤害/捕获率/经验/升级/进化公式只在此定义一份，前后端共用，
  * 服务端结算时按这些规则从权威存档重算，客户端的本地模拟仅用于动画流畅。 */
 import type { Monster } from './types';
-import { MONSTERS, TYPE_CHART, SKILLS, NATURES } from './gamedata';
+import { MONSTERS, TYPE_CHART, SKILLS, NATURES, BALLS, MISMATCH_FACTOR, isBallId, speciesRace } from './gamedata';
 
 export function maxHpFor(species: number, level: number) {
   return Math.floor(MONSTERS[species].base.hp * 2 + level * 2 + 10);
@@ -29,10 +29,27 @@ export function calcDamage(attacker: Monster, defender: Monster, skillId: string
   return { dmg: Math.max(1, dmg), mult };
 }
 
-/** 捕获率：仅由敌方剩余血量比例决定（服务端按上报的 hp 比例复算，防伪造成功率） */
-export function captureRate(hp: number, maxHp: number) {
+/** 捕获率（新版：球种 + 种族对症 + 血量）
+ *  - 每档球有基准率：普通 0.50 / 高级 0.70 / 顶级 1.00（灵兽球系与妖精球系对称）
+ *  - 对症（灵兽球抓灵兽种 / 妖精球抓妖精种）= 基准率；错配 = 基准率 × 0.6
+ *  - 血量调节：满血 ×0.6、濒死(1HP) ×1.0，线性插值；顶级球对症恒 100%（不受血量影响）
+ *  - 省略 ballId/targetRace 时退回旧公式（兼容尚未改造的调用方 / 旧 E2E）
+ * 服务端按上报 hp 比例与物种白名单复核后重算，客户端无法伪造成功率。 */
+export function captureRate(hp: number, maxHp: number, ballId?: string, targetRace?: 'beast' | 'fairy') {
   const ratio = Math.max(0, Math.min(1, maxHp > 0 ? hp / maxHp : 0));
-  return Math.max(0.08, 0.78 - ratio * 0.55 + (1 - ratio) * 0.2);
+  if (!ballId || !targetRace) {
+    return Math.max(0.08, 0.78 - ratio * 0.55 + (1 - ratio) * 0.2);
+  }
+  if (!isBallId(ballId)) return 0;
+  const ball = BALLS[ballId];
+  const base = ball.rate;
+  // 顶级球对症：100% 保底，不受血量影响
+  if (base >= 1 && ball.race === targetRace) return 1;
+  const matched = ball.race === targetRace;
+  const raceFactor = matched ? 1 : MISMATCH_FACTOR;
+  // 满血 0.6 → 濒死 1.0
+  const hpFactor = 1 - 0.4 * ratio;
+  return Math.min(1, Math.max(0, base * raceFactor * hpFactor));
 }
 
 export interface ExpEvent { type: 'level' | 'evolve'; level?: number; from?: number; to?: number; text: string; }
@@ -63,7 +80,7 @@ export function makeMonster(speciesId: number, level: number, rng: () => number,
   const pick = <T,>(arr: T[]) => arr[Math.floor(rng() * arr.length)];
   return {
     id: opts?.id || 'm_' + Math.floor(rng() * 1e9).toString(36),
-    species: speciesId, level, exp: 0,
+    species: speciesId, race: speciesRace(speciesId), level, exp: 0,
     iv: [Math.floor(rng()*16), Math.floor(rng()*16), Math.floor(rng()*16), Math.floor(rng()*16)] as [number,number,number,number],
     skills: [...MONSTERS[speciesId].skills], hp: maxHp, maxHp,
     gender: opts?.gender || (rng() < 0.5 ? 'male' : 'female'),

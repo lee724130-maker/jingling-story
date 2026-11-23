@@ -16,6 +16,8 @@ import Hud from './components/Hud';
 import BattleUI from './components/BattleUI';
 import Panel from './components/Panel';
 import QuestPanel from './components/QuestPanel';
+import StoryPanel from './components/StoryPanel';
+import { allStoryViews, type StoryView } from '@shared/story';
 import StarterPanel from './components/StarterPanel';
 import ShopPanel from './components/ShopPanel';
 import Dialog from './components/Dialog';
@@ -55,13 +57,17 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [version, setVersion] = useState(0);
   const [questOpen, setQuestOpen] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [reading, setReading] = useState<string | null>(null);
   const [claiming, setClaiming] = useState<string | null>(null);
   const [starterOpen, setStarterOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   const [pauseOpen, setPauseOpen] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [buying, setBuying] = useState(false);
+  const [panelBusy, setPanelBusy] = useState(false); // 队伍/道具操作防重复点击
   const [dialogDone, setDialogDone] = useState<(() => void) | null>(null);
+  const [dialogSpeaker, setDialogSpeaker] = useState<string | undefined>(undefined);
   const [sceneTick, setSceneTick] = useState(0); // 战斗结束回副本后强制刷新 DungeonScene
   const questNotified = useRef<Set<string>>(new Set());
 
@@ -219,6 +225,7 @@ export default function App() {
         // 优先关子面板/对话框，否则切换暂停菜单
         if (dialog.length) return;
         if (panel) { setPanel(null); return; }
+        if (storyOpen) { setStoryOpen(false); return; }
         if (questOpen) { setQuestOpen(false); return; }
         if (shopOpen) { setShopOpen(false); return; }
         if (starterOpen) return;
@@ -229,7 +236,7 @@ export default function App() {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [dialog.length, dialogDone, panel, questOpen, shopOpen, starterOpen]);
+  }, [dialog.length, dialogDone, panel, storyOpen, questOpen, shopOpen, starterOpen]);
 
   const handleLogin = async (username: string, gender: Gender) => {
     try {
@@ -247,6 +254,7 @@ export default function App() {
       showToast('欢迎来到精灵物语，' + username + '！');
       // 新用户（或尚未选初始伙伴）先用对话引导完成三选一，再开放探索
       if (isNew || save.progress.flags.includes('story:need_starter')) {
+        setDialogSpeaker(undefined);
         setDialog(['欢迎来到精灵物语，年轻的冒险家！',
           '在出发冒险前，先挑一只初始伙伴吧——它会陪你走遍每一个副本。',
           '选好伙伴后，点主面板「探索」进入副本，找到更多精灵！']);
@@ -267,11 +275,12 @@ export default function App() {
     setEngineState(null);
     setStage('title');
     setPanel(null); setPauseOpen(false); setQuestOpen(false); setShopOpen(false);
-    setDialog([]); setDialogDone(null);
+    setDialog([]); setDialogDone(null); setDialogSpeaker(undefined);
+    setStoryOpen(false); setReading(null);
     audio.setBgm('village');
   };
 
-  const battleAction = (action: any, idx?: number) => engineRef.current?.battleAction(action, idx);
+  const battleAction = (action: any, idx?: number, ballId?: import('@shared/types').BallId) => engineRef.current?.battleAction(action, idx, ballId);
   const switchAlly = (idx: number) => engineRef.current?.switchAlly(idx);
 
   // 领取任务奖励：服务端权威校验并发奖，成功后整体同步存档
@@ -295,6 +304,29 @@ export default function App() {
     }
   };
 
+  // 主线剧情：阅读章节 → 播放多段对话 → 读完后服务端权威发奖并记录已读
+  const handleReadStory = (chapter: StoryView) => {
+    setStoryOpen(false);
+    setReading(chapter.id);
+    setDialog(chapter.lines);
+    setDialogSpeaker(chapter.speaker);
+    // 对话读完（最后一句点击"完成"）后触发：发奖 + 同步存档
+    setDialogDone(() => () => {
+      setReading(null);
+      const eng = engineRef.current;
+      if (!eng) return;
+      api.advanceStory({ chapterId: chapter.id }).then(r => {
+        if (!r.ok || !r.result) { showToast(r.message || '剧情进度保存失败'); return; }
+        eng.applySave(r.result.data, r.result.version);
+        const rw = r.result.reward, parts: string[] = [];
+        if (rw.coins) parts.push(`◈${rw.coins}`);
+        if (rw.ball) parts.push(`灵兽球×${rw.ball}`);
+        if (rw.herb) parts.push(`活力草×${rw.herb}`);
+        showToast('章节完成！奖励：' + (parts.join(' ') || '剧情进度'));
+      }).catch(() => { setReading(null); showToast('剧情进度保存失败'); });
+    });
+  };
+
   // 选择初始伙伴（老流程兼容：服务端权威生成，同步存档）
   const handleChooseStarter = async (species: number, g: Gender) => {
     const eng = engineRef.current;
@@ -307,6 +339,7 @@ export default function App() {
       setStarterOpen(false);
       const name = MONSTERS[species]?.name || '精灵';
       showToast(`“就决定是你了！” ${name} 加入了队伍！`);
+      setDialogSpeaker(undefined);
       setDialog([`${name} 回应了你的召唤！`, '现在可以去副本探索，捕捉更多精灵了。']);
       setDialogDone(null);
     } catch (e: any) { showToast('选择失败: ' + e.message); }
@@ -327,6 +360,29 @@ export default function App() {
     } catch (e: any) { showToast('购买失败: ' + e.message); }
     finally { setBuying(false); }
   };
+
+  // 队伍管理 / 道具使用：全部走服务端权威接口，成功后整体同步存档
+  const withPanelOp = useCallback(async (op: () => Promise<{ ok: boolean; result: { data: SaveData; version: number; message?: string } | null; message: string }>, fallback: string) => {
+    const eng = engineRef.current;
+    if (!eng || panelBusy) return;
+    setPanelBusy(true);
+    try {
+      const r = await op();
+      if (!r.ok || !r.result) { showToast(r.message || fallback); return; }
+      eng.applySave(r.result.data, r.result.version);
+      showToast(r.result.message || fallback.replace('失败', '成功'));
+    } catch (e: any) { showToast(fallback + ': ' + e.message); }
+    finally { setPanelBusy(false); }
+  }, [panelBusy, showToast]);
+
+  const handleReorder = (monsterId: string, toIndex: number) =>
+    withPanelOp(() => api.reorderTeam({ monsterId, toIndex }), '调整队伍失败');
+  const handleStore = (monsterId: string, to: 'team' | 'storage') =>
+    withPanelOp(() => api.storeTeam({ monsterId, to }), '存取精灵失败');
+  const handleRelease = (monsterId: string) =>
+    withPanelOp(() => api.releaseMonster({ monsterId }), '放生失败');
+  const handleUseItem = (item: string, monsterId: string) =>
+    withPanelOp(() => api.useItem({ item, monsterId }), '使用道具失败');
 
   // 副本探索：生成种子与校验和，交服务端权威判定；命中精灵则暂存遭遇并同步存档
   const handleExplore = useCallback(async () => {
@@ -396,6 +452,7 @@ export default function App() {
           {stage === 'home' && !inBattle && engSave && <HomePanel save={engSave} claimable={claimableCount(engSave)}
             onExplore={() => setStage('dungeons')}
             onNavigate={(n) => {
+              if (n === 'story') { setStoryOpen(true); return; }
               if (n === 'quest') { setQuestOpen(true); return; }
               if (n === 'shop') { setShopOpen(true); return; }
               setPanel(n);
@@ -420,14 +477,19 @@ export default function App() {
             onSwitch={switchAlly} save={engSave!} />}
 
           {panel && (stage === 'home' || stage === 'dungeons' || stage === 'dungeon') && engSave &&
-            <Panel name={panel} save={engSave} onClose={() => setPanel(null)} onNavigate={(n) => {
-              if (n === 'quest') { setPanel(null); setQuestOpen(true); }
-              else if (n === 'shop') { setPanel(null); setShopOpen(true); }
-              else setPanel(n);
-            }} />}
+            <Panel name={panel} save={engSave} onClose={() => setPanel(null)} busy={panelBusy}
+              onReorder={handleReorder} onStore={handleStore} onRelease={handleRelease} onUseItem={handleUseItem}
+              onNavigate={(n) => {
+                if (n === 'quest') { setPanel(null); setQuestOpen(true); }
+                else if (n === 'shop') { setPanel(null); setShopOpen(true); }
+                else setPanel(n);
+              }} />}
 
           {questOpen && engSave && <QuestPanel save={engSave}
             onClose={() => setQuestOpen(false)} onClaim={handleClaim} claiming={claiming} />}
+
+          {storyOpen && engSave && <StoryPanel save={engSave}
+            onClose={() => setStoryOpen(false)} onRead={handleReadStory} reading={reading} />}
 
           {starterOpen && engSave && <StarterPanel gender={engSave.profile.gender}
             onChoose={handleChooseStarter} choosing={choosing} />}
@@ -437,13 +499,15 @@ export default function App() {
 
           {pauseOpen && engSave && <PauseMenu save={engSave}
             onClose={() => setPauseOpen(false)}
-            onNavigate={(n) => { if (n === 'quest') { setQuestOpen(true); return; } setPanel(n); }}
+            onNavigate={(n) => { if (n === 'story') { setStoryOpen(true); return; } if (n === 'quest') { setQuestOpen(true); return; } setPanel(n); }}
             onOpenQuest={() => setQuestOpen(true)}
+            onOpenStory={() => setStoryOpen(true)}
             onOpenShop={() => setShopOpen(true)}
             onExit={handleExit} />}
 
           {dialog.length > 0 && <Dialog lines={dialog} onNext={() => setDialog(d => d.slice(1))}
-            portrait={portraitOf(engSave?.profile.gender || 'male')}
+            portrait={dialogSpeaker ? undefined : portraitOf(engSave?.profile.gender || 'male')}
+            speaker={dialogSpeaker}
             onDone={() => { dialogDone?.(); setDialogDone(null); }} />}
           {toast && <Toast text={toast} />}
         </div>

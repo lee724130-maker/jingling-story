@@ -3,7 +3,7 @@
  * 探索判定与物品发放由服务端按种子权威结算；遭遇精灵只返回种类/等级，进战斗后走原有结算。
  * 场景图：各副本独立 AI 主题图（scene_meadow/scene_stream/scene_cavern），与主面板村庄图风格统一。 */
 
-export type DungeonId = 'meadow' | 'stream' | 'cavern' | 'glacier' | 'volcano';
+export type DungeonId = 'meadow' | 'stream' | 'cavern' | 'glacier' | 'volcano' | 'fairy';
 
 export interface DungeonDef {
   id: DungeonId;
@@ -20,8 +20,8 @@ export interface DungeonDef {
   level: [number, number];
   /** 探索结果概率（三项之和应为 1） */
   rates: { monster: number; item: number; nothing: number };
-  /** 物品池：可捡到的道具与权重 */
-  items: { item: 'ball' | 'herb' | 'coins'; min: number; max: number; w: number }[];
+  /** 物品池：可捡到的道具与权重（球种用 BallId，含 6 种球） */
+  items: { item: import('./types').BallId | 'herb' | 'coins'; min: number; max: number; w: number }[];
   /** 解锁所需主线标记（空=默认解锁） */
   unlockFlag?: string;
 }
@@ -118,13 +118,32 @@ export const DUNGEONS: Record<DungeonId, DungeonDef> = {
       { item: 'herb', min: 3, max: 5, w: 25 }
     ],
     unlockFlag: 'quest:collector:claimed'
+  },
+  fairy: {
+    id: 'fairy', name: '妖精秘境', subtitle: '妖精族专属 · Lv.18-40',
+    desc: '月光笼罩的妖精森林，发光蘑菇与萤火交织。这里栖息着拟人化的妖精一族，唯有妖精球能高效捕获她们。',
+    bg: ART.sceneFairy, accent: '#c79bff',
+    encounters: [
+      { species: 19, w: 14 }, { species: 22, w: 14 }, { species: 25, w: 14 },
+      { species: 20, w: 11 }, { species: 23, w: 11 }, { species: 26, w: 11 },
+      { species: 21, w: 6 }, { species: 24, w: 6 }, { species: 27, w: 6 }
+    ],
+    level: [18, 40],
+    rates: { monster: 0.62, item: 0.28, nothing: 0.10 },
+    items: [
+      { item: 'coins', min: 40, max: 90, w: 34 },
+      { item: 'fairy_ball', min: 2, max: 4, w: 26 },
+      { item: 'fairy_ball_good', min: 1, max: 2, w: 22 },
+      { item: 'herb', min: 2, max: 4, w: 18 }
+    ],
+    unlockFlag: 'story:first_win:read'
   }
 };
 
 export const DUNGEON_LIST = Object.values(DUNGEONS);
 
 export function isDungeonId(v: string): v is DungeonId {
-  return v === 'meadow' || v === 'stream' || v === 'cavern' || v === 'glacier' || v === 'volcano';
+  return v === 'meadow' || v === 'stream' || v === 'cavern' || v === 'glacier' || v === 'volcano' || v === 'fairy';
 }
 
 /** 副本是否解锁（按存档 flags 判定） */

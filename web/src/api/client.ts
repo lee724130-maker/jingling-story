@@ -1,5 +1,5 @@
 /* API 客户端：登录 + 存档（对接 NestJS 后端） */
-import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult } from '@shared/types';
+import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult } from '@shared/types';
 
 const TOKEN_KEY = 'jingling_token';
 const API_BASE = ''; // 同源，Vite 代理到后端
@@ -59,6 +59,31 @@ export const api = {
   /** 副本探索（服务端按种子权威判定） */
   async explore(dto: ExploreDto): Promise<{ ok: boolean; result: ExploreResult | null; message: string }> {
     const r = await request<ExploreResult>('/api/game/explore', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 主线剧情推进（服务端校验解锁条件并权威发奖） */
+  async advanceStory(dto: StoryAdvanceDto): Promise<{ ok: boolean; result: StoryAdvanceResult | null; message: string }> {
+    const r = await request<StoryAdvanceResult>('/api/game/story/advance', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 队伍重排（设为出战 / 调整顺序，服务端权威） */
+  async reorderTeam(dto: TeamReorderDto): Promise<{ ok: boolean; result: TeamOpResult | null; message: string }> {
+    const r = await request<TeamOpResult>('/api/game/team/reorder', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 队伍 / 仓库搬运（服务端权威，队伍上限 6） */
+  async storeTeam(dto: TeamStoreDto): Promise<{ ok: boolean; result: TeamOpResult | null; message: string }> {
+    const r = await request<TeamOpResult>('/api/game/team/store', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 放生仓库精灵（服务端权威，按等级返还灵石） */
+  async releaseMonster(dto: TeamReleaseDto): Promise<{ ok: boolean; result: TeamOpResult | null; message: string }> {
+    const r = await request<TeamOpResult>('/api/game/team/release', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 战斗外使用道具（活力草回血，服务端权威扣道具） */
+  async useItem(dto: ItemUseDto): Promise<{ ok: boolean; result: ItemUseResult | null; message: string }> {
+    const r = await request<ItemUseResult>('/api/game/item/use', { method: 'POST', body: JSON.stringify(dto) });
     return { ok: r.code === 0, result: r.data, message: r.message };
   }
 };

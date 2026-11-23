@@ -5,11 +5,12 @@ import { audio } from '../game/audio';
 const VOL_STEPS = [0.3, 0.6, 1];
 
 /** 右上角暂停菜单：设置 + 全部功能入口 + 退出登录 */
-export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOpenShop, onExit }: {
+export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOpenStory, onOpenShop, onExit }: {
   save: SaveData;
   onClose: () => void;
   onNavigate: (n: string) => void;
   onOpenQuest: () => void;
+  onOpenStory: () => void;
   onOpenShop: () => void;
   onExit: () => void;
 }) {
@@ -35,6 +36,7 @@ export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOp
     { icon: '✦', key: 'team', label: '队伍', sub: '队伍与仓库 · 切换出战精灵', act: () => onNavigate('team') },
     { icon: '✚', key: 'bag', label: '背包', sub: '背包 · 灵兽球活力草', act: () => onNavigate('bag') },
     { icon: '▤', key: 'dex', label: '图鉴', sub: `精灵图鉴 · ${save.pokedex.caught.length} 已捕获`, act: () => onNavigate('dex') },
+    { icon: '❖', key: 'story', label: '主线', sub: '主线剧情 · 章节回顾', act: onOpenStory },
     { icon: '⚑', key: 'quest', label: '任务', sub: '冒险任务 · 领奖励', act: onOpenQuest },
     { icon: '◉', key: 'shop', label: '商店', sub: '商店 · 购买道具', act: onOpenShop },
     { icon: '▣', key: 'save', label: '存档', sub: '存档管理 · 云端信息', act: () => onNavigate('save') },

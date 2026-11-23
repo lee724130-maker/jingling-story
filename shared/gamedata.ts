@@ -48,6 +48,7 @@ export const SKILLS: Record<string, Skill> = {
 
 export interface Species {
   id: number; name: string; type: ElementType;
+  race?: import('./types').Race;  // 灵兽种 / 妖精种（决定哪种球对症）；省略默认 beast（现有 18 只）
   base: { hp: number; atk: number; def: number; spd: number };
   skills: string[]; evolve: { lv: number; to: number } | null; shape: string; desc: string;
 }
@@ -70,11 +71,52 @@ export const MONSTERS: Record<number, Species> = {
   15: { id: 15, name: '冰晶兽', type: 'water',   base: { hp: 52, atk: 46, def: 55, spd: 44 }, skills: ['tackle','bubble'],           evolve: { lv: 22, to: 16 }, shape: 'bubble',  desc: '体内流淌着永不结冰的寒泉。' },
   16: { id: 16, name: '冰川兽', type: 'water',   base: { hp: 88, atk: 72, def: 98, spd: 50 }, skills: ['bubble','torrent','surge','tackle'], evolve: null, shape: 'bubble', desc: '背脊耸立着万年不化的冰脊。' },
   17: { id: 17, name: '影叶兽', type: 'wood',    base: { hp: 46, atk: 53, def: 45, spd: 62 }, skills: ['tackle','vine'],             evolve: { lv: 24, to: 18 }, shape: 'leaf',    desc: '藏在树影里，只露出一双亮眼。' },
-  18: { id: 18, name: '古树兽', type: 'wood',    base: { hp: 80, atk: 86, def: 88, spd: 58 }, skills: ['vine','verdant','crush','tackle'], evolve: null, shape: 'leaf', desc: '据说是森林守护者亲手种下的。' }
+  18: { id: 18, name: '古树兽', type: 'wood',    base: { hp: 80, atk: 86, def: 88, spd: 58 }, skills: ['vine','verdant','crush','tackle'], evolve: null, shape: 'leaf', desc: '据说是森林守护者亲手种下的。' },
+  // —— 妖精族（拟人化三形态，妖精秘境专属；race=fairy，需妖精球对症）——
+  19: { id: 19, name: '花苞仙', type: 'wood', race: 'fairy', base: { hp: 44, atk: 48, def: 42, spd: 56 }, skills: ['tackle','vine'],                evolve: { lv: 18, to: 20 }, shape: 'fairy_flower', desc: '莲花苞帽还未绽放，害羞地躲在花瓣后。' },
+  20: { id: 20, name: '花冠仙', type: 'wood', race: 'fairy', base: { hp: 66, atk: 76, def: 68, spd: 74 }, skills: ['vine','crush','tackle'],         evolve: { lv: 30, to: 21 }, shape: 'fairy_flower', desc: '花环随步伐轻摇，花瓣裙散发着春日芬芳。' },
+  21: { id: 21, name: '花神',   type: 'wood', race: 'fairy', base: { hp: 92, atk: 96, def: 94, spd: 88 }, skills: ['crush','verdant','vine','tackle'], evolve: null, shape: 'fairy_flower', desc: '盛开的莲花冠与层叠花瓣裙，森林花之女神。' },
+  22: { id: 22, name: '月露灵', type: 'water', race: 'fairy', base: { hp: 42, atk: 46, def: 46, spd: 50 }, skills: ['tackle','bubble'],              evolve: { lv: 18, to: 23 }, shape: 'fairy_moon', desc: '水滴裙映着月色，脚步轻盈如露珠滚动。' },
+  23: { id: 23, name: '月华灵', type: 'water', race: 'fairy', base: { hp: 64, atk: 72, def: 72, spd: 70 }, skills: ['bubble','surge','tackle'],       evolve: { lv: 30, to: 24 }, shape: 'fairy_moon', desc: '月牙发饰在夜色中泛着温柔的银光。' },
+  24: { id: 24, name: '月神',   type: 'water', race: 'fairy', base: { hp: 90, atk: 90, def: 100,spd: 84 }, skills: ['surge','torrent','bubble','tackle'], evolve: null, shape: 'fairy_moon', desc: '满月光环加冕，银发礼服流淌着星辉的月之女神。' },
+  25: { id: 25, name: '星砂童', type: 'thunder', race: 'fairy', base: { hp: 40, atk: 50, def: 40, spd: 62 }, skills: ['tackle','spark'],              evolve: { lv: 18, to: 26 }, shape: 'fairy_star', desc: '星星帽洒落细碎星砂，好奇地眨着大眼。' },
+  26: { id: 26, name: '星辉仙', type: 'thunder', race: 'fairy', base: { hp: 62, atk: 80, def: 64, spd: 88 }, skills: ['spark','bolt','tackle'],       evolve: { lv: 30, to: 27 }, shape: 'fairy_star', desc: '璀璨星冠与星空裙装，举手投足星光流转。' },
+  27: { id: 27, name: '星神',   type: 'thunder', race: 'fairy', base: { hp: 86, atk: 100,def: 88, spd: 104}, skills: ['bolt','storm','spark','tackle'], evolve: null, shape: 'fairy_star', desc: '银河拖尾长裙旋动时，仿佛整片星空都在闪耀。' }
 };
 
+/** 物种种族：省略 race 的默认为灵兽种（现有 18 只），妖精族显式标注 fairy */
+export function speciesRace(species: number): import('./types').Race {
+  return MONSTERS[species]?.race || 'beast';
+}
+
+/** 图集布局：普通图集(spirits/spirits2) 3列×2行，妖精图集 3列×3行 */
+export const SPIRIT_LAYOUT: { cols: number; rows: number }[] = [
+  { cols: 3, rows: 2 }, // sheet 0
+  { cols: 3, rows: 2 }, // sheet 1
+  { cols: 3, rows: 3 }  // sheet 2 妖精族
+];
+
+/** 6 种球：灵兽球系抓灵兽种对症，妖精球系抓妖精种对症；错配按 0.6 系数衰减 */
+export const BALLS = {
+  ball:             { id: 'ball',             name: '普通灵兽球', short: '灵兽球', race: 'beast' as const, tier: 1, rate: 0.50, desc: '捕获灵兽种 50% · 妖精种 30%' },
+  ball_good:        { id: 'ball_good',        name: '高级灵兽球', short: '高级灵球', race: 'beast' as const, tier: 2, rate: 0.70, desc: '捕获灵兽种 70% · 妖精种 42%' },
+  ball_best:        { id: 'ball_best',        name: '顶级灵兽球', short: '顶级灵球', race: 'beast' as const, tier: 3, rate: 1.00, desc: '捕获灵兽种 100% · 妖精种 60%' },
+  fairy_ball:       { id: 'fairy_ball',       name: '普通妖精球', short: '妖精球', race: 'fairy' as const, tier: 1, rate: 0.50, desc: '捕获妖精种 50% · 灵兽种 30%' },
+  fairy_ball_good:  { id: 'fairy_ball_good',  name: '高级妖精球', short: '高级妖球', race: 'fairy' as const, tier: 2, rate: 0.70, desc: '捕获妖精种 70% · 灵兽种 42%' },
+  fairy_ball_best:  { id: 'fairy_ball_best',  name: '顶级妖精球', short: '顶级妖球', race: 'fairy' as const, tier: 3, rate: 1.00, desc: '捕获妖精种 100% · 灵兽种 60%' }
+};
+export type BallKey = keyof typeof BALLS;
+export function isBallId(v: string): v is BallKey { return Object.prototype.hasOwnProperty.call(BALLS, v); }
+/** 错配系数：用错系列的球，概率 ×0.6 */
+export const MISMATCH_FACTOR = 0.6;
+
 export const ITEMS = {
-  ball: { id: 'ball', name: '灵兽球', desc: '捕获野生精灵' },
+  ball: { id: 'ball', name: '普通灵兽球', desc: '捕获灵兽种 50%' },
+  ball_good: { id: 'ball_good', name: '高级灵兽球', desc: '捕获灵兽种 70%' },
+  ball_best: { id: 'ball_best', name: '顶级灵兽球', desc: '捕获灵兽种 100%' },
+  fairy_ball: { id: 'fairy_ball', name: '普通妖精球', desc: '捕获妖精种 50%' },
+  fairy_ball_good: { id: 'fairy_ball_good', name: '高级妖精球', desc: '捕获妖精种 70%' },
+  fairy_ball_best: { id: 'fairy_ball_best', name: '顶级妖精球', desc: '捕获妖精种 100%' },
   herb: { id: 'herb', name: '活力草', desc: '回复 50% 生命' }
 };
 
@@ -122,11 +164,12 @@ export const ART = {
   sceneStream: '/art/scene_stream.png',
   sceneCavern: '/art/scene_cavern.png',
   sceneGlacier: '/art/scene_glacier.png',
-  sceneVolcano: '/art/scene_volcano.png'
+  sceneVolcano: '/art/scene_volcano.png',
+  sceneFairy: '/art/scene_fairy.png'
 };
-/** 精灵群像图集：sheet 0 = 初代 12 只，sheet 1 = 第二世代 6 只。
- *  每座图集均为 3 列 × 2 行，AGNES 生成后覆盖同名文件即可，代码零改。 */
-export const SPIRIT_SHEETS = [ART.spirits, '/art/spirits2.png'];
+/** 精灵群像图集：sheet 0 = 初代 12 只(3×2)，sheet 1 = 第二世代 6 只(3×2)，sheet 2 = 妖精族 9 只(3×3)。
+ *  布局差异见 SPIRIT_LAYOUT，AGNES 生成后覆盖同名文件即可。 */
+export const SPIRIT_SHEETS = [ART.spirits, '/art/spirits2.png', '/art/spirits_fairy.png'];
 /** [col, row, sheet]  sheet 省略默认 0（兼容旧写法） */
 export const SPIRIT_CELL: Record<number, [number, number, number?]> = {
   1: [0,0,0], 2: [0,0,0],
@@ -137,10 +180,15 @@ export const SPIRIT_CELL: Record<number, [number, number, number?]> = {
   11: [2,1,0], 12: [2,1,0],
   // 第二世代：新群像 spirits2.png 的 3×2 格（上排基础形态 / 下排进化形态，各占一格）
   13: [0,0,1], 15: [1,0,1], 17: [2,0,1],
-  14: [0,1,1], 16: [1,1,1], 18: [2,1,1]
+  14: [0,1,1], 16: [1,1,1], 18: [2,1,1],
+  // 妖精族：spirits_fairy.png 的 3×3 格（每列一条链，上/中/下 = 一/二/三形态）
+  19: [0,0,2], 20: [0,1,2], 21: [0,2,2],
+  22: [1,0,2], 23: [1,1,2], 24: [1,2,2],
+  25: [2,0,2], 26: [2,1,2], 27: [2,2,2]
 };
 
 export const TILE = 32;
 export const START_PARTNER = 1;
-export const START_BALLS = 5;
+export const START_BALLS = 5;          // 普通灵兽球（灵兽种对症）
+export const START_FAIRY_BALLS = 3;    // 普通妖精球（妖精种对症）
 export const START_HERBS = 3;

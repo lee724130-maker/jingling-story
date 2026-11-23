@@ -103,9 +103,14 @@ export const STARTER_CHOICES: { species: number; name: string; type: ElementType
   { species: 5, name: '木芽兽', type: 'wood', desc: '头顶的嫩芽晒足阳光会舒展。木系初始伙伴。' }
 ];
 
-/** 商店商品（服务端权威定价） */
+/** 商店商品（服务端权威定价）：6 种球 + 活力草 */
 export const SHOP_ITEMS: Record<string, { name: string; price: number }> = {
-  ball: { name: '灵兽球', price: 20 },
+  ball: { name: '普通灵兽球', price: 20 },
+  ball_good: { name: '高级灵兽球', price: 45 },
+  ball_best: { name: '顶级灵兽球', price: 90 },
+  fairy_ball: { name: '普通妖精球', price: 25 },
+  fairy_ball_good: { name: '高级妖精球', price: 55 },
+  fairy_ball_best: { name: '顶级妖精球', price: 110 },
   herb: { name: '活力草', price: 15 }
 };
 

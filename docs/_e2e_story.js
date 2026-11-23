@@ -1,0 +1,138 @@
+/* 主线剧情专项 E2E
+ * 验证：章节列表渲染 / 未解锁章节服务端拒绝 / 阅读首章对话播放 / 读完发奖+flag写入 /
+ *       重复阅读拒绝 / 注入存档后解锁后续章节 / 无页面错误 */
+const { chromium } = require('../tools/playwright-core');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const R = [];
+function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log((cond ? 'PASS ' : 'FAIL ') + name, extra ? JSON.stringify(extra) : ''); }
+
+(async () => {
+  const browser = await chromium.launch({
+    executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true,
+    args: ['--no-sandbox', '--disable-dev-shm-usage']
+  });
+  const page = await browser.newPage({ viewport: { width: 900, height: 950 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push('PAGE: ' + String(e)));
+  page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('CONSOLE: ' + m.text()); });
+
+  await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+  await sleep(500);
+  const user = '剧情验证' + Date.now();
+  await page.fill('.login-input', user);
+  await page.click('.bigbtn.primary'); await sleep(300);
+  const enters = await page.$$('.bigbtn.primary');
+  if (enters.length) await enters[enters.length - 1].click();
+  await sleep(1200);
+  // 过开场引导 + 三选一
+  for (let i = 0; i < 10; i++) { if (await page.$('.starter-box')) break; await page.keyboard.press('Enter'); await sleep(150); }
+  await page.evaluate(() => { const c = document.querySelector('.starter-card'); if (c) c.click(); });
+  await sleep(200);
+  await page.evaluate(() => { const c = document.querySelector('.starter-confirm'); if (c) c.click(); });
+  await sleep(700);
+  for (let i = 0; i < 12; i++) { const d = await page.$('.dialog-box'); if (!d) break; await page.keyboard.press('Enter'); await sleep(120); }
+  await sleep(300);
+
+  // 打开主线剧情面板：主面板 story 热点，兜底暂停菜单
+  const storySpot = await page.$('.scene-spot[title^="主线"], .scene-spot[data-key="story"]');
+  if (storySpot) await storySpot.click();
+  else {
+    await page.click('.menu-toggle'); await sleep(250);
+    const items = await page.$$('.pause-entry');
+    for (const it of items) { const t = await it.textContent(); if (t && t.includes('主线')) { await it.click(); break; } }
+  }
+  await sleep(400);
+
+  const list = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.story-card')];
+    return {
+      total: cards.length,
+      ready: cards.filter(c => c.classList.contains('ready')).length,
+      locked: cards.filter(c => c.classList.contains('locked')).length,
+      read: cards.filter(c => c.classList.contains('read')).length,
+      titles: cards.map(c => c.querySelector('.story-title')?.textContent)
+    };
+  });
+  check('剧情面板显示 6 章', list.total === 6, { total: list.total });
+  check('选宠后第 1 章可阅读', list.ready === 1 && list.locked === 5, { ready: list.ready, locked: list.locked });
+  check('章节标题完整显示', list.titles.length === 6 && list.titles.every(Boolean), { titles: list.titles });
+
+  // 服务端权威：直接调 API 阅读未解锁章节（growth 需 Lv10），应被拒
+  const lockR = await page.evaluate(async () => {
+    const token = localStorage.getItem('jingling_token');
+    const r = await fetch('/api/game/story/advance', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ chapterId: 'growth' })
+    }).then(r => r.json());
+    return { code: r.code, message: r.message };
+  });
+  check('未解锁章节服务端拒绝推进', lockR.code !== 0, lockR);
+
+  // 点击「阅读本章」→ 播放多段对话 → 逐句 Enter 读完 → 触发发奖
+  await page.evaluate(() => { const b = document.querySelector('.story-card.ready .quest-claim'); if (b) b.click(); });
+  await sleep(300);
+  const dialogLines = [];
+  for (let i = 0; i < 10; i++) {
+    const line = await page.$eval('.dialog-box p', el => el.textContent).catch(() => null);
+    if (!line) break;
+    dialogLines.push(line);
+    const speaker = await page.$eval('.dialog-speaker', el => el.textContent).catch(() => null);
+    if (i === 0) check('对话显示 NPC 说话人署名', !!speaker && speaker.includes('木老'), { speaker });
+    await page.keyboard.press('Enter'); await sleep(180);
+  }
+  check('首章播放 4 段对话', dialogLines.length === 4, { count: dialogLines.length, lines: dialogLines });
+  await sleep(600);
+
+  // 校验存档：flag 写入 + 奖励发放（coins 30）
+  const afterRead = await page.evaluate(async () => {
+    const token = localStorage.getItem('jingling_token');
+    const r = await fetch('/api/player/save', { headers: { Authorization: 'Bearer ' + token } }).then(r => r.json());
+    const save = r.data.data;
+    return { flags: save.progress.flags, coins: save.resources.coins };
+  });
+  check('首章已读 flag 写入', afterRead.flags.includes('story:awaken:read'), { flags: afterRead.flags.filter(f => f.startsWith('story:')) });
+  check('首章奖励金币发放', afterRead.coins >= 130, { coins: afterRead.coins });
+
+  // 重复阅读应被服务端拒绝
+  const dupR = await page.evaluate(async () => {
+    const token = localStorage.getItem('jingling_token');
+    const r = await fetch('/api/game/story/advance', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ chapterId: 'awaken' })
+    }).then(r => r.json());
+    return { code: r.code, message: r.message };
+  });
+  check('重复阅读被服务端拒绝', dupR.code !== 0, dupR);
+
+  // 注入存档：steps=5 解锁第二章（first_trail），刷新验证面板状态变化
+  const injected = await page.evaluate(async () => {
+    const token = localStorage.getItem('jingling_token');
+    const r = await fetch('/api/player/save', { headers: { Authorization: 'Bearer ' + token } }).then(r => r.json());
+    const save = JSON.parse(JSON.stringify(r.data.data));
+    save.profile.steps = 10;
+    const s = await fetch('/api/player/save', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ version: r.data.version, data: save })
+    }).then(r => r.json());
+    return { ok: s.code === 0 };
+  });
+  check('注入步数存档成功', injected.ok, injected);
+  await page.reload({ waitUntil: 'domcontentloaded' }); await sleep(1500);
+  await page.click('.menu-toggle'); await sleep(250);
+  const items = await page.$$('.pause-entry');
+  for (const it of items) { const t = await it.textContent(); if (t && t.includes('主线')) { await it.click(); break; } }
+  await sleep(400);
+  const after = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('.story-card')];
+    return {
+      ready: cards.filter(c => c.classList.contains('ready')).length,
+      read: cards.filter(c => c.classList.contains('read')).length
+    };
+  });
+  check('步数达标后第二章解锁（2 章可阅读态）', after.ready === 1 && after.read === 1, after);
+  check('无页面运行时错误', errors.length === 0, { errors: errors.slice(0, 3) });
+
+  console.log('\n=== STORY E2E ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
+  await browser.close();
+  process.exit(R.every(x => x.pass) ? 0 : 1);
+})().catch(e => { console.error('FATAL', e); process.exit(1); });

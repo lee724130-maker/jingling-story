@@ -23,7 +23,7 @@ export default function ShopPanel({ save, onBuy, buying, onClose }: {
           {Object.entries(SHOP_ITEMS).map(([id, item]) => {
             const cost = item.price * count, owned = save.bag[id] || 0;
             return <div key={id} className="shop-item">
-              <div className="shop-icon">{id === 'ball' ? '◉' : '✿'}</div>
+              <div className="shop-icon">{id.startsWith('fairy') ? '✿' : (id === 'herb' ? '❀' : '◉')}</div>
               <div className="shop-info">
                 <div className="shop-name">{item.name} <span className="shop-owned">持有 {owned}</span></div>
                 <div className="shop-price">单价 ◈{item.price}</div>

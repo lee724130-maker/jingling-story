@@ -1,7 +1,7 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../common/auth.guard';
 import { GameService } from './game.service';
-import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto } from '../../../shared/types';
+import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto } from '../../../shared/types';
 
 /* 服务端权威结算：战斗/捕获奖励由服务端按共享规则重算，客户端只上报上下文 */
 @Controller('api/game')
@@ -42,6 +42,36 @@ export class GameController {
   @Post('explore')
   async explore(@Req() req: any, @Body() dto: ExploreDto): Promise<ApiResponse<any>> {
     const r = await this.game.explore(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('story/advance')
+  async advanceStory(@Req() req: any, @Body() dto: StoryAdvanceDto): Promise<ApiResponse<any>> {
+    const r = await this.game.advanceStory(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('team/reorder')
+  async reorderTeam(@Req() req: any, @Body() dto: TeamReorderDto): Promise<ApiResponse<any>> {
+    const r = await this.game.reorderTeam(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('team/store')
+  async storeTeam(@Req() req: any, @Body() dto: TeamStoreDto): Promise<ApiResponse<any>> {
+    const r = await this.game.storeTeam(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('team/release')
+  async releaseMonster(@Req() req: any, @Body() dto: TeamReleaseDto): Promise<ApiResponse<any>> {
+    const r = await this.game.releaseMonster(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('item/use')
+  async useItem(@Req() req: any, @Body() dto: ItemUseDto): Promise<ApiResponse<any>> {
+    const r = await this.game.useItem(req.user.uid, dto);
     return { code: r.code, message: r.message, data: r.data };
   }
 }

@@ -2,11 +2,16 @@
 
 export type ElementType = 'fire' | 'water' | 'wood' | 'thunder' | 'rock' | 'wind' | 'normal';
 export type Gender = 'male' | 'female' | 'unknown';
+/** 精灵种族：灵兽种（现有 18 只）/ 妖精种（新增 9 只），决定哪种球对症 */
+export type Race = 'beast' | 'fairy';
+/** 6 种球的道具 id：灵兽球系 3 档 + 妖精球系 3 档 */
+export type BallId = 'ball' | 'ball_good' | 'ball_best' | 'fairy_ball' | 'fairy_ball_good' | 'fairy_ball_best';
 
 /** 单个灵兽实例 */
 export interface Monster {
   id: string;
   species: number;
+  race: Race;
   level: number;
   exp: number;
   iv: [number, number, number, number];
@@ -63,8 +68,10 @@ export interface BattleSettleDto {
 /** 捕获结算上报：捕获成功与否由服务端按种判定 */
 export interface CaptureSettleDto {
   battleId: string;
+  ballId: BallId;           // 使用的球种（服务端白名单校验 + 按种族对症/错配重算概率）
   enemySpecies: number;
   enemyLevel: number;
+  enemyRace: Race;          // 敌方种族（服务端按物种白名单复核，不信任客户端）
   enemyHp: number;           // 捕获时敌方剩余血量（服务端据此重算捕获率）
   enemyMaxHp: number;
   allyIndex: number;
@@ -94,6 +101,46 @@ export interface QuestClaimDto { questId: string; }
 export interface QuestClaimResult {
   questId: string;
   reward: { coins?: number; ball?: number; herb?: number };
+  version: number;
+  data: SaveData;
+}
+
+/** 主线剧情阅读上报：只需章节 id，解锁条件与奖励由服务端按权威存档校验 */
+export interface StoryAdvanceDto { chapterId: string; }
+export interface StoryAdvanceResult {
+  chapterId: string;
+  reward: { coins?: number; ball?: number; herb?: number };
+  version: number;
+  data: SaveData;
+}
+
+/* ---------- 队伍管理 / 道具使用（服务端权威，P2-Web） ---------- */
+
+/** 队伍重排：把指定精灵移到队伍 toIndex（0 = 设为出战），其余顺延 */
+export interface TeamReorderDto { monsterId: string; toIndex: number; }
+/** 队伍/仓库搬运：把指定精灵在队伍与仓库间移动（队伍上限 6） */
+export interface TeamStoreDto { monsterId: string; to: 'team' | 'storage'; }
+/** 放生：按等级返还少量灵石，队伍不允许清空（至少留 1 只） */
+export interface TeamReleaseDto { monsterId: string; }
+/** 战斗外使用道具：目前仅活力草（herb），对指定精灵回血 50% */
+export interface ItemUseDto { item: string; monsterId: string; }
+
+/** 队伍操作结果（重排 / 存取 / 放生） */
+export interface TeamOpResult {
+  action: 'reorder' | 'store' | 'release';
+  monsterId: string;
+  coinsGained?: number;   // 放生返还灵石
+  message: string;
+  version: number;
+  data: SaveData;
+}
+
+/** 道具使用结果 */
+export interface ItemUseResult {
+  item: string;
+  monsterId: string;
+  heal: number;           // 实际回复的生命值
+  message: string;
   version: number;
   data: SaveData;
 }

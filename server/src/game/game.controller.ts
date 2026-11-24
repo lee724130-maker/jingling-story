@@ -1,7 +1,7 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../common/auth.guard';
 import { GameService } from './game.service';
-import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto } from '../../../shared/types';
+import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, AchievementClaimDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, SkillLearnDto } from '../../../shared/types';
 
 /* 服务端权威结算：战斗/捕获奖励由服务端按共享规则重算，客户端只上报上下文 */
 @Controller('api/game')
@@ -51,6 +51,12 @@ export class GameController {
     return { code: r.code, message: r.message, data: r.data };
   }
 
+  @Post('achievement/claim')
+  async claimAchievement(@Req() req: any, @Body() dto: AchievementClaimDto): Promise<ApiResponse<any>> {
+    const r = await this.game.claimAchievement(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
   @Post('team/reorder')
   async reorderTeam(@Req() req: any, @Body() dto: TeamReorderDto): Promise<ApiResponse<any>> {
     const r = await this.game.reorderTeam(req.user.uid, dto);
@@ -72,6 +78,12 @@ export class GameController {
   @Post('item/use')
   async useItem(@Req() req: any, @Body() dto: ItemUseDto): Promise<ApiResponse<any>> {
     const r = await this.game.useItem(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('skill/learn')
+  async learnSkill(@Req() req: any, @Body() dto: SkillLearnDto): Promise<ApiResponse<any>> {
+    const r = await this.game.learnSkill(req.user.uid, dto);
     return { code: r.code, message: r.message, data: r.data };
   }
 }

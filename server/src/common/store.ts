@@ -3,6 +3,20 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { config } from './config';
 import { SaveData } from '../../../shared/types';
+import { SKILLS } from '../../../shared/gamedata';
+
+/** 存档读取时补齐精灵技能 PP（老存档兼容），不写库，仅保证内存对象结构完整 */
+function ensurePp(data: SaveData): SaveData {
+  const flags = data.progress?.flags;
+  const rebalance = Array.isArray(flags) && !flags.includes('balance:pp_v2');
+  for (const m of [...(data.team || []), ...(data.storage || [])]) {
+    if (rebalance || !Array.isArray(m.pp) || m.pp.length !== m.skills.length) {
+      m.pp = m.skills.map(s => SKILLS[s]?.pp || 20);
+    }
+  }
+  if (rebalance) flags.push('balance:pp_v2');
+  return data;
+}
 
 export interface UserRow {
   uid: number;
@@ -44,7 +58,7 @@ class LocalStore implements Store {
     const row: UserRow = { ...u, uid: this.db.seq++, createdAt: Date.now() };
     this.db.users.push(row); this.flush(); return row;
   }
-  async getSave(uid: number) { return this.db.saves.find(x => x.uid === uid) || null; }
+  async getSave(uid: number) { const row = this.db.saves.find(x => x.uid === uid); return row ? { ...row, data: ensurePp(row.data) } : null; }
   async putSave(uid: number, version: number, data: SaveData) {
     let row = this.db.saves.find(x => x.uid === uid);
     if (!row) { row = { uid, version, data, updatedAt: Date.now() }; this.db.saves.push(row); }
@@ -100,7 +114,8 @@ class MysqlStore implements Store {
   async getSave(uid: number) {
     const [r]: any = await this.pool.execute('SELECT * FROM saves WHERE uid=?', [uid]);
     if (!r[0]) return null;
-    return { uid: r[0].uid, version: Number(r[0].version), data: typeof r[0].data === 'string' ? JSON.parse(r[0].data) : r[0].data, updatedAt: Number(r[0].updated_at) };
+    const data = typeof r[0].data === 'string' ? JSON.parse(r[0].data) : r[0].data;
+    return { uid: r[0].uid, version: Number(r[0].version), data: ensurePp(data), updatedAt: Number(r[0].updated_at) };
   }
   async putSave(uid: number, version: number, data: SaveData) {
     await this.pool.execute(

@@ -10,12 +10,14 @@ import { drawSkillFx } from './game/battleFx';
 import { preloadSpirits } from './game/spiritCanvas';
 import { audio, type BgmScene } from './game/audio';
 import { claimableCount, allQuestViews } from '@shared/quests';
+import { claimableAchievementCount, achievementRewardText } from '@shared/achievements';
 import type { DungeonId } from '@shared/dungeons';
 import TitleScreen from './components/TitleScreen';
 import Hud from './components/Hud';
 import BattleUI from './components/BattleUI';
 import Panel from './components/Panel';
 import QuestPanel from './components/QuestPanel';
+import AchievementPanel from './components/AchievementPanel';
 import StoryPanel from './components/StoryPanel';
 import { allStoryViews, type StoryView } from '@shared/story';
 import StarterPanel from './components/StarterPanel';
@@ -57,6 +59,7 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [version, setVersion] = useState(0);
   const [questOpen, setQuestOpen] = useState(false);
+  const [achievementOpen, setAchievementOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [reading, setReading] = useState<string | null>(null);
   const [claiming, setClaiming] = useState<string | null>(null);
@@ -83,7 +86,7 @@ export default function App() {
       const eng = engineRef.current;
       if (!eng) return;
       try {
-        const r = await api.submitSave(eng.version, eng.save);
+        const r = await api.submitSave(eng.version, eng.saveForSubmit());
         if (r.conflict && r.result) {
           eng.version = r.result.version;
           showToast('存档已在其他设备更新，已同步最新版本');
@@ -227,6 +230,7 @@ export default function App() {
         if (panel) { setPanel(null); return; }
         if (storyOpen) { setStoryOpen(false); return; }
         if (questOpen) { setQuestOpen(false); return; }
+        if (achievementOpen) { setAchievementOpen(false); return; }
         if (shopOpen) { setShopOpen(false); return; }
         if (starterOpen) return;
         setPauseOpen(p => !p);
@@ -236,7 +240,7 @@ export default function App() {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [dialog.length, dialogDone, panel, storyOpen, questOpen, shopOpen, starterOpen]);
+  }, [dialog.length, dialogDone, panel, storyOpen, questOpen, achievementOpen, shopOpen, starterOpen]);
 
   const handleLogin = async (username: string, gender: Gender) => {
     try {
@@ -281,7 +285,8 @@ export default function App() {
   };
 
   const battleAction = (action: any, idx?: number, ballId?: import('@shared/types').BallId) => engineRef.current?.battleAction(action, idx, ballId);
-  const switchAlly = (idx: number) => engineRef.current?.switchAlly(idx);
+  const switchAlly = (idx: number) => engineRef.current?.switchBattleAlly(idx);
+  const useBattleItem = (item: string) => engineRef.current?.useBattleItem(item);
 
   // 领取任务奖励：服务端权威校验并发奖，成功后整体同步存档
   const handleClaim = async (questId: string) => {
@@ -297,6 +302,23 @@ export default function App() {
       if (rw.ball) parts.push(`灵兽球×${rw.ball}`);
       if (rw.herb) parts.push(`活力草×${rw.herb}`);
       showToast('任务奖励已领取：' + parts.join(' '));
+    } catch (e: any) {
+      showToast('领取失败: ' + e.message);
+    } finally {
+      setClaiming(null);
+    }
+  };
+
+  // 领取成就奖励：服务端权威校验达成条件并发奖，成功后整体同步存档
+  const handleClaimAchievement = async (achievementId: string) => {
+    const eng = engineRef.current;
+    if (!eng || claiming) return;
+    setClaiming(achievementId);
+    try {
+      const r = await api.claimAchievement({ achievementId });
+      if (!r.ok || !r.result) { showToast(r.message || '领取失败'); return; }
+      eng.applySave(r.result.data, r.result.version);
+      showToast('成就达成！' + achievementRewardText(r.result.reward));
     } catch (e: any) {
       showToast('领取失败: ' + e.message);
     } finally {
@@ -383,6 +405,8 @@ export default function App() {
     withPanelOp(() => api.releaseMonster({ monsterId }), '放生失败');
   const handleUseItem = (item: string, monsterId: string) =>
     withPanelOp(() => api.useItem({ item, monsterId }), '使用道具失败');
+  const handleLearnSkill = (monsterId: string, tmId: string, slot: number) =>
+    withPanelOp(() => api.learnSkill({ monsterId, tmId, slot }), '学习技能失败');
 
   // 副本探索：生成种子与校验和，交服务端权威判定；命中精灵则暂存遭遇并同步存档
   const handleExplore = useCallback(async () => {
@@ -474,11 +498,12 @@ export default function App() {
               claimable={claimableCount(engSave)} onOpenQuest={() => setQuestOpen(true)} showControls={false} />}
 
           {inBattle && engineState?.battle && <BattleUI battle={engineState.battle} onAction={battleAction}
-            onSwitch={switchAlly} save={engSave!} />}
+            onSwitch={switchAlly} onUseItem={useBattleItem} save={engSave!} />}
 
           {panel && (stage === 'home' || stage === 'dungeons' || stage === 'dungeon') && engSave &&
             <Panel name={panel} save={engSave} onClose={() => setPanel(null)} busy={panelBusy}
               onReorder={handleReorder} onStore={handleStore} onRelease={handleRelease} onUseItem={handleUseItem}
+              onLearnSkill={handleLearnSkill}
               onNavigate={(n) => {
                 if (n === 'quest') { setPanel(null); setQuestOpen(true); }
                 else if (n === 'shop') { setPanel(null); setShopOpen(true); }
@@ -487,6 +512,9 @@ export default function App() {
 
           {questOpen && engSave && <QuestPanel save={engSave}
             onClose={() => setQuestOpen(false)} onClaim={handleClaim} claiming={claiming} />}
+
+          {achievementOpen && engSave && <AchievementPanel save={engSave}
+            onClose={() => setAchievementOpen(false)} onClaim={handleClaimAchievement} claiming={claiming} />}
 
           {storyOpen && engSave && <StoryPanel save={engSave}
             onClose={() => setStoryOpen(false)} onRead={handleReadStory} reading={reading} />}
@@ -499,8 +527,10 @@ export default function App() {
 
           {pauseOpen && engSave && <PauseMenu save={engSave}
             onClose={() => setPauseOpen(false)}
-            onNavigate={(n) => { if (n === 'story') { setStoryOpen(true); return; } if (n === 'quest') { setQuestOpen(true); return; } setPanel(n); }}
+            onNavigate={(n) => { if (n === 'story') { setStoryOpen(true); return; } if (n === 'quest') { setQuestOpen(true); return; } if (n === 'achievement') { setAchievementOpen(true); return; } setPanel(n); }}
             onOpenQuest={() => setQuestOpen(true)}
+            onOpenAchievement={() => setAchievementOpen(true)}
+            achievementClaimable={claimableAchievementCount(engSave)}
             onOpenStory={() => setStoryOpen(true)}
             onOpenShop={() => setShopOpen(true)}
             onExit={handleExit} />}
@@ -512,8 +542,8 @@ export default function App() {
           {toast && <Toast text={toast} />}
         </div>
 
-        <div className="controls-help">
-          <div className="help-title">玩法说明</div>
+        <details className="controls-help">
+          <summary className="help-summary">玩法说明 · 探索 → 选副本 → 搜寻 → 战斗/捕捉</summary>
           <div className="help-grid">
             <div><kbd>探索</kbd><span>主面板进入副本选择</span></div>
             <div><kbd>探索按钮</kbd><span>副本内概率遇精灵/物品</span></div>
@@ -522,7 +552,7 @@ export default function App() {
             <div><kbd>Esc</kbd><span>关闭面板</span></div>
           </div>
           <div className="help-foot">主面板点「探索」→ 选副本（微风草原 / 潺潺溪谷 / 回声岩洞）→ 右下角「探索」按钮搜寻精灵或道具 → 遇到精灵进入对战，获胜或捕捉即可收入队伍。免费无限探索，副本越深精灵越强。</div>
-        </div>
+        </details>
       </div>
     </div>
   );

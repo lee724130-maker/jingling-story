@@ -42,7 +42,7 @@ export default function StoryPanel({ save, onClose, onRead, reading }: {
                 <div className="story-title">{v.title}</div>
                 {v.read && <span className="quest-tag done">已阅读</span>}
                 {!v.read && v.unlocked && <span className="quest-tag ready">可阅读</span>}
-                {!v.unlocked && <span className="quest-tag" style={{color:'var(--muted)',background:'#1a2636'}}>未解锁</span>}
+                {!v.unlocked && <span className="quest-tag" style={{color:'var(--muted)',background:'#f1ecdf'}}>未解锁</span>}
               </div>
               <div className="story-speaker">{v.subtitle}</div>
               <div className="story-req">{v.read ? '已完成 · 奖励已领取' : v.unlocked ? '条件已达成，点击阅读本章' : '🔒 ' + v.requireText}</div>

@@ -111,7 +111,23 @@ export const SHOP_ITEMS: Record<string, { name: string; price: number }> = {
   fairy_ball: { name: '普通妖精球', price: 25 },
   fairy_ball_good: { name: '高级妖精球', price: 55 },
   fairy_ball_best: { name: '顶级妖精球', price: 110 },
-  herb: { name: '活力草', price: 15 }
+  herb: { name: '活力草（50%）', price: 15 },
+  herb_small: { name: '小型活力草（回50）', price: 12 },
+  herb_medium: { name: '中型活力草（回100）', price: 22 },
+  herb_large: { name: '大型活力草（回200）', price: 40 },
+  energy_small: { name: '小型精力草（补5）', price: 18 },
+  energy_medium: { name: '中型精力草（补10）', price: 32 },
+  energy_large: { name: '大型精力草（补20）', price: 58 },
+  tm_ember: { name: '技能机·火星', price: 120 },
+  tm_bubble: { name: '技能机·水泡', price: 120 },
+  tm_vine: { name: '技能机·藤鞭', price: 120 },
+  tm_spark: { name: '技能机·电光', price: 120 },
+  tm_rockfall: { name: '技能机·落石', price: 120 },
+  tm_gust: { name: '技能机·风刃', price: 120 },
+  tm_blaze: { name: '技能机·烈焰', price: 260 },
+  tm_surge: { name: '技能机·洪流', price: 260 },
+  tm_bolt: { name: '技能机·雷击', price: 260 },
+  tm_heal: { name: '技能机·回春', price: 300 }
 };
 
 export function isMapId(v: string): v is MapId { return v === 'qingya' || v === 'grassland'; }

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { SaveData, Monster } from '@shared/types';
-import { MONSTERS, TYPES, ITEMS, SKILLS, speciesRace } from '../game/config';
+import { MONSTERS, TYPES, ITEMS, SKILLS, HEAL_ITEMS, ENERGY_ITEMS, speciesRace, natureDesc, SKILL_MACHINES, TM_ORDER } from '../game/config';
+import { effectiveStats } from '@shared/rules';
 import SpiritArt from './SpiritArt';
 import TrainerPortrait from './TrainerPortrait';
 
@@ -18,34 +19,82 @@ interface PanelProps {
   onStore?: (monsterId: string, to: 'team' | 'storage') => void;
   onRelease?: (monsterId: string) => void;
   onUseItem?: (item: string, monsterId: string) => void;
+  /** 技能机学习：指定精灵 + 技能机 + 替换槽位，服务端权威执行 */
+  onLearnSkill?: (monsterId: string, tmId: string, slot: number) => void;
   busy?: boolean;
 }
 
-export default function Panel({ name, save, onClose, onNavigate, onReorder, onStore, onRelease, onUseItem, busy }: PanelProps) {
+export default function Panel({ name, save, onClose, onNavigate, onReorder, onStore, onRelease, onUseItem, onLearnSkill, busy }: PanelProps) {
   const [detail, setDetail] = useState<Monster | null>(null);
-  const [herbMode, setHerbMode] = useState(false); // 背包活力草：选精灵使用
+  const [useItemMode, setUseItemMode] = useState<string | null>(null); // 背包道具：选精灵后服务端权威使用
+  const [learnTm, setLearnTm] = useState<string | null>(null); // 技能机学习：当前选中的技能机 id
+
+  // 服务端权威操作后存档对象会整体替换，按 id 找回最新精灵让详情实时刷新
+  useEffect(() => {
+    if (!detail) return;
+    const fresh = [...save.team, ...save.storage].find(m => m.id === detail.id);
+    if (fresh && fresh !== detail) setDetail(fresh);
+  }, [save]);
 
   const titles: Record<string,string> = { menu:'菜单', profile:'训练师名片', team:'队伍与仓库', bag:'背包', dex:'精灵图鉴', save:'存档管理', help:'玩法说明' };
 
-  // 精灵详情子视图：技能 / 个体值 / 经验 / 属性
+  // 精灵详情子视图：技能 / 个体值 / 有效属性 / 经验 / 性格 / 技能机学习
   const detailView = (m: Monster) => {
     const def = MONSTERS[m.species];
     const ivNames = ['生命','攻击','防御','速度'];
     const expNext = (m.level + 1) * 20;
-    return <div className="mon-detail">
-      <button className="btn-back" onClick={() => setDetail(null)}>← 返回</button>
+    const st = effectiveStats(m);
+    const ownedTms = TM_ORDER.filter(id => (save.bag[id] || 0) > 0);
+    return <div className="mon-detail" style={{ ['--mon-color' as any]: TYPES[def.type].color }}>
+      <button className="btn-back" onClick={() => { setDetail(null); setLearnTm(null); }}>← 返回</button>
       <div className="mon-detail-head">
-        <MonThumb species={m.species} size={96} />
+        <div className="mon-detail-ball"><MonThumb species={m.species} size={96} /></div>
         <div>
-          <h3>{def.name} <span style={{color:TYPES[def.type].color}}>[{TYPES[def.type].name}]</span></h3>
-          <div className="sb">Lv.{m.level} · {m.gender==='male'?'♂':'♀'} · 性格 {m.nature}</div>
+          <h3>{def.name} <span className="mon-type-tag">{TYPES[def.type].name}属性</span></h3>
+          <div className="sb">Lv.{m.level} · {m.gender==='male'?'♂':'♀'} · 性格 {m.nature}<span className="nature-mod">{natureDesc(m.nature)}</span></div>
           <div className="sb">HP {Math.max(0,m.hp)}/{m.maxHp} · 经验 {m.exp}/{expNext}</div>
         </div>
       </div>
+      <div className="mon-detail-sec">有效属性（种族 + 等级 + 个体值 + 性格）</div>
+      <div className="effective-stats">
+        <div><span>HP</span><b>{st.hp}</b></div>
+        <div><span>攻击</span><b>{st.atk}</b></div>
+        <div><span>防御</span><b>{st.def}</b></div>
+        <div><span>速度</span><b>{st.spd}</b></div>
+      </div>
       <div className="mon-detail-sec">技能</div>
-      <div className="mon-detail-skills">{m.skills.map((sid,i) =>
-        <div key={i} className="skill-chip">{SKILLS[sid]?.name || sid}<small>{TYPES[SKILLS[sid]?.type]?.name || ''} · 威力 {SKILLS[sid]?.power || '-'}</small></div>
-      )}</div>
+      <div className="mon-detail-skills">{m.skills.map((sid,i) => {
+        const t = TYPES[SKILLS[sid]?.type];
+        return <div key={i} className="skill-chip" style={{ ['--type-color' as any]: t?.color || '#9aa3ad' }}>
+          <span className="skill-type-dot" />{SKILLS[sid]?.name || sid}
+          <small>{t?.name || ''}属性 · 威力 {SKILLS[sid]?.power || '-'}</small>
+        </div>;
+      })}</div>
+      {/* 技能机学习：打破物种技能池，让个体可定制 */}
+      <div className="tm-learn">
+        <button className="tm-toggle" disabled={busy} onClick={() => setLearnTm(learnTm ? null : '__pick__')}>
+          {learnTm ? '✕ 收起技能机' : '✦ 学习技能机（替换技能）'}
+        </button>
+        {learnTm === '__pick__' && (
+          ownedTms.length ? <div className="tm-list">
+            <div className="tm-hint">选择一枚技能机（背包中共 {ownedTms.length} 种）：</div>
+            {ownedTms.map(id => <button key={id} className="tm-item" disabled={busy} onClick={() => setLearnTm(id)}>
+              <b>{SKILL_MACHINES[id].name}</b><small>{SKILL_MACHINES[id].desc} · 持有 ×{save.bag[id]}</small>
+            </button>)}
+          </div> : <div className="tm-hint">背包里没有技能机，去商店购买吧。</div>
+        )}
+        {learnTm && learnTm !== '__pick__' && (
+          <div className="tm-list">
+            <div className="tm-hint">用「{SKILL_MACHINES[learnTm].name}」替换哪个技能槽？</div>
+            {m.skills.map((sid, i) => <button key={i} className="tm-slot" disabled={busy || sid === SKILL_MACHINES[learnTm].skill}
+              onClick={() => { onLearnSkill?.(m.id, learnTm, i); setLearnTm(null); }}>
+              <span>槽 {i + 1}</span><b>{SKILLS[sid]?.name || sid}</b>
+              {sid === SKILL_MACHINES[learnTm].skill && <small>已会此技能</small>}
+            </button>)}
+            <button className="tm-cancel" onClick={() => setLearnTm('__pick__')}>← 换一枚技能机</button>
+          </div>
+        )}
+      </div>
       <div className="mon-detail-sec">个体值（IV）</div>
       <div className="mon-detail-ivs">{m.iv.map((v,i) =>
         <div key={i}><span>{ivNames[i]}</span><div className="ivbar"><i style={{width:(v/15*100)+'%'}} /></div><b>{v}</b></div>
@@ -55,7 +104,7 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
 
   const content = () => {
     if (name === 'menu') return <div className="menu-list">
-      {[['profile','训练师名片','形象 · 战绩 · 冒险进度'],['team','队伍','查看 / 编队 / 仓库'],['bag','背包','灵兽球 · 活力草'],['dex','精灵图鉴','已见 / 已捕获'],['quest','冒险任务','完成任务领奖励'],['save','存档管理','云端存档信息'],['help','玩法说明','']].map(([k,t,s]) =>
+      {[['profile','训练师名片','形象 · 战绩 · 冒险进度'],['team','队伍','查看 / 编队 / 仓库'],['bag','背包','球 · 活力草 · 精力草'],['dex','精灵图鉴','已见 / 已捕获'],['quest','冒险任务','完成任务领奖励'],['save','存档管理','云端存档信息'],['help','玩法说明','']].map(([k,t,s]) =>
         <button key={k} className="menu-item" onClick={() => onNavigate(k)}>{t}<small>{s}</small></button>)}
     </div>;
     if (name === 'profile') {
@@ -105,15 +154,16 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
       const renderCard = (m: Monster, i: number, zone: 'team' | 'storage') => {
         const def = MONSTERS[m.species], pct = Math.max(0, m.hp/m.maxHp*100);
         const isLead = zone === 'team' && i === 0;
-        return <div key={m.id} className={'mon-card' + (isLead?' active':'')} style={{opacity: m.hp<=0?0.5:1}}>
+        const hpColor = pct < 25 ? '#d93840' : pct < 50 ? '#e0a02c' : '#3fa878';
+        return <div key={m.id} className={'mon-card' + (isLead?' active':'')} style={{opacity: m.hp<=0?0.5:1, ['--mon-color' as any]: TYPES[def.type].color}}>
           <div className="mon-card-top" onClick={() => setDetail(m)} title="点击查看精灵详情">
-            <MonThumb species={m.species} />
+            <div className="mon-ball-thumb"><MonThumb species={m.species} />{isLead && <span className="lead-star">★</span>}</div>
             <div className="mon-meta">
-              <div className="nm">{def.name} <span style={{color:TYPES[def.type].color}}>[{TYPES[def.type].name}]</span></div>
+              <div className="nm">{def.name} <span className="mon-type-tag">{TYPES[def.type].name}</span></div>
               <div className="sb">Lv.{m.level} · {m.gender==='male'?'♂':'♀'} · {m.nature}</div>
-              <div className="sb">HP {Math.max(0,m.hp)}/{m.maxHp}{isLead?' · ★出战':''}</div>
-              <div className="bar" style={{height:6,background:'#2a3749',borderRadius:4,marginTop:5,overflow:'hidden'}}>
-                <i style={{display:'block',height:'100%',width:pct+'%',background:pct<25?'#e2604c':'#4fd18b'}} /></div>
+              <div className="sb">HP {Math.max(0,m.hp)}/{m.maxHp}{isLead?' · 出战中':''}</div>
+              <div className="bar" style={{height:6,background:'#ece5d5',borderRadius:4,marginTop:5,overflow:'hidden'}}>
+                <i style={{display:'block',height:'100%',width:pct+'%',background:hpColor}} /></div>
             </div>
           </div>
           <div className="mon-card-ops">
@@ -137,32 +187,54 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
     }
     if (name === 'bag') {
       const healables = [...save.team, ...save.storage];
-      if (herbMode) return <div className="herb-use">
-        <button className="btn-back" onClick={() => setHerbMode(false)}>← 返回背包</button>
-        <div className="team-sec-title">选择要治疗的精灵（活力草 ×{save.bag.herb||0}）</div>
-        {healables.filter(m => m.hp < m.maxHp).length === 0
-          ? <div className="center-note">全队生命值已满，无需使用活力草。</div>
-          : <div className="card-grid">{healables.filter(m => m.hp < m.maxHp).map(m =>
-            <button key={m.id} className="herb-target" disabled={busy} onClick={() => { onUseItem?.('herb', m.id); setHerbMode(false); }}>
-              <MonThumb species={m.species} size={48} />
-              <span>{MONSTERS[m.species].name}<small>{Math.max(0,m.hp)}/{m.maxHp}</small></span>
-            </button>
-          )}</div>}
-      </div>;
+      const ENERGY_IDS = ['energy_small', 'energy_medium', 'energy_large'];
+      const itemId = useItemMode;
+      const isEnergy = !!itemId && Object.prototype.hasOwnProperty.call(ENERGY_ITEMS, itemId);
+      const ppNow = (m: Monster) => m.skills.reduce((n, s, i) => n + (m.pp?.[i] ?? SKILLS[s]?.pp ?? 20), 0);
+      const ppFull = (m: Monster) => m.skills.reduce((n, s) => n + (SKILLS[s]?.pp ?? 20), 0);
+      if (itemId) {
+        const targets = healables.filter(m => isEnergy ? ppNow(m) < ppFull(m) : m.hp < m.maxHp);
+        const itemName = (ITEMS as Record<string, { name: string }>)[itemId]?.name || itemId;
+        return <div className="herb-use">
+          <button className="btn-back" onClick={() => setUseItemMode(null)}>← 返回背包</button>
+          <div className="team-sec-title">选择要使用「{itemName}」的精灵（×{save.bag[itemId]||0}）</div>
+          {targets.length === 0
+            ? <div className="center-note">{isEnergy ? '全队技能次数已满，无需使用精力草。' : '全队生命值已满，无需使用活力草。'}</div>
+            : <div className="card-grid">{targets.map(m =>
+              <button key={m.id} className="herb-target" disabled={busy} onClick={() => { onUseItem?.(itemId, m.id); setUseItemMode(null); }}>
+                <MonThumb species={m.species} size={48} />
+                <span>{MONSTERS[m.species].name}<small>{isEnergy ? `技能 ${ppNow(m)}/${ppFull(m)}` : `${Math.max(0,m.hp)}/${m.maxHp}`}</small></span>
+              </button>
+            )}</div>}
+        </div>;
+      }
       const beastBalls: import('@shared/types').BallId[] = ['ball', 'ball_good', 'ball_best'];
       const fairyBalls: import('@shared/types').BallId[] = ['fairy_ball', 'fairy_ball_good', 'fairy_ball_best'];
+      const ownedTmsBag = () => TM_ORDER.filter(id => (save.bag[id] || 0) > 0);
+      const itemMeta = (ITEMS as Record<string, { name: string; desc: string }>);
       const ballRow = (id: import('@shared/types').BallId) =>
-        <div className="bag-row" key={id}><span className="bag-ball-icon">{id.startsWith('fairy') ? '✿' : '◉'}</span> {ITEMS[id].name} — {ITEMS[id].desc} <span className="bag-count">×{save.bag[id]||0}</span></div>;
+        <div className="bag-row" key={id}><span className="bag-ball-icon">{id.startsWith('fairy') ? '✿' : '◉'}</span> {itemMeta[id].name} — {itemMeta[id].desc} <span className="bag-count">×{save.bag[id]||0}</span></div>;
+      const useRow = (id: string) => <div className="bag-row" key={id}>
+        <span className="bag-ball-icon">{id.startsWith('energy') ? '✦' : '✿'}</span>
+        {itemMeta[id]?.name || id} — {itemMeta[id]?.desc || ''}
+        <span className="bag-count">×{save.bag[id]||0}</span>
+        <button className="bag-use" disabled={busy || !save.bag[id]} onClick={() => setUseItemMode(id)}>使用</button>
+      </div>;
       return <>
         <div className="bag-group-title">◉ 灵兽球系（抓灵兽种对症）</div>
         {beastBalls.map(ballRow)}
         <div className="bag-group-title">✿ 妖精球系（抓妖精种对症）</div>
         {fairyBalls.map(ballRow)}
+        <div className="bag-group-title">✿ 活力草系（回复生命）</div>
+        {['herb_small', 'herb_medium', 'herb_large'].map(useRow)}
+        <div className="bag-group-title">✦ 精力草系（全技能补次数）</div>
+        {ENERGY_IDS.map(useRow)}
+        {ownedTmsBag().length > 0 && <>
+          <div className="bag-group-title">✦ 技能机（在精灵详情中使用）</div>
+          {ownedTmsBag().map(id => <div className="bag-row" key={id}><span className="bag-ball-icon">✦</span> {SKILL_MACHINES[id].name} — {SKILL_MACHINES[id].desc} <span className="bag-count">×{save.bag[id]||0}</span></div>)}
+        </>}
         <div className="bag-group-title">其他</div>
-        <div className="bag-row">✿ {ITEMS.herb.name} — {ITEMS.herb.desc}
-          <span className="bag-count">×{save.bag.herb||0}</span>
-          <button className="bag-use" disabled={busy || !save.bag.herb} onClick={() => setHerbMode(true)}>使用</button>
-        </div>
+        {useRow('herb')}
         <div className="bag-row">◈ 灵石 <span className="bag-count">{save.resources.coins}</span></div>
       </>;
     }
@@ -170,12 +242,23 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
       const renderDexCard = (m: typeof MONSTERS[number]) => {
         const seen = save.pokedex.seen.includes(m.id), caught = save.pokedex.caught.includes(m.id);
         const isFairy = speciesRace(m.id) === 'fairy';
-        return <div key={m.id} className={'dex-card'+(seen?'':' locked')}>
-          {seen ? <MonThumb species={m.id} size={72}/> : <div style={{width:72,height:72,borderRadius:10,background:'#2a3749',display:'grid',placeItems:'center',margin:'0 auto',fontSize:28,color:'#5a6b80'}}>?</div>}
-          <div className="dn">{seen?m.name:'？？？'}</div>
-          <div className="dt">{seen?`${TYPES[m.type].name}属性 · No.${String(m.id).padStart(2,'0')}`:'未发现'}</div>
-          <div className="dt" style={{color:isFairy?'#c79bff':'#9fb0c6'}}>{isFairy?'妖精种':'灵兽种'}</div>
-          <div className="dt" style={{color:caught?'#5fd0a6':'#9fb0c6'}}>{caught?'已捕获':seen?'已遇见':'-'}</div>
+        const type = TYPES[m.type];
+        return <div key={m.id}
+          className={'dex-card' + (seen ? '' : ' locked') + (caught ? ' dex-caught' : '')}
+          style={{ ['--dex-color' as any]: seen ? type.color : '#c9bfa6' }}>
+          <div className="dex-no">No.{String(m.id).padStart(2, '0')}</div>
+          {caught && <div className="dex-caught-mark">✓</div>}
+          <div className="dex-art">
+            {seen ? <MonThumb species={m.id} size={72} /> : <div className="dex-unknown">?</div>}
+          </div>
+          <div className="dn">{seen ? m.name : '？？？'}</div>
+          {seen ? <>
+            <div className="dex-type" style={{ color: type.color }}>{type.name}属性</div>
+            <div className="dt">{isFairy ? '✿ 妖精种' : '◉ 灵兽种'}</div>
+          </> : <div className="dt">未发现</div>}
+          <div className={'dex-status ' + (caught ? 'caught' : seen ? 'seen' : '')}>
+            {caught ? '已捕获' : seen ? '已遇见' : '—'}
+          </div>
         </div>;
       };
       const beasts = Object.values(MONSTERS).filter(m => speciesRace(m.id) === 'beast');
@@ -196,12 +279,14 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
     if (name === 'help') return <div className="center-note help-note">
       <p>1. 在<b>主面板</b>点击林间小路（橙色高亮）或「探索」进入副本选择。</p>
       <p>2. 选副本后点场景右下角<b>「探索」</b>，服务端按种子判定遭遇精灵 / 物品。</p>
-      <p>3. 遇敌进<b>回合制战斗</b>：用技能削弱对方，或点「精灵球」<b>选球种</b>捕获。</p>
+      <p>3. 遇敌进<b>回合制战斗</b>：左侧直接展示<b>四个技能与剩余次数</b>，右侧竖栏可<b>换精灵 / 选精灵球 / 用道具 / 逃跑</b>；换人、投球、用道具都消耗一回合（对手会反击一次），倒下的精灵无法出战。</p>
       <p>4. <b>灵兽球</b>抓灵兽种、<b>妖精球</b>抓妖精种更准；用错球概率降为 60%。等级越高越准，顶级球对症必中。</p>
       <p>5. 战斗与探索得经验，升级进化；精灵性别与性格捕获时随机。<b>妖精秘境</b>在副本列表末位，栖息妖精一族。</p>
-      <p>6. 右上角<b>☰ 菜单</b>里有队伍 / 背包 / 图鉴 / 任务 / 存档 / 主线，按 Esc 也可打开。</p>
-      <p>7. 队伍面板可<b>设为出战、调整顺序、仓库存取、放生</b>；背包活力草可战斗外回血。</p>
-      <p>8. 右上角「任务」完成目标后点<b>领取</b>拿金币和道具；主线剧情有红点提示。</p>
+      <p>6. 右上角<b>☰ 菜单</b>里有队伍 / 背包 / 图鉴 / 任务 / 成就 / 存档 / 主线，按 Esc 也可打开。</p>
+      <p>7. 队伍面板可<b>设为出战、调整顺序、仓库存取、放生</b>；点精灵看详情，可用<b>技能机</b>替换技能（商店购买）。</p>
+      <p>8. <b>性格 ±10% 强化/削弱属性</b>，个体值 IV 全项影响生命/攻/防/速，<b>速度决定先手</b>——同种精灵也有强弱差异，详情面板看有效属性。</p>
+      <p>9. 「任务」是一次性引导，「成就」是收集/战斗/养成/探索/剧情/球种六类长期目标；完成后点<b>领取</b>拿奖励，有红点提示。</p>
+      <p>10. 技能有<b>威力与独立使用次数（PP）</b>：低威力次数多、高威力次数少（如冲撞 40 威力 45 次）。PP 用尽不会自动恢复，只能用其他技能，或用<b>精力草</b>补充；<b>活力草</b>分小/中/大档回复 50/100/200 HP，均已在商店上架、背包分组显示。</p>
     </div>;
     return null;
   };

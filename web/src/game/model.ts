@@ -1,7 +1,7 @@
 /* 精灵物语 · 数据模型：复用 shared 规则，保证前后端一致 */
 import type { Monster, SaveData, Gender } from '@shared/types';
 import { START_PARTNER, START_BALLS, START_FAIRY_BALLS, START_HERBS } from './config';
-import { makeMonster, maxHpFor } from '@shared/rules';
+import { makeMonster, maxHpFor, refillPp } from '@shared/rules';
 
 export { maxHpFor } from '@shared/rules';
 
@@ -34,5 +34,14 @@ export function migrateSave(save: SaveData): SaveData {
     save.progress.flags.push('story:starter_chosen');
   }
   if (!save.progress.map) save.progress.map = 'qingya';
+  // 老存档精灵补技能 PP（与 skills 一一对应，按技能上限填满）
+  for (const m of [...save.team, ...save.storage]) {
+    if (!Array.isArray(m.pp) || m.pp.length !== m.skills.length) refillPp(m);
+  }
+  // PP 数值再平衡（40 威力 45 次 / 95 威力 5 次）只回填一次，之后尊重玩家的消耗
+  if (!save.progress.flags.includes('balance:pp_v2')) {
+    for (const m of [...save.team, ...save.storage]) refillPp(m);
+    save.progress.flags.push('balance:pp_v2');
+  }
   return save;
 }

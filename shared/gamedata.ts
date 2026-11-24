@@ -26,7 +26,7 @@ export const TYPE_CHART: Record<string, Record<string, number>> = {
 
 export interface Skill { name: string; type: ElementType; power: number; acc: number; pp: number; kind: 'dmg' | 'heal'; value?: number; }
 export const SKILLS: Record<string, Skill> = {
-  tackle:   { name: '冲撞', type: 'normal',  power: 40, acc: 100, pp: 35, kind: 'dmg' },
+  tackle:   { name: '冲撞', type: 'normal',  power: 40, acc: 100, pp: 45, kind: 'dmg' },
   ember:    { name: '火星', type: 'fire',    power: 55, acc: 95,  pp: 25, kind: 'dmg' },
   blaze:    { name: '烈焰', type: 'fire',    power: 85, acc: 85,  pp: 10, kind: 'dmg' },
   bubble:   { name: '水泡', type: 'water',   power: 55, acc: 95,  pp: 25, kind: 'dmg' },
@@ -40,9 +40,9 @@ export const SKILLS: Record<string, Skill> = {
   gust:     { name: '风刃', type: 'wind',    power: 55, acc: 95,  pp: 25, kind: 'dmg' },
   storm:    { name: '风暴', type: 'wind',    power: 85, acc: 85,  pp: 10, kind: 'dmg' },
   // 高阶技能（内容扩充：新精灵链）
-  inferno:  { name: '炼狱', type: 'fire',    power: 95, acc: 80,  pp: 8,  kind: 'dmg' },
-  torrent:  { name: '怒涛', type: 'water',   power: 95, acc: 80,  pp: 8,  kind: 'dmg' },
-  verdant:  { name: '森罗', type: 'wood',    power: 95, acc: 80,  pp: 8,  kind: 'dmg' },
+  inferno:  { name: '炼狱', type: 'fire',    power: 95, acc: 80,  pp: 5,  kind: 'dmg' },
+  torrent:  { name: '怒涛', type: 'water',   power: 95, acc: 80,  pp: 5,  kind: 'dmg' },
+  verdant:  { name: '森罗', type: 'wood',    power: 95, acc: 80,  pp: 5,  kind: 'dmg' },
   heal:     { name: '回春', type: 'normal',  power: 0,  acc: 100, pp: 10, kind: 'heal', value: 0.5 }
 };
 
@@ -110,6 +110,26 @@ export function isBallId(v: string): v is BallKey { return Object.prototype.hasO
 /** 错配系数：用错系列的球，概率 ×0.6 */
 export const MISMATCH_FACTOR = 0.6;
 
+/** 技能机（TM）：使用后让指定精灵学会一个技能，替换其某个技能槽。
+ *  打破物种固定技能池——这是个体养成的核心：任何精灵都能学任何属性技能。
+ *  tier 1=基础(威力55) / 2=进阶(威力85) / 3=秘传(威力95或治疗)。 */
+export const SKILL_MACHINES: Record<string, { id: string; name: string; skill: string; tier: number; desc: string }> = {
+  tm_ember:     { id: 'tm_ember',     name: '技能机·火星',   skill: 'ember',     tier: 1, desc: '教会焰系技能「火星」' },
+  tm_bubble:    { id: 'tm_bubble',    name: '技能机·水泡',   skill: 'bubble',    tier: 1, desc: '教会潮系技能「水泡」' },
+  tm_vine:      { id: 'tm_vine',      name: '技能机·藤鞭',   skill: 'vine',      tier: 1, desc: '教会木系技能「藤鞭」' },
+  tm_spark:     { id: 'tm_spark',     name: '技能机·电光',   skill: 'spark',     tier: 1, desc: '教会雷系技能「电光」' },
+  tm_rockfall:  { id: 'tm_rockfall',  name: '技能机·落石',   skill: 'rockfall',  tier: 1, desc: '教会岩系技能「落石」' },
+  tm_gust:      { id: 'tm_gust',      name: '技能机·风刃',   skill: 'gust',      tier: 1, desc: '教会风系技能「风刃」' },
+  tm_blaze:     { id: 'tm_blaze',     name: '技能机·烈焰',   skill: 'blaze',     tier: 2, desc: '教会焰系高阶「烈焰」' },
+  tm_surge:     { id: 'tm_surge',     name: '技能机·洪流',   skill: 'surge',     tier: 2, desc: '教会潮系高阶「洪流」' },
+  tm_bolt:      { id: 'tm_bolt',      name: '技能机·雷击',   skill: 'bolt',      tier: 2, desc: '教会雷系高阶「雷击」' },
+  tm_heal:      { id: 'tm_heal',      name: '技能机·回春',   skill: 'heal',      tier: 3, desc: '教会回复技能「回春」' }
+};
+export type SkillMachineId = keyof typeof SKILL_MACHINES;
+export function isSkillMachineId(v: string): v is SkillMachineId { return Object.prototype.hasOwnProperty.call(SKILL_MACHINES, v); }
+/** 技能机展示顺序 */
+export const TM_ORDER = Object.keys(SKILL_MACHINES) as SkillMachineId[];
+
 export const ITEMS = {
   ball: { id: 'ball', name: '普通灵兽球', desc: '捕获灵兽种 50%' },
   ball_good: { id: 'ball_good', name: '高级灵兽球', desc: '捕获灵兽种 70%' },
@@ -117,8 +137,35 @@ export const ITEMS = {
   fairy_ball: { id: 'fairy_ball', name: '普通妖精球', desc: '捕获妖精种 50%' },
   fairy_ball_good: { id: 'fairy_ball_good', name: '高级妖精球', desc: '捕获妖精种 70%' },
   fairy_ball_best: { id: 'fairy_ball_best', name: '顶级妖精球', desc: '捕获妖精种 100%' },
-  herb: { id: 'herb', name: '活力草', desc: '回复 50% 生命' }
+  herb: { id: 'herb', name: '活力草', desc: '回复 50% 生命（旧版，背包保留）' },
+  herb_small: { id: 'herb_small', name: '小型活力草', desc: '回复 50 点生命' },
+  herb_medium: { id: 'herb_medium', name: '中型活力草', desc: '回复 100 点生命' },
+  herb_large: { id: 'herb_large', name: '大型活力草', desc: '回复 200 点生命' },
+  energy_small: { id: 'energy_small', name: '小型精力草', desc: '全技能各补 5 次使用' },
+  energy_medium: { id: 'energy_medium', name: '中型精力草', desc: '全技能各补 10 次使用' },
+  energy_large: { id: 'energy_large', name: '大型精力草', desc: '全技能各补 20 次使用' },
+  tm_ember: { id: 'tm_ember', name: '技能机·火星', desc: '让精灵学会火星' },
+  tm_bubble: { id: 'tm_bubble', name: '技能机·水泡', desc: '让精灵学会水泡' },
+  tm_vine: { id: 'tm_vine', name: '技能机·藤鞭', desc: '让精灵学会藤鞭' },
+  tm_spark: { id: 'tm_spark', name: '技能机·电光', desc: '让精灵学会电光' },
+  tm_rockfall: { id: 'tm_rockfall', name: '技能机·落石', desc: '让精灵学会落石' },
+  tm_gust: { id: 'tm_gust', name: '技能机·风刃', desc: '让精灵学会风刃' },
+  tm_blaze: { id: 'tm_blaze', name: '技能机·烈焰', desc: '让精灵学会烈焰' },
+  tm_surge: { id: 'tm_surge', name: '技能机·洪流', desc: '让精灵学会洪流' },
+  tm_bolt: { id: 'tm_bolt', name: '技能机·雷击', desc: '让精灵学会雷击' },
+  tm_heal: { id: 'tm_heal', name: '技能机·回春', desc: '让精灵学会回春' }
 };
+
+/** 治疗类道具的固定回血量（旧 herb 为按 50% 比例，单独处理） */
+export const HEAL_ITEMS: Record<string, number> = {
+  herb_small: 50, herb_medium: 100, herb_large: 200
+};
+/** 精力草：全技能各补充的 PP 次数 */
+export const ENERGY_ITEMS: Record<string, number> = {
+  energy_small: 5, energy_medium: 10, energy_large: 20
+};
+export const isHealItem = (id: string): id is keyof typeof HEAL_ITEMS => Object.prototype.hasOwnProperty.call(HEAL_ITEMS, id);
+export const isEnergyItem = (id: string): id is keyof typeof ENERGY_ITEMS => Object.prototype.hasOwnProperty.call(ENERGY_ITEMS, id);
 
 export const MAP = [
   '####################',
@@ -147,6 +194,29 @@ export const ENCOUNTERS = [
 ];
 
 export const NATURES = ['勇敢','冷静','活泼','内向','贪吃','耐心','急躁','温柔'];
+
+/** 性格修正：每个性格强化一项属性(+10%)、削弱一项(-10%)，构成 4 组对称配对。
+ *  atk=攻击 def=防御 spd=速度 hp=生命。无修正的项不列出。 */
+export const NATURE_MODS: Record<string, Partial<Record<'hp'|'atk'|'def'|'spd', number>>> = {
+  勇敢: { atk: 1.1, spd: 0.9 },    // 攻↑ 速↓
+  急躁: { spd: 1.1, def: 0.9 },    // 速↑ 防↓
+  温柔: { hp: 1.1,  atk: 0.9 },    // 血↑ 攻↓
+  冷静: { def: 1.1, spd: 0.9 },    // 防↑ 速↓
+  活泼: { spd: 1.1, atk: 0.9 },    // 速↑ 攻↓
+  内向: { def: 1.1, atk: 0.9 },    // 防↑ 攻↓
+  贪吃: { hp: 1.1,  def: 0.9 },    // 血↑ 防↓
+  耐心: { atk: 1.1, def: 0.9 }     // 攻↑ 防↓
+};
+
+/** 性格修正的可读描述（详情面板/战斗提示用） */
+export function natureDesc(nature: string): string {
+  const mod = NATURE_MODS[nature];
+  if (!mod) return '无修正';
+  const label: Record<string, string> = { hp: '生命', atk: '攻击', def: '防御', spd: '速度' };
+  const up = Object.entries(mod).filter(([, v]) => (v as number) > 1).map(([k]) => label[k] + '↑');
+  const down = Object.entries(mod).filter(([, v]) => (v as number) < 1).map(([k]) => label[k] + '↓');
+  return [...up, ...down].join(' ');
+}
 
 export const ART = {
   trainerMale: '/art/trainer_male.png',

@@ -16,6 +16,8 @@ export interface Monster {
   exp: number;
   iv: [number, number, number, number];
   skills: string[];
+  /** 每个技能槽当前剩余使用次数，与 skills 一一对应；上限见 SKILLS[id].pp */
+  pp: number[];
   hp: number;
   maxHp: number;
   gender: Gender;      // 捕获时随机
@@ -61,6 +63,8 @@ export interface BattleSettleDto {
   allyIndex: number;         // 出战精灵在队伍中的下标
   rounds: number;            // 战斗回合数
   herbsUsed: number;         // 本场消耗的活力草数（由服务端权威扣除）
+  /** 本场各技能消耗的使用次数（与出战精灵技能槽对应），服务端权威扣除 PP */
+  ppUsed: number[];
   seed: number;              // 本场随机种子（种子决定伤害浮动/捕获随机的可复算性）
   clientChecksum: string;    // 对上述字段的校验和
 }
@@ -114,6 +118,28 @@ export interface StoryAdvanceResult {
   data: SaveData;
 }
 
+/* ---------- 成就系统（服务端权威领奖） ---------- */
+
+/** 成就奖励：6 种球 + 灵石 + 活力草 */
+export interface AchievementRewardDto {
+  coins?: number;
+  ball?: number;
+  ball_good?: number;
+  ball_best?: number;
+  fairy_ball?: number;
+  fairy_ball_good?: number;
+  fairy_ball_best?: number;
+  herb?: number;
+}
+/** 成就领取上报：只需成就 id，完成条件与奖励由服务端按权威存档校验 */
+export interface AchievementClaimDto { achievementId: string; }
+export interface AchievementClaimResult {
+  achievementId: string;
+  reward: AchievementRewardDto;
+  version: number;
+  data: SaveData;
+}
+
 /* ---------- 队伍管理 / 道具使用（服务端权威，P2-Web） ---------- */
 
 /** 队伍重排：把指定精灵移到队伍 toIndex（0 = 设为出战），其余顺延 */
@@ -123,7 +149,13 @@ export interface TeamStoreDto { monsterId: string; to: 'team' | 'storage'; }
 /** 放生：按等级返还少量灵石，队伍不允许清空（至少留 1 只） */
 export interface TeamReleaseDto { monsterId: string; }
 /** 战斗外使用道具：目前仅活力草（herb），对指定精灵回血 50% */
-export interface ItemUseDto { item: string; monsterId: string; }
+export interface ItemUseDto {
+  item: string;
+  monsterId: string;
+  /** 战斗中同步当前精灵状态：服务端只接受不高于权威值的消耗（防止结算二次扣除 PP / 治疗按旧满血判定） */
+  pp?: number[];
+  hp?: number;
+}
 
 /** 队伍操作结果（重排 / 存取 / 放生） */
 export interface TeamOpResult {
@@ -140,6 +172,21 @@ export interface ItemUseResult {
   item: string;
   monsterId: string;
   heal: number;           // 实际回复的生命值
+  ppRestored: number;     // 精力草：每个技能实际补充的使用次数（0 表示非精力草）
+  message: string;
+  version: number;
+  data: SaveData;
+}
+
+/* ---------- 技能机学习（服务端权威，养成深化） ---------- */
+
+/** 技能机学习上报：指定精灵 + 技能机 + 要替换的技能槽下标 */
+export interface SkillLearnDto { monsterId: string; tmId: string; slot: number; }
+export interface SkillLearnResult {
+  monsterId: string;
+  tmId: string;
+  skill: string;          // 学会的技能 id
+  replaced: string;       // 被替换的技能 id
   message: string;
   version: number;
   data: SaveData;

@@ -53,7 +53,7 @@ export default function HomePanel({ save, onExplore, onNavigate, claimable }: {
         onFocus={() => setActive(s.key)} onBlur={() => setActive(null)}
         onClick={s.action} title={`${s.label} · ${s.sub}`}>
         <span className="spot-ring" />
-        <span className="spot-icon">{s.icon}{s.dot && <i className="quest-dot" />}</span>
+        <span className="spot-icon"><span className="spot-glyph">{s.icon}</span>{s.dot && <i className="quest-dot" />}</span>
         <span className="spot-label">{s.label}</span>
         <span className="spot-tip"><b>{s.label}</b><em>{s.sub}</em></span>
       </button>

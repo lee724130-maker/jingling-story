@@ -53,10 +53,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (let turn = 0; turn < 30; turn++) {
     const scene = await page.evaluate(() => window.__game.state.scene);
     if (scene !== 'battle') { ended = true; break; }
-    // 点"技能" -> 第一个技能（DOM click 规避战斗消息刷新导致的元素脱离）
-    await page.evaluate(() => { const b = document.querySelector('.actbtn'); if (b) b.click(); });
-    await sleep(180);
-    await page.evaluate(() => { const b = document.querySelector('.actbtn'); if (b) b.click(); });
+    // 技能已直接展示在主面板：直接点一个可用技能（DOM click 规避消息刷新导致元素脱离）
+    await page.evaluate(() => { const b = document.querySelector('.skillbar-grid .skill-btn:not(:disabled)'); if (b) b.click(); });
     await sleep(1400);
   }
   console.log('战斗结束回到世界:', ended);

@@ -1,5 +1,5 @@
 /* API 客户端：登录 + 存档（对接 NestJS 后端） */
-import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult } from '@shared/types';
+import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult } from '@shared/types';
 
 const TOKEN_KEY = 'jingling_token';
 const API_BASE = ''; // 同源，Vite 代理到后端
@@ -66,6 +66,11 @@ export const api = {
     const r = await request<StoryAdvanceResult>('/api/game/story/advance', { method: 'POST', body: JSON.stringify(dto) });
     return { ok: r.code === 0, result: r.data, message: r.message };
   },
+  /** 成就奖励领取（服务端权威校验达成条件） */
+  async claimAchievement(dto: AchievementClaimDto): Promise<{ ok: boolean; result: AchievementClaimResult | null; message: string }> {
+    const r = await request<AchievementClaimResult>('/api/game/achievement/claim', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
   /** 队伍重排（设为出战 / 调整顺序，服务端权威） */
   async reorderTeam(dto: TeamReorderDto): Promise<{ ok: boolean; result: TeamOpResult | null; message: string }> {
     const r = await request<TeamOpResult>('/api/game/team/reorder', { method: 'POST', body: JSON.stringify(dto) });
@@ -84,6 +89,11 @@ export const api = {
   /** 战斗外使用道具（活力草回血，服务端权威扣道具） */
   async useItem(dto: ItemUseDto): Promise<{ ok: boolean; result: ItemUseResult | null; message: string }> {
     const r = await request<ItemUseResult>('/api/game/item/use', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 技能机学习（替换指定技能槽，服务端权威扣技能机） */
+  async learnSkill(dto: SkillLearnDto): Promise<{ ok: boolean; result: SkillLearnResult | null; message: string }> {
+    const r = await request<SkillLearnResult>('/api/game/skill/learn', { method: 'POST', body: JSON.stringify(dto) });
     return { ok: r.code === 0, result: r.data, message: r.message };
   }
 };

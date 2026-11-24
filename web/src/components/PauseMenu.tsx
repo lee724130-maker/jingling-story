@@ -5,11 +5,13 @@ import { audio } from '../game/audio';
 const VOL_STEPS = [0.3, 0.6, 1];
 
 /** 右上角暂停菜单：设置 + 全部功能入口 + 退出登录 */
-export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOpenStory, onOpenShop, onExit }: {
+export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOpenAchievement, achievementClaimable, onOpenStory, onOpenShop, onExit }: {
   save: SaveData;
   onClose: () => void;
   onNavigate: (n: string) => void;
   onOpenQuest: () => void;
+  onOpenAchievement: () => void;
+  achievementClaimable: number;
   onOpenStory: () => void;
   onOpenShop: () => void;
   onExit: () => void;
@@ -38,6 +40,7 @@ export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOp
     { icon: '▤', key: 'dex', label: '图鉴', sub: `精灵图鉴 · ${save.pokedex.caught.length} 已捕获`, act: () => onNavigate('dex') },
     { icon: '❖', key: 'story', label: '主线', sub: '主线剧情 · 章节回顾', act: onOpenStory },
     { icon: '⚑', key: 'quest', label: '任务', sub: '冒险任务 · 领奖励', act: onOpenQuest },
+    { icon: '★', key: 'achievement', label: '成就', sub: achievementClaimable > 0 ? `成就 · ${achievementClaimable} 项可领` : '成就 · 长期目标', act: onOpenAchievement },
     { icon: '◉', key: 'shop', label: '商店', sub: '商店 · 购买道具', act: onOpenShop },
     { icon: '▣', key: 'save', label: '存档', sub: '存档管理 · 云端信息', act: () => onNavigate('save') },
     { icon: '?', key: 'help', label: '说明', sub: '玩法说明 · 操作与规则', act: () => onNavigate('help') }
@@ -73,7 +76,7 @@ export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOp
         <div className="pause-section-title">功能</div>
         <div className="pause-grid">
           {entries.map(e => (
-            <button key={e.key} className={'pause-entry hud-menu-key' + (e.key === 'quest' ? ' hud-quest' : '')} data-menu={e.key} onClick={() => go(e.act)}>
+            <button key={e.key} className={'pause-entry hud-menu-key' + (e.key === 'quest' ? ' hud-quest' : '') + (e.key === 'achievement' && achievementClaimable > 0 ? ' hud-quest' : '')} data-menu={e.key} onClick={() => go(e.act)}>
               <span className="pe-icon">{e.icon}</span>
               <span className="pe-label">{e.label}<small>{e.sub}</small></span>
             </button>

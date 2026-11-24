@@ -2,10 +2,28 @@
  * 权威原则：伤害/捕获率/经验/升级/进化公式只在此定义一份，前后端共用，
  * 服务端结算时按这些规则从权威存档重算，客户端的本地模拟仅用于动画流畅。 */
 import type { Monster } from './types';
-import { MONSTERS, TYPE_CHART, SKILLS, NATURES, BALLS, MISMATCH_FACTOR, isBallId, speciesRace } from './gamedata';
+import { MONSTERS, TYPE_CHART, SKILLS, NATURES, NATURE_MODS, BALLS, MISMATCH_FACTOR, isBallId, speciesRace } from './gamedata';
 
-export function maxHpFor(species: number, level: number) {
-  return Math.floor(MONSTERS[species].base.hp * 2 + level * 2 + 10);
+/** 个体有效属性：基础值 + 等级 + IV + 性格修正。
+ *  - HP = base.hp*2 + level*2 + 10 + iv[0]，性格 hp 修正
+ *  - 其余 = base + level + iv[index]，再乘性格系数（向下取整）
+ *  IV 顺序 [生命, 攻击, 防御, 速度] = [0,1,2,3]。 */
+export function effectiveStats(m: Pick<Monster, 'species' | 'level'> & Partial<Pick<Monster, 'iv' | 'nature'>>) {
+  const base = MONSTERS[m.species].base;
+  const iv = m.iv || [0, 0, 0, 0];
+  const mod = NATURE_MODS[m.nature || ''] || {};
+  const apply = (v: number, key: 'hp' | 'atk' | 'def' | 'spd') => Math.max(1, Math.floor(v * (mod[key] || 1)));
+  return {
+    hp: apply(base.hp * 2 + m.level * 2 + 10 + (iv[0] || 0), 'hp'),
+    atk: apply(base.atk + m.level + (iv[1] || 0), 'atk'),
+    def: apply(base.def + m.level + (iv[2] || 0), 'def'),
+    spd: apply(base.spd + m.level + (iv[3] || 0), 'spd')
+  };
+}
+
+/** 最大 HP：兼容旧签名（species, level），可传 iv/nature 让个体值生效 */
+export function maxHpFor(species: number, level: number, iv?: [number, number, number, number], nature?: string) {
+  return effectiveStats({ species, level, iv, nature }).hp;
 }
 
 /** 确定性伪随机：由种子生成 [0,1)，用于可校验的战斗随机（种子随上报传回，服务端可复算） */
@@ -17,16 +35,22 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-/** 伤害计算：rng 为随机源（客户端 Math.random / 服务端按种子复算） */
+/** 伤害计算：rng 为随机源（客户端 Math.random / 服务端按种子复算）
+ *  攻防取双方有效属性（含 IV + 性格修正），同技能同等级下个体差异真正影响伤害。 */
 export function calcDamage(attacker: Monster, defender: Monster, skillId: string, rng: () => number) {
   const sk = SKILLS[skillId];
-  const atk = MONSTERS[attacker.species].base.atk + attacker.level + (attacker.iv?.[1] || 0);
-  const def = MONSTERS[defender.species].base.def + defender.level;
+  const atk = effectiveStats(attacker).atk;
+  const def = effectiveStats(defender).def;
   let dmg = Math.floor(((2 * attacker.level / 5 + 2) * sk.power * (atk / def)) / 50 + 2);
   let mult = (TYPE_CHART[sk.type]?.[MONSTERS[defender.species].type]) || 1;
   if (sk.type === MONSTERS[attacker.species].type) mult *= 1.3;
   dmg = Math.floor(dmg * mult * (0.85 + rng() * 0.3));
   return { dmg: Math.max(1, dmg), mult };
+}
+
+/** 速度先手判定：有效速度高者先手，相同则攻击方（玩家）优先。返回 true 表示 a 先手。 */
+export function isFaster(a: Monster, b: Monster): boolean {
+  return effectiveStats(a).spd >= effectiveStats(b).spd;
 }
 
 /** 捕获率（新版：球种 + 种族对症 + 血量）
@@ -61,13 +85,13 @@ export function grantExp(m: Monster, amount: number): { exp: number; events: Exp
   while (m.exp >= m.level * 22 && m.level < 50) {
     m.exp -= m.level * 22;
     m.level++;
-    const old = m.maxHp; m.maxHp = maxHpFor(m.species, m.level); m.hp += (m.maxHp - old);
+    const old = m.maxHp; m.maxHp = maxHpFor(m.species, m.level, m.iv, m.nature); m.hp += (m.maxHp - old);
     events.push({ type: 'level', level: m.level, text: `${MONSTERS[m.species].name} 升到了 Lv.${m.level}！` });
     const evo = MONSTERS[m.species].evolve;
     if (evo && m.level >= evo.lv) {
       const before = MONSTERS[m.species].name;
       m.species = evo.to; m.skills = [...MONSTERS[m.species].skills];
-      const old2 = m.maxHp; m.maxHp = maxHpFor(m.species, m.level); m.hp += (m.maxHp - old2);
+      const old2 = m.maxHp; m.maxHp = maxHpFor(m.species, m.level, m.iv, m.nature); m.hp += (m.maxHp - old2);
       events.push({ type: 'evolve', from: m.species, to: evo.to, text: `${before} 进化成了 ${MONSTERS[m.species].name}！` });
     }
   }
@@ -76,16 +100,36 @@ export function grantExp(m: Monster, amount: number): { exp: number; events: Exp
 
 /** 创建精灵实例（可注入随机源，服务端捕获时按种子生成，客户端可复算校验） */
 export function makeMonster(speciesId: number, level: number, rng: () => number, opts?: Partial<Monster>): Monster {
-  const maxHp = maxHpFor(speciesId, level);
   const pick = <T,>(arr: T[]) => arr[Math.floor(rng() * arr.length)];
+  const iv = (opts?.iv || [Math.floor(rng()*16), Math.floor(rng()*16), Math.floor(rng()*16), Math.floor(rng()*16)]) as [number,number,number,number];
+  const nature = opts?.nature || pick(NATURES);
+  const maxHp = maxHpFor(speciesId, level, iv, nature);
+  const skills = [...MONSTERS[speciesId].skills];
   return {
     id: opts?.id || 'm_' + Math.floor(rng() * 1e9).toString(36),
     species: speciesId, race: speciesRace(speciesId), level, exp: 0,
-    iv: [Math.floor(rng()*16), Math.floor(rng()*16), Math.floor(rng()*16), Math.floor(rng()*16)] as [number,number,number,number],
-    skills: [...MONSTERS[speciesId].skills], hp: maxHp, maxHp,
+    iv,
+    skills, pp: skills.map(s => SKILLS[s]?.pp || 20), hp: maxHp, maxHp,
     gender: opts?.gender || (rng() < 0.5 ? 'male' : 'female'),
-    nature: opts?.nature || pick(NATURES)
+    nature
   };
+}
+
+/** 技能 PP 上限：按技能配置取，缺省 20 */
+export const ppMax = (skillId: string) => SKILLS[skillId]?.pp || 20;
+/** 把某精灵的技能 PP 补满（学新技能 / 进化 / 存档迁移时复用） */
+export function refillPp(m: Monster) {
+  m.pp = m.skills.map(s => ppMax(s));
+}
+/** 给精灵全部技能补充 amount 次 PP（不超过上限），返回每个技能实际补充量 */
+export function restorePp(m: Monster, amount: number): number[] {
+  return m.skills.map((s, i) => {
+    const max = ppMax(s);
+    const cur = Math.max(0, Math.min(max, m.pp?.[i] ?? max));
+    const next = Math.min(max, cur + amount);
+    m.pp[i] = next;
+    return next - cur;
+  });
 }
 
 /** 战斗结算校验和：对上报的关键字段做确定性 hash，服务端复算比对，防中间人篡改 */

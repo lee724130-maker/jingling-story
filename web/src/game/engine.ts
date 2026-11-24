@@ -3,7 +3,7 @@ import type { Monster, SaveData, BattleSettleDto, CaptureSettleDto, SettleResult
 import { TILE, SKILLS, TYPES, TYPE_CHART, MONSTERS, ENCOUNTERS, BALLS, isBallId, speciesRace } from './config';
 import { isWalkable } from './sprites';
 import { rnd, newMonster, maxHpFor } from './model';
-import { checksum, seededRandom, captureRate, grantExp } from '@shared/rules';
+import { checksum, seededRandom, captureRate, grantExp, effectiveStats, isFaster, ppMax, refillPp } from '@shared/rules';
 import { MAPS, MAPS as MAP_DEF, type MapId, type NpcDef } from '@shared/maps';
 import { api } from '../api/client';
 import type { SkillFx } from './battleFx';
@@ -41,12 +41,13 @@ export interface BattleView {
   ally: Monster;
   message: string;
   options: string[];
-  mode: 'main' | 'skills' | 'balls';
+  mode: 'main' | 'skills' | 'balls' | 'switch' | 'item';
   allyFx: 'idle' | 'attack' | 'hurt' | 'heal';
   enemyFx: 'idle' | 'attack' | 'hurt';
   ballFx: { t: number; caught: boolean } | null;
   skillFx: SkillFx | null;
   skillName: string;   // 当前施放的技能名，用于战斗 UI 横幅提示
+  locked?: boolean;    // 敌方抢先出手动画期间锁定玩家操作（速度先手）
 }
 
 /** 战斗场景里两只精灵的站位（与 App.tsx Canvas 绘制一致），用于技能特效起止点 */
@@ -94,6 +95,9 @@ export class GameEngine {
   private captureSeq = 0;   // 每次投球独立计数，生成唯一 captureId 与 seed，避免服务端幂等键冲突
   private rounds = 0;
   private herbsUsed = 0;
+  private ppUsed: number[] = [];   // 本场各技能槽释放次数，结算时服务端权威扣减 PP
+  /** 最近一次服务端权威 PP 快照：战斗中的本地扣减只用于展示，不能随自动存档回写，否则结算会二次扣除 */
+  private authoritativePp: Record<string, number[]> = {};
   private settled = false;
   private fxSeq = 0;
   onUpdate: (s: EngineState) => void = () => {};
@@ -135,6 +139,7 @@ export class GameEngine {
 
   constructor(save: SaveData, version: number) {
     this.save = save; this.version = version;
+    this.snapshotPp();
     if (!this.save.progress.map) this.save.progress.map = 'qingya';
     const st = this.findStart();
     this.state = {
@@ -428,7 +433,7 @@ export class GameEngine {
     this.battleId = 'b_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 1e6).toString(36);
     this.battleSeed = Math.floor(Math.random() * 1e9);
     this.captureSeq = 0;
-    this.rounds = 0; this.herbsUsed = 0; this.settled = false;
+    this.rounds = 0; this.herbsUsed = 0; this.ppUsed = []; this.settled = false;
   }
 
   private enterBattle() {
@@ -437,41 +442,44 @@ export class GameEngine {
     const base = MONSTERS[s.enemy.species], maxHp = maxHpFor(s.enemy.species, s.enemy.level);
     const enemy: Monster = {
       id: 'wild_' + Date.now(), species: s.enemy.species, race: speciesRace(s.enemy.species), level: s.enemy.level, exp: 0, iv: [8, 8, 8, 8],
-      skills: [...base.skills], hp: maxHp, maxHp, gender: Math.random() < 0.5 ? 'male' : 'female', nature: '野生'
+      skills: [...base.skills], pp: base.skills.map(s => ppMax(s)), hp: maxHp, maxHp, gender: Math.random() < 0.5 ? 'male' : 'female', nature: '野生'
     };
     this.state.summon = null;
     this.state.scene = 'battle';
     this.state.battle = {
       enemy, ally: this.save.team[this.allyIndex], message: `野生的 ${base.name} 出现了！`,
-      options: ['技能', '精灵球', '活力草', '逃跑'], mode: 'main',
+      options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: ''
     };
+    this.maybeEnemyFirst();
   }
 
   /** 保留：直接进战斗（调试/特殊事件用），正常地图遭遇走上面的过场 */
   startBattle(speciesId: number, level: number) {
+    this.snapshotPp();
     this.resetBattleContext();
     const base = MONSTERS[speciesId], maxHp = maxHpFor(speciesId, level);
     const enemy: Monster = {
       id: 'wild_' + Date.now(), species: speciesId, race: speciesRace(speciesId), level, exp: 0, iv: [8, 8, 8, 8],
-      skills: [...base.skills], hp: maxHp, maxHp, gender: Math.random() < 0.5 ? 'male' : 'female', nature: '野生'
+      skills: [...base.skills], pp: base.skills.map(s => ppMax(s)), hp: maxHp, maxHp, gender: Math.random() < 0.5 ? 'male' : 'female', nature: '野生'
     };
     this.allyIndex = Math.max(0, this.save.team.findIndex(m => m.hp > 0));
     this.state.scene = 'battle';
     this.state.battle = {
       enemy, ally: this.save.team[this.allyIndex], message: `野生的 ${base.name} 出现了！`,
-      options: ['技能', '精灵球', '活力草', '逃跑'], mode: 'main',
+      options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: ''
     };
     if (!this.save.pokedex.seen.includes(speciesId)) this.save.pokedex.seen.push(speciesId);
+    this.maybeEnemyFirst();
     this.onSaveDirty();
   }
 
   // ---------- 战斗 ----------
   private damage(attacker: Monster, defender: Monster, skillId: string) {
     const sk = SKILLS[skillId];
-    const atk = MONSTERS[attacker.species].base.atk + attacker.level + (attacker.iv?.[1] || 0);
-    const def = MONSTERS[defender.species].base.def + defender.level;
+    const atk = effectiveStats(attacker).atk;
+    const def = effectiveStats(defender).def;
     let dmg = Math.floor(((2 * attacker.level / 5 + 2) * sk.power * (atk / def)) / 50 + 2);
     let mult = (TYPE_CHART[sk.type]?.[MONSTERS[defender.species].type]) || 1;
     if (sk.type === MONSTERS[attacker.species].type) mult *= 1.3;
@@ -495,11 +503,13 @@ export class GameEngine {
     };
   }
 
-  battleAction(action: 'fight' | 'ball' | 'throw_ball' | 'herb' | 'run' | 'back' | 'skill', skillIdx?: number, ballId?: BallId) {
-    const b = this.state.battle; if (!b || b.ballFx) return;
+  battleAction(action: 'fight' | 'ball' | 'throw_ball' | 'herb' | 'run' | 'back' | 'skill' | 'switch' | 'item', skillIdx?: number, ballId?: BallId) {
+    const b = this.state.battle; if (!b || b.ballFx || b.locked) return;
     if (action === 'skill') { if (skillIdx !== undefined) this.useSkill(skillIdx); return; }
     if (action === 'fight') { b.mode = 'skills'; return; }
     if (action === 'ball') { b.mode = 'balls'; return; }       // 进入选球子菜单
+    if (action === 'switch') { b.mode = 'switch'; return; }    // 进入换精灵子菜单
+    if (action === 'item') { b.mode = 'item'; return; }        // 进入道具子菜单
     if (action === 'throw_ball') { b.mode = 'main'; if (ballId) this.throwBall(ballId); return; }
     if (action === 'back') { b.mode = 'main'; return; }
     if (action === 'herb') return this.useHerb();
@@ -509,6 +519,10 @@ export class GameEngine {
   useSkill(idx: number) {
     const b = this.state.battle; if (!b) return;
     const sid = b.ally.skills[idx], sk = SKILLS[sid];
+    if (!Array.isArray(b.ally.pp) || b.ally.pp.length !== b.ally.skills.length) refillPp(b.ally);
+    if ((b.ally.pp[idx] || 0) <= 0) { this.setBattleMsg(`${sk.name} 的使用次数已用尽！`); return; }
+    b.ally.pp[idx]--;
+    this.ppUsed[idx] = (this.ppUsed[idx] || 0) + 1;
     this.setBattleMsg(`${MONSTERS[b.ally.species].name} 使用了 ${sk.name}！`);
     b.skillName = sk.name;
     b.allyFx = 'attack'; b.enemyFx = 'idle';
@@ -540,12 +554,14 @@ export class GameEngine {
     }, 384);
   }
 
-  private enemyTurn() {
+  private enemyTurn(first = false) {
     const b = this.state.battle; if (!b || b.enemy.hp <= 0) return;
-    this.rounds++;
+    if (!first) this.rounds++;
     const pool = b.enemy.skills.filter(s => SKILLS[s] && SKILLS[s].kind === 'dmg');
     const sid = pool[rnd(0, pool.length - 1)] || 'tackle';
-    this.setBattleMsg(`野生 ${MONSTERS[b.enemy.species].name} 使用了 ${SKILLS[sid].name}！`);
+    this.setBattleMsg(first
+      ? `野生 ${MONSTERS[b.enemy.species].name} 抢先出手，使用了 ${SKILLS[sid].name}！`
+      : `野生 ${MONSTERS[b.enemy.species].name} 使用了 ${SKILLS[sid].name}！`);
     b.skillName = SKILLS[sid].name;
     b.enemyFx = 'attack';
     this.spawnSkillFx(sid, 'enemy');
@@ -559,9 +575,18 @@ export class GameEngine {
       let msg = `受到 ${res.dmg} 点伤害`;
       if (res.mult >= 2) msg += '，效果拔群！'; else if (res.mult <= 0.5) msg += '，效果不佳…'; else msg += '。';
       this.setBattleMsg(msg);
-      if (b.ally.hp <= 0) { b.ally.hp = 0; setTimeout(() => this.allyFainted(), 700); return; }
-      setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; b.mode = 'main'; this.onSaveDirty(); }, 420);
+      if (b.ally.hp <= 0) { b.ally.hp = 0; b.locked = false; setTimeout(() => this.allyFainted(), 700); return; }
+      setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 420);
     }, 380);
+  }
+
+  /** 速度先手：敌方有效速度更高时，开场抢先出手一次（期间锁定玩家操作）。 */
+  private maybeEnemyFirst() {
+    const b = this.state.battle; if (!b) return;
+    if (isFaster(b.enemy, b.ally)) {
+      b.locked = true;
+      setTimeout(() => { if (this.state.battle && !this.settled && b.enemy.hp > 0) this.enemyTurn(true); }, 650);
+    }
   }
 
   private throwBall(ballId: BallId) {
@@ -656,14 +681,58 @@ export class GameEngine {
     b.ally.hp = Math.min(b.ally.maxHp, b.ally.hp + heal);
     b.allyFx = 'heal';
     this.setBattleMsg(`${MONSTERS[b.ally.species].name} 回复了 ${heal} 点生命！`);
-    // 草药消耗随战斗结算由服务端权威扣除，此处不单独提交，避免覆盖结算结果
     setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; this.enemyTurn(); }, 900);
+  }
+
+  /** 战斗内使用道具（活力草系 / 精力草系）：服务端权威扣除并改血/补 PP，即时同步存档。
+   *  成功后消耗一个回合（对手反击）。 */
+  async useBattleItem(item: string) {
+    const b = this.state.battle; if (!b || this.settled || b.locked || b.ballFx) return;
+    if ((this.save.bag[item] || 0) < 1) { this.setBattleMsg('没有这个道具了！'); return; }
+    const monsterId = b.ally.id;
+    try {
+      const r = await api.useItem({
+        item, monsterId,
+        pp: Array.isArray(b.ally.pp) ? [...b.ally.pp] : undefined,
+        hp: b.ally.hp
+      });
+      if (!r.ok || !r.result) { this.setBattleMsg(r.message || '使用失败'); return; }
+      // 服务端已按当前战斗消耗结算 PP，本场计数清零，避免结算时二次扣除
+      this.ppUsed = [];
+      this.applySave(r.result.data, r.result.version);
+      // 战斗画面精灵引用切到权威存档的同一只（避免旧对象血/PP 不刷新）
+      const fresh = this.save.team.find(m => m.id === monsterId);
+      if (fresh && this.state.battle) this.state.battle.ally = fresh;
+      this.setBattleMsg(r.result.message);
+      b.allyFx = 'heal';
+      setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; this.enemyTurn(); }, 750);
+    } catch { this.setBattleMsg('使用道具失败'); }
+  }
+
+  /** 记录服务端权威 PP，战斗中本地消耗不再回写 */
+  private snapshotPp() {
+    this.authoritativePp = {};
+    for (const m of [...(this.save.team || []), ...(this.save.storage || [])]) {
+      this.authoritativePp[m.id] = Array.isArray(m.pp) ? [...m.pp] : [];
+    }
+  }
+
+  /** 提交给自动存档的快照：战斗中以权威 PP 覆盖本地消耗，避免与结算二次扣除叠加 */
+  saveForSubmit(): SaveData {
+    if (!this.state.battle) return this.save;
+    const copy: SaveData = JSON.parse(JSON.stringify(this.save));
+    for (const m of [...(copy.team || []), ...(copy.storage || [])]) {
+      const base = this.authoritativePp[m.id];
+      if (base && Array.isArray(m.pp) && base.length === m.pp.length) m.pp = [...base];
+    }
+    return copy;
   }
 
   /** 用服务端返回的权威存档整体覆盖本地，并同步 version（防止旧存档回写覆盖结算） */
   private applyAuthoritative(res: SettleResult) {
     this.save = res.data;
     this.version = res.version;
+    this.snapshotPp();
     this.onAuthoritativeSave(res.data, res.version);
   }
 
@@ -671,6 +740,7 @@ export class GameEngine {
   applySave(save: SaveData, version: number) {
     this.save = save;
     this.version = version;
+    this.snapshotPp();
     this.onAuthoritativeSave(save, version);
   }
 
@@ -681,9 +751,9 @@ export class GameEngine {
     const dto: BattleSettleDto = {
       battleId: this.battleId, result, enemySpecies, enemyLevel,
       allyIndex: this.allyIndex, rounds: this.rounds, herbsUsed: this.herbsUsed,
-      seed: this.battleSeed, clientChecksum: ''
+      ppUsed: this.ppUsed, seed: this.battleSeed, clientChecksum: ''
     };
-    const payload = [dto.battleId, dto.result, dto.enemySpecies, dto.enemyLevel, dto.allyIndex, dto.rounds, dto.herbsUsed, dto.seed].join('|');
+    const payload = [dto.battleId, dto.result, dto.enemySpecies, dto.enemyLevel, dto.allyIndex, dto.rounds, dto.herbsUsed, (dto.ppUsed || []).join(','), dto.seed].join('|');
     dto.clientChecksum = checksum(payload);
     if (!this.useServerSettle) return Promise.resolve(null);
     return api.settleBattle(dto).catch(() => null);
@@ -737,13 +807,13 @@ export class GameEngine {
     m.exp += amount;
     while (m.exp >= m.level * 22 && m.level < 50) {
       m.exp -= m.level * 22; m.level++;
-      const old = m.maxHp; m.maxHp = maxHpFor(m.species, m.level); m.hp += (m.maxHp - old);
+      const old = m.maxHp; m.maxHp = maxHpFor(m.species, m.level, m.iv, m.nature); m.hp += (m.maxHp - old);
       const evo = MONSTERS[m.species].evolve;
       if (evo && m.level >= evo.lv) {
         this.onSfx('evolve');
         const before = MONSTERS[m.species].name;
         m.species = evo.to; m.skills = [...MONSTERS[m.species].skills];
-        const old2 = m.maxHp; m.maxHp = maxHpFor(m.species, m.level); m.hp += (m.maxHp - old2);
+        const old2 = m.maxHp; m.maxHp = maxHpFor(m.species, m.level, m.iv, m.nature); m.hp += (m.maxHp - old2);
         if (!this.save.pokedex.seen.includes(m.species)) this.save.pokedex.seen.push(m.species);
         this.onDialog([`✨ ${before} 进化成了 ${MONSTERS[m.species].name}！`]);
       } else {
@@ -787,6 +857,24 @@ export class GameEngine {
     this.allyIndex = idx;
     if (this.state.battle) { this.state.battle.ally = this.save.team[idx]; this.state.battle.allyFx = 'idle'; }
     this.setBattleMsg(`上吧，${MONSTERS[this.save.team[idx].species].name}！`);
+  }
+
+  /** 战斗内换人（宝可梦规则：换人消耗一个回合，换上后对手反击一次） */
+  switchBattleAlly(idx: number) {
+    const b = this.state.battle;
+    if (!b || this.settled || b.ballFx || b.locked || b.enemy.hp <= 0) return;
+    const next = this.save.team[idx];
+    if (!next || next.hp <= 0 || idx === this.allyIndex) return;
+    this.onSfx('select');
+    this.allyIndex = idx;
+    b.ally = next; b.allyFx = 'idle'; b.mode = 'main';
+    this.setBattleMsg(`回来吧！上吧，${MONSTERS[next.species].name}！`);
+    // 换人占用回合：对手反击（若对手已被击败则不再出手）
+    b.locked = true;
+    setTimeout(() => {
+      if (this.state.battle && !this.settled && b.enemy.hp > 0) this.enemyTurn();
+      else if (this.state.battle) b.locked = false;
+    }, 550);
   }
 
   private endBattle() {

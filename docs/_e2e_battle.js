@@ -54,11 +54,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     return colored;
   });
 
-  // 施放技能：进入技能菜单 → 点第一个技能
-  await page.click('.actbtn'); // 技能
-  await sleep(250);
-  const skillBtns = await page.$$('.actbtn');
-  await skillBtns[1].click(); // 火星（fire 属性，彩色粒子更明显）
+  // 施放技能：4 技能已直接展示在主面板，点第二个（火星，fire 属性彩色粒子更明显）
+  const skillBtns = await page.$$('.skillbar-grid .skill-btn');
+  await skillBtns[Math.min(1, skillBtns.length - 1)].click();
 
   // 轮询等待特效进入飞行中段（渲染进度 now-startAt ≈ 260ms），再抓帧
   let fxMid1 = {};

@@ -131,10 +131,71 @@ check('服务端校验和含 ballId/enemyRace', /d\.ballId, d\.enemySpecies, d\.
 check('妖精秘境副本存在且掉落妖精球', /id: 'fairy'/.test(dg) && /item: 'fairy_ball'/.test(dg));
 check('商店上架 6 种球', ['ball','ball_good','ball_best','fairy_ball','fairy_ball_good','fairy_ball_best'].every(id => new RegExp(id + ":\\s*\\{\\s*name").test(maps)));
 check('探索掉落通用发放覆盖新球', /save\.bag\[reward\.item\]/.test(svc));
-check('战斗选球 UI 显示对症概率', /captureRate\(enemy\.hp, enemy\.maxHp, id, enemyRace\)/.test(battleUI) && /ball-opt/.test(battleUI));
+check('战斗选球 UI 显示对症概率', /captureRate\(battle\.enemy\.hp, battle\.enemy\.maxHp, id, enemyRace\)/.test(battleUI) && /ball-opt/.test(battleUI));
 check('图鉴按灵兽/妖精分区', /dex-section-title fairy/.test(read('web/src/components/Panel.tsx')));
 check('副本选择数据驱动（自动含妖精秘境）', /DUNGEON_LIST\.map/.test(dungeonSelect));
 check('裁切层按图集布局动态算行列', /SPIRIT_LAYOUT\[sheet\]/.test(read('web/src/components/SpiritArt.tsx')) && /SPIRIT_LAYOUT\[sheet\]/.test(read('web/src/game/spiritCanvas.ts')));
+
+// ---- 成就系统（长期里程碑）----
+const ach = read('shared/achievements.ts');
+const achCtrl = read('server/src/game/game.controller.ts');
+const achClient = read('web/src/api/client.ts');
+const achPanel = read('web/src/components/AchievementPanel.tsx');
+const achIds = [...ach.matchAll(/^\s*id: '([a-z0-9_]+)', title:/gm)].map(m => m[1]);
+check('成就定义 19 项', achIds.length === 19, { count: achIds.length });
+check('成就 id 唯一', new Set(achIds).size === achIds.length);
+check('成就覆盖六类', ['collect','battle','growth','explore','story','ball'].every(c => ach.includes("category: '" + c + "'")));
+check('成就分三阶（金/银/铜）', ['bronze','silver','gold'].every(t => ach.includes("tier: '" + t + "'")));
+check('成就进度从存档推导（定义含 progress 字段）', (ach.match(/progress:\s*(\(s\)|topLevel|caughtFairyCount|caughtBeastCount)/g) || []).length >= 19);
+check('成就 flag 前缀 unique', /achievement:\$\{id\}:claimed/.test(ach));
+check('奖励白名单含 6 球+灵石+活力草', ['ball','ball_good','ball_best','fairy_ball','fairy_ball_good','fairy_ball_best','coins','herb'].every(k => new RegExp('\\b' + k + '\\?: number').test(ach)));
+check('服务端成就领奖接口接通', /achievement\/claim/.test(achCtrl) && /claimAchievement/.test(svc));
+check('服务端复核完成条件+防重复', /def\.progress\(save\) < def\.goal/.test(svc) && /achievementFlag\(def\.id\)/.test(svc));
+check('前端成就 API+面板+暂停入口接通', /claimAchievement/.test(achClient) && /ach-card/.test(achPanel) && /achievement/.test(read('web/src/components/PauseMenu.tsx')));
+
+// ---- 养成深化（性格修正 / 全 IV / 速度先手 / 技能机）----
+const growthRules = read('shared/rules.ts');
+const growthPanel = read('web/src/components/Panel.tsx');
+const growthEngine = read('web/src/game/engine.ts');
+check('性格修正表 8 性格各双向修正', (gd.match(/^\s*(勇敢|冷静|活泼|内向|贪吃|耐心|急躁|温柔):\s*\{/gm) || []).length === 8 && /NATURE_MODS/.test(gd));
+check('effectiveStats 全 IV+性格生效', /effectiveStats\(/.test(growthRules) && /(iv\[0\]|iv\[2\]|iv\[3\])/.test(growthRules) && /mod\[key\]/.test(growthRules));
+check('伤害用有效攻防', /effectiveStats\(attacker\)\.atk/.test(growthRules) && /effectiveStats\(defender\)\.def/.test(growthRules));
+check('速度先手判定存在', /isFaster/.test(growthRules) && /maybeEnemyFirst/.test(growthEngine) && /enemyTurn\(true\)/.test(growthEngine));
+check('升级 maxHp 带 IV/性格', /maxHpFor\(m\.species, m\.level, m\.iv, m\.nature\)/.test(growthRules));
+check('技能机定义 10 种且教会技能', /SKILL_MACHINES/.test(gd) && /isSkillMachineId/.test(gd) && (gd.match(/skill:\s*'(ember|bubble|vine|spark|rockfall|gust|blaze|surge|bolt|heal)'/g) || []).length === 10);
+check('技能机商店上架', (maps.match(/tm_\w+:\s*\{\s*name:\s*'技能机/g) || []).length === 10);
+check('服务端技能机学习接口+防作弊', /skill\/learn/.test(achCtrl) && /learnSkill/.test(svc) && /isSkillMachineId\(dto\.tmId\)/.test(svc) && /dto\.slot >= m\.skills\.length/.test(svc));
+check('详情面板显示有效属性+技能机学习', /effective-stats/.test(growthPanel) && /tm-toggle/.test(growthPanel) && /onLearnSkill\?\.\(m\.id/.test(growthPanel));
+
+// ---- PP 技能次数 + 三档活力草/精力草 + 战斗布局 ----
+const itemTypes = read('shared/types.ts');
+const itemRules = read('shared/rules.ts');
+const itemSvc = read('server/src/game/game.service.ts');
+const itemStore = read('server/src/common/store.ts');
+const itemModel = read('web/src/game/model.ts');
+const itemEngine = read('web/src/game/engine.ts');
+const itemBattle = read('web/src/components/BattleUI.tsx');
+const itemPanel = read('web/src/components/Panel.tsx');
+const itemStyles = read('web/src/styles.css');
+check('类型层 Monster.pp 与结算 ppUsed', /pp:\s*number\[\]/.test(itemTypes) && /ppUsed:\s*number\[\]/.test(itemTypes) && /ppRestored:\s*number/.test(itemTypes));
+check('技能 PP 档位：40 威力 45 次 / 95 威力 5 次', /power:\s*40[^\n]*pp:\s*45/.test(gd) && (gd.match(/power:\s*95[^\n]*pp:\s*5/g) || []).length === 3);
+check('PP 工具函数 ppMax/refillPp/restorePp', ['ppMax(', 'refillPp(', 'restorePp('].every(k => itemRules.includes(k)));
+check('6 种新道具定义（活力草/精力草各三档）', ['herb_small','herb_medium','herb_large','energy_small','energy_medium','energy_large'].every(id => gd.includes(id + ': { id:')));
+check('回复/补充数值 50/100/200 与 5/10/20', /HEAL_ITEMS[\s\S]*?herb_small: 50[\s\S]*?herb_medium: 100[\s\S]*?herb_large: 200/.test(gd) && /ENERGY_ITEMS[\s\S]*?energy_small: 5[\s\S]*?energy_medium: 10[\s\S]*?energy_large: 20/.test(gd));
+check('商店上架 6 种新道具', ['herb_small','herb_medium','herb_large','energy_small','energy_medium','energy_large'].every(id => maps.includes(id + ': { name:')));
+check('前后端存档迁移补齐 PP', /refillPp\(m\)/.test(itemModel) && /ensurePp\(/.test(itemStore));
+check('服务端结算权威扣 PP（校验和含 ppUsed）', /dto\.ppUsed\[i\]/.test(itemSvc) && /\(d\.ppUsed \|\| \[\]\)\.join/.test(itemSvc));
+check('服务端 useItem 支持新活力草/精力草', /isHealItem\(item\)/.test(itemSvc) && /isEnergyItem\(item\)/.test(itemSvc) && /restorePp\(/.test(itemSvc));
+check('技能机学习后补满该槽 PP', /m\.pp\[dto\.slot\] = ppMax\(tm\.skill\)/.test(itemSvc));
+check('引擎技能扣 PP、用尽拒绝并上报', /b\.ally\.pp\[idx\]/.test(itemEngine) && /使用次数已用尽/.test(itemEngine) && /ppUsed\[idx\]/.test(itemEngine) && /ppUsed,/.test(itemEngine));
+check('引擎战斗内使用道具（服务端权威）', /useBattleItem\(item: string\)/.test(itemEngine) && /api\.useItem\(/.test(itemEngine));
+check('战斗中 PP 不被自动存档提前回写', /saveForSubmit\(\): SaveData/.test(itemEngine) && /eng\.saveForSubmit\(\)/.test(read('web/src/App.tsx')));
+check('道具使用同步当前 PP/HP 且服务端只接受消耗', /dto\.pp!\[i\]/.test(itemSvc) && /dto\.hp/.test(itemSvc) && /this\.ppUsed = \[\]/.test(itemEngine));
+check('战斗主面板直接展示 4 技能与 PP', /skillbar-grid/.test(itemBattle) && /PP \{cur\}\/\{max\}/.test(itemBattle) && /pp-empty/.test(itemBattle));
+check('右侧竖栏含换精灵/精灵球/道具/逃跑', ['rail-switch','rail-ball','rail-item','rail-run'].every(k => itemBattle.includes(k)));
+check('选球与道具均为独立弹窗', /BallScreen/.test(itemBattle) && /ItemScreen/.test(itemBattle) && /choice-groups/.test(itemBattle));
+check('背包按活力草系/精力草系分组并支持战斗外使用', /活力草系（回复生命）/.test(itemPanel) && /精力草系（全技能补次数）/.test(itemPanel) && /setUseItemMode\(id\)/.test(itemPanel));
+check('新布局样式落地', ['.battle-layout', '.skillbar-grid', '.battle-rail', '.choice-pick'].every(k => itemStyles.includes(k)));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

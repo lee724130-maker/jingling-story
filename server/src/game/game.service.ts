@@ -7,13 +7,15 @@ import {
   QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult,
   ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult,
   StoryAdvanceDto, StoryAdvanceResult,
+  AchievementClaimDto, AchievementClaimResult,
   TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto,
-  TeamOpResult, ItemUseResult
+  TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult
 } from '../../../shared/types';
-import { seededRandom, captureRate, grantExp, makeMonster, checksum } from '../../../shared/rules';
-import { MONSTERS, BALLS, isBallId, speciesRace } from '../../../shared/gamedata';
+import { seededRandom, captureRate, grantExp, makeMonster, checksum, refillPp, restorePp, ppMax } from '../../../shared/rules';
+import { MONSTERS, BALLS, isBallId, speciesRace, SKILL_MACHINES, isSkillMachineId, HEAL_ITEMS, ENERGY_ITEMS, isHealItem, isEnergyItem } from '../../../shared/gamedata';
 import { QUESTS, questFlag } from '../../../shared/quests';
 import { STORY_CHAPTERS, storyFlag } from '../../../shared/story';
+import { ACHIEVEMENTS, achievementFlag } from '../../../shared/achievements';
 import { STARTER_CHOICES, SHOP_ITEMS } from '../../../shared/maps';
 import { DUNGEONS, isDungeonId, isDungeonUnlocked, pickWeighted, type DungeonId } from '../../../shared/dungeons';
 import { ITEMS } from '../../../shared/gamedata';
@@ -40,7 +42,7 @@ export class GameService {
 
   /** 构造校验和字符串：字段顺序固定，前后端必须一致 */
   private battlePayload(d: BattleSettleDto) {
-    return [d.battleId, d.result, d.enemySpecies, d.enemyLevel, d.allyIndex, d.rounds, d.herbsUsed, d.seed].join('|');
+    return [d.battleId, d.result, d.enemySpecies, d.enemyLevel, d.allyIndex, d.rounds, d.herbsUsed, (d.ppUsed || []).join(','), d.seed].join('|');
   }
   private capturePayload(d: CaptureSettleDto) {
     // 字段顺序须与前端 GameEngine.throwBall 完全一致
@@ -81,6 +83,14 @@ export class GameService {
     const ally = save.team[dto.allyIndex];
     const events: ExpEventLike[] = [];
     let coinsGained = 0, expGained = 0;
+    // 技能 PP：按上报的消耗次数权威扣减（上限为技能配置 pp，防负数/超额伪造）
+    if (ally && Array.isArray(dto.ppUsed) && dto.ppUsed.length) {
+      if (!Array.isArray(ally.pp) || ally.pp.length !== ally.skills.length) refillPp(ally);
+      ally.skills.forEach((sid, i) => {
+        const used = Math.max(0, Math.min(ppMax(sid), Number(dto.ppUsed[i]) || 0));
+        ally.pp[i] = Math.max(0, Math.min(ppMax(sid), ally.pp[i] - used));
+      });
+    }
 
     // 活力草消耗：服务端按上报数权威扣除（客户端本地使用仅用于动画流畅）
     if (dto.herbsUsed > 0) {
@@ -382,6 +392,45 @@ export class GameService {
     };
   }
 
+  /** 成就领奖：完成条件与奖励全部由服务端按权威存档校验，客户端只上报成就 id。
+   *  防重复领取（flag）、防未完成领取（实时推导进度）、奖励白名单来自 ACHIEVEMENTS 定义。 */
+  async claimAchievement(uid: number, dto: AchievementClaimDto): Promise<{ code: number; message: string; data: AchievementClaimResult | null }> {
+    if (!uid || !dto?.achievementId) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    const def = ACHIEVEMENTS.find(a => a.id === dto.achievementId);
+    if (!def) return { code: ERR.BAD_PARAMS, message: '成就不存在', data: null };
+
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+
+    // 防重复领取
+    if (save.progress.flags.includes(achievementFlag(def.id))) {
+      return { code: ERR.DUPLICATE_SETTLE, message: '该成就奖励已领取', data: null };
+    }
+    // 条件校验：从权威存档实时计算，客户端无法伪造
+    if (def.progress(save) < def.goal) {
+      return { code: ERR.BAD_PARAMS, message: '成就尚未达成', data: null };
+    }
+
+    // 发奖（奖励定义来自 shared/achievements 白名单，不信任客户端传值）
+    const r = def.reward;
+    if (r.coins) save.resources.coins += r.coins;
+    if (r.ball) save.bag.ball = (save.bag.ball || 0) + r.ball;
+    if (r.ball_good) save.bag.ball_good = (save.bag.ball_good || 0) + r.ball_good;
+    if (r.ball_best) save.bag.ball_best = (save.bag.ball_best || 0) + r.ball_best;
+    if (r.fairy_ball) save.bag.fairy_ball = (save.bag.fairy_ball || 0) + r.fairy_ball;
+    if (r.fairy_ball_good) save.bag.fairy_ball_good = (save.bag.fairy_ball_good || 0) + r.fairy_ball_good;
+    if (r.fairy_ball_best) save.bag.fairy_ball_best = (save.bag.fairy_ball_best || 0) + r.fairy_ball_best;
+    if (r.herb) save.bag.herb = (save.bag.herb || 0) + r.herb;
+    save.progress.flags.push(achievementFlag(def.id));
+
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { achievementId: def.id, reward: r, version: written.version, data: written.data }
+    };
+  }
+
   /** 在权威存档中定位精灵：返回 { zone, index }。队伍/仓库都算属于该账号。 */
   private findMonster(save: SaveData, monsterId: string): { zone: 'team' | 'storage'; index: number } | null {
     const ti = save.team.findIndex(m => m.id === monsterId);
@@ -463,27 +512,88 @@ export class GameService {
     };
   }
 
-  /** 战斗外使用道具：目前仅活力草（herb），对队伍/仓库中的精灵回血 50%。
-   *  满血不消耗；道具数量服务端权威校验并扣除。 */
+  /** 战斗外使用道具：活力草（旧 50% + 小/中/大回固定血）、精力草（全技能补 PP）。
+   *  满血/PP 已满不消耗；道具数量服务端权威校验并扣除。 */
   async useItem(uid: number, dto: ItemUseDto): Promise<{ code: number; message: string; data: ItemUseResult | null }> {
     if (!uid || !dto?.item || !dto?.monsterId) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
-    if (dto.item !== 'herb') return { code: ERR.BAD_PARAMS, message: '该道具暂不可使用', data: null };
+    const item = dto.item;
+    const isOldHerb = item === 'herb';
+    const healFixed = isHealItem(item) ? HEAL_ITEMS[item] : 0;
+    const ppGain = isEnergyItem(item) ? ENERGY_ITEMS[item] : 0;
+    if (!isOldHerb && !healFixed && !ppGain) return { code: ERR.BAD_PARAMS, message: '该道具暂不可使用', data: null };
     const row = await store.getSave(uid);
     if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
     const save: SaveData = JSON.parse(JSON.stringify(row.data));
     const found = this.findMonster(save, dto.monsterId);
     if (!found) return { code: ERR.BAD_PARAMS, message: '找不到该精灵', data: null };
     const m = (found.zone === 'team' ? save.team : save.storage)[found.index];
-    if (m.hp >= m.maxHp) return { code: ERR.BAD_PARAMS, message: '该精灵生命值已满', data: null };
-    if ((save.bag.herb || 0) < 1) return { code: ERR.BAD_PARAMS, message: '没有活力草了', data: null };
+    if (!Array.isArray(m.pp) || m.pp.length !== m.skills.length) refillPp(m);
 
-    const heal = Math.min(Math.floor(m.maxHp * 0.5), m.maxHp - m.hp);
-    m.hp += heal;
-    save.bag.herb = (save.bag.herb || 0) - 1;
+    // 战斗中同步客户端已发生的消耗：只接受低于权威值的部分，避免自动存档与结算重复扣减
+    if (Array.isArray(dto.pp) && dto.pp.length === m.skills.length) {
+      m.skills.forEach((sid, i) => {
+        const local = Number(dto.pp![i]);
+        if (Number.isFinite(local)) m.pp[i] = Math.max(0, Math.min(m.pp[i], Math.floor(local)));
+      });
+    }
+    if (typeof dto.hp === 'number' && Number.isFinite(dto.hp)) {
+      m.hp = Math.max(0, Math.min(m.hp, Math.floor(dto.hp)));
+    }
+
+    let heal = 0, ppRestored = 0;
+    if (ppGain > 0) {
+      const gains = restorePp(m, ppGain);
+      ppRestored = gains.reduce((a, b) => a + b, 0);
+      if (ppRestored === 0) return { code: ERR.BAD_PARAMS, message: '该精灵所有技能 PP 已满', data: null };
+    } else {
+      if (m.hp >= m.maxHp) return { code: ERR.BAD_PARAMS, message: '该精灵生命值已满', data: null };
+      heal = isOldHerb ? Math.min(Math.floor(m.maxHp * 0.5), m.maxHp - m.hp) : Math.min(healFixed, m.maxHp - m.hp);
+      m.hp += heal;
+    }
+    if ((save.bag[item] || 0) < 1) return { code: ERR.BAD_PARAMS, message: `没有${(ITEMS as Record<string, { name: string }>)[item]?.name || '该道具'}了`, data: null };
+    save.bag[item] = (save.bag[item] || 0) - 1;
+    const written = await store.putSave(uid, row.version + 1, save);
+    const name = MONSTERS[m.species].name;
+    const message = ppGain > 0 ? `${name} 的技能补充了 ${ppGain} 次使用` : `${name} 回复了 ${heal} 点生命`;
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { item, monsterId: dto.monsterId, heal, ppRestored, message, version: written.version, data: written.data }
+    };
+  }
+
+  /** 技能机学习：服务端权威执行——校验精灵归属、技能机白名单/库存、技能槽合法性，
+   *  用技能机教的技能替换指定槽位。任何精灵都能学任何技能机（打破物种固定技能池）。 */
+  async learnSkill(uid: number, dto: SkillLearnDto): Promise<{ code: number; message: string; data: SkillLearnResult | null }> {
+    if (!uid || !dto?.monsterId || !dto?.tmId || !Number.isInteger(dto.slot)) {
+      return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    }
+    if (!isSkillMachineId(dto.tmId)) return { code: ERR.BAD_PARAMS, message: '无效的技能机', data: null };
+    const tm = SKILL_MACHINES[dto.tmId];
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const found = this.findMonster(save, dto.monsterId);
+    if (!found) return { code: ERR.BAD_PARAMS, message: '找不到该精灵', data: null };
+    const m = (found.zone === 'team' ? save.team : save.storage)[found.index];
+
+    if (dto.slot < 0 || dto.slot >= m.skills.length) return { code: ERR.BAD_PARAMS, message: '技能槽位非法', data: null };
+    if ((save.bag[dto.tmId] || 0) < 1) return { code: ERR.BAD_PARAMS, message: `没有${tm.name}了`, data: null };
+    const replaced = m.skills[dto.slot];
+    if (replaced === tm.skill) return { code: ERR.BAD_PARAMS, message: '该精灵已学会此技能', data: null };
+
+    // 权威执行：替换技能 + 补满该槽 PP + 扣技能机
+    if (!Array.isArray(m.pp) || m.pp.length !== m.skills.length) refillPp(m);
+    m.skills[dto.slot] = tm.skill;
+    m.pp[dto.slot] = ppMax(tm.skill);
+    save.bag[dto.tmId] = (save.bag[dto.tmId] || 0) - 1;
     const written = await store.putSave(uid, row.version + 1, save);
     return {
       code: ERR.OK, message: 'ok',
-      data: { item: 'herb', monsterId: dto.monsterId, heal, message: `${MONSTERS[m.species].name} 回复了 ${heal} 点生命`, version: written.version, data: written.data }
+      data: {
+        monsterId: dto.monsterId, tmId: dto.tmId, skill: tm.skill, replaced,
+        message: `${MONSTERS[m.species].name} 学会了「${tm.name.replace('技能机·','')}」！`,
+        version: written.version, data: written.data
+      }
     };
   }
 }

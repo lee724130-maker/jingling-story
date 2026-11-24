@@ -44,8 +44,8 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     ['ball','ball_good','ball_best','fairy_ball','fairy_ball_good','fairy_ball_best'].forEach(id => g.save.bag[id] = 5);
     g.startBattle(19, 5);
   });
-  await sleep(600);
-  await page.evaluate(() => { const b = [...document.querySelectorAll('.actbtn')].find(x => (x.textContent||'').includes('精灵球')); if (b) b.click(); });
+  await sleep(1600);
+  await page.evaluate(() => { const b = document.querySelector('.rail-ball'); if (b) b.click(); });
   await sleep(300);
   const ballOpts = await page.$$eval('.ball-opt', els => els.map(e => e.textContent));
   check('选球菜单显示 6 种球', ballOpts.length === 6, { count: ballOpts.length, ballOpts });

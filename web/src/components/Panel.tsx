@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { SaveData, Monster } from '@shared/types';
-import { MONSTERS, TYPES, ITEMS, SKILLS, HEAL_ITEMS, ENERGY_ITEMS, speciesRace, natureDesc, SKILL_MACHINES, TM_ORDER } from '../game/config';
+import { MONSTERS, TYPES, ITEMS, SKILLS, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS, speciesRace, natureDesc, SKILL_MACHINES, TM_ORDER } from '../game/config';
 import { effectiveStats } from '@shared/rules';
 import SpiritArt from './SpiritArt';
 import TrainerPortrait from './TrainerPortrait';
@@ -53,6 +53,7 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
           <h3>{def.name} <span className="mon-type-tag">{TYPES[def.type].name}属性</span></h3>
           <div className="sb">Lv.{m.level} · {m.gender==='male'?'♂':'♀'} · 性格 {m.nature}<span className="nature-mod">{natureDesc(m.nature)}</span></div>
           <div className="sb">HP {Math.max(0,m.hp)}/{m.maxHp} · 经验 {m.exp}/{expNext}</div>
+          {m.status && <div className="sb"><span className={'status-badge status-' + m.status}>{STATUS_DEFS[m.status].icon} {STATUS_DEFS[m.status].name} · 剩 {m.statusTurns||0} 回合</span></div>}
         </div>
       </div>
       <div className="mon-detail-sec">有效属性（种族 + 等级 + 个体值 + 性格）</div>
@@ -154,7 +155,7 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
       const renderCard = (m: Monster, i: number, zone: 'team' | 'storage') => {
         const def = MONSTERS[m.species], pct = Math.max(0, m.hp/m.maxHp*100);
         const isLead = zone === 'team' && i === 0;
-        const hpColor = pct < 25 ? '#d93840' : pct < 50 ? '#e0a02c' : '#3fa878';
+        const hpColor = pct < 25 ? '#b5478f' : pct < 50 ? '#e0a02c' : '#3fa878';
         return <div key={m.id} className={'mon-card' + (isLead?' active':'')} style={{opacity: m.hp<=0?0.5:1, ['--mon-color' as any]: TYPES[def.type].color}}>
           <div className="mon-card-top" onClick={() => setDetail(m)} title="点击查看精灵详情">
             <div className="mon-ball-thumb"><MonThumb species={m.species} />{isLead && <span className="lead-star">★</span>}</div>
@@ -190,20 +191,23 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
       const ENERGY_IDS = ['energy_small', 'energy_medium', 'energy_large'];
       const itemId = useItemMode;
       const isEnergy = !!itemId && Object.prototype.hasOwnProperty.call(ENERGY_ITEMS, itemId);
+      const cureStatus = !!itemId && Object.prototype.hasOwnProperty.call(CURE_ITEMS, itemId)
+        ? CURE_ITEMS[itemId] : null;
       const ppNow = (m: Monster) => m.skills.reduce((n, s, i) => n + (m.pp?.[i] ?? SKILLS[s]?.pp ?? 20), 0);
       const ppFull = (m: Monster) => m.skills.reduce((n, s) => n + (SKILLS[s]?.pp ?? 20), 0);
       if (itemId) {
-        const targets = healables.filter(m => isEnergy ? ppNow(m) < ppFull(m) : m.hp < m.maxHp);
+        const targets = healables.filter(m => cureStatus ? m.status === cureStatus : isEnergy ? ppNow(m) < ppFull(m) : m.hp < m.maxHp);
         const itemName = (ITEMS as Record<string, { name: string }>)[itemId]?.name || itemId;
         return <div className="herb-use">
           <button className="btn-back" onClick={() => setUseItemMode(null)}>← 返回背包</button>
           <div className="team-sec-title">选择要使用「{itemName}」的精灵（×{save.bag[itemId]||0}）</div>
           {targets.length === 0
-            ? <div className="center-note">{isEnergy ? '全队技能次数已满，无需使用精力草。' : '全队生命值已满，无需使用活力草。'}</div>
+            ? <div className="center-note">{cureStatus ? `全队没有${STATUS_DEFS[cureStatus].name}的精灵。` : isEnergy ? '全队技能次数已满，无需使用精力草。' : '全队生命值已满，无需使用活力草。'}</div>
             : <div className="card-grid">{targets.map(m =>
               <button key={m.id} className="herb-target" disabled={busy} onClick={() => { onUseItem?.(itemId, m.id); setUseItemMode(null); }}>
                 <MonThumb species={m.species} size={48} />
-                <span>{MONSTERS[m.species].name}<small>{isEnergy ? `技能 ${ppNow(m)}/${ppFull(m)}` : `${Math.max(0,m.hp)}/${m.maxHp}`}</small></span>
+                <span>{MONSTERS[m.species].name}<small>{cureStatus ? `${STATUS_DEFS[cureStatus].name} ${m.statusTurns||0} 回合`
+                  : isEnergy ? `技能 ${ppNow(m)}/${ppFull(m)}` : `${Math.max(0,m.hp)}/${m.maxHp}`}</small></span>
               </button>
             )}</div>}
         </div>;
@@ -215,7 +219,7 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
       const ballRow = (id: import('@shared/types').BallId) =>
         <div className="bag-row" key={id}><span className="bag-ball-icon">{id.startsWith('fairy') ? '✿' : '◉'}</span> {itemMeta[id].name} — {itemMeta[id].desc} <span className="bag-count">×{save.bag[id]||0}</span></div>;
       const useRow = (id: string) => <div className="bag-row" key={id}>
-        <span className="bag-ball-icon">{id.startsWith('energy') ? '✦' : '✿'}</span>
+        <span className="bag-ball-icon">{id.startsWith('energy') ? '✦' : id.startsWith('cure') ? '✚' : '✿'}</span>
         {itemMeta[id]?.name || id} — {itemMeta[id]?.desc || ''}
         <span className="bag-count">×{save.bag[id]||0}</span>
         <button className="bag-use" disabled={busy || !save.bag[id]} onClick={() => setUseItemMode(id)}>使用</button>
@@ -229,6 +233,8 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
         {['herb_small', 'herb_medium', 'herb_large'].map(useRow)}
         <div className="bag-group-title">✦ 精力草系（全技能补次数）</div>
         {ENERGY_IDS.map(useRow)}
+        <div className="bag-group-title">✚ 状态解除（中毒 / 麻痹 / 睡眠）</div>
+        {['cure_poison', 'cure_paralysis', 'cure_sleep'].map(useRow)}
         {ownedTmsBag().length > 0 && <>
           <div className="bag-group-title">✦ 技能机（在精灵详情中使用）</div>
           {ownedTmsBag().map(id => <div className="bag-row" key={id}><span className="bag-ball-icon">✦</span> {SKILL_MACHINES[id].name} — {SKILL_MACHINES[id].desc} <span className="bag-count">×{save.bag[id]||0}</span></div>)}
@@ -271,7 +277,7 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
       </div>;
     }
     if (name === 'save') return <div className="center-note">
-      <p>存档经 API 自动保存在服务端 MySQL 独立库（jingling_story），每次操作后即时同步。</p>
+      <p>存档经 API 自动保存在服务端，每次操作后即时同步；当前联调使用本地 JSON 存储，正式部署可切换 MySQL 独立库。</p>
       <p>当前账号：<b style={{color:'var(--accent)'}}>{save.profile.name}</b></p>
       <p>登录方式：本地测试账号（微信登录待资质就绪）</p>
       <p style={{color:'var(--accent)'}}>数据库与主项目 ai_anime 完全隔离，互不干扰。</p>
@@ -287,6 +293,7 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
       <p>8. <b>性格 ±10% 强化/削弱属性</b>，个体值 IV 全项影响生命/攻/防/速，<b>速度决定先手</b>——同种精灵也有强弱差异，详情面板看有效属性。</p>
       <p>9. 「任务」是一次性引导，「成就」是收集/战斗/养成/探索/剧情/球种六类长期目标；完成后点<b>领取</b>拿奖励，有红点提示。</p>
       <p>10. 技能有<b>威力与独立使用次数（PP）</b>：低威力次数多、高威力次数少（如冲撞 40 威力 45 次）。PP 用尽不会自动恢复，只能用其他技能，或用<b>精力草</b>补充；<b>活力草</b>分小/中/大档回复 50/100/200 HP，均已在商店上架、背包分组显示。</p>
+      <p>11. 部分技能命中后会附加<b>异常状态</b>：中毒每回合扣 1/8 生命、麻痹降速且可能无法行动、睡眠无法行动；技能卡直接显示对当前敌人的<b>效果倍率</b>。用<b>解毒草 / 舒筋草 / 醒神草</b>可战斗内外解除，状态战斗后保留直至解除或战败全队恢复。</p>
     </div>;
     return null;
   };

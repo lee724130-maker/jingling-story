@@ -1,8 +1,8 @@
 /* 精灵物语 · 前后端共享战斗规则（纯函数，无副作用依赖）
  * 权威原则：伤害/捕获率/经验/升级/进化公式只在此定义一份，前后端共用，
  * 服务端结算时按这些规则从权威存档重算，客户端的本地模拟仅用于动画流畅。 */
-import type { Monster } from './types';
-import { MONSTERS, TYPE_CHART, SKILLS, NATURES, NATURE_MODS, BALLS, MISMATCH_FACTOR, isBallId, speciesRace } from './gamedata';
+import type { Monster, StatusId, ElementType } from './types';
+import { MONSTERS, TYPE_CHART, SKILLS, NATURES, NATURE_MODS, BALLS, MISMATCH_FACTOR, STATUS_DEFS, isBallId, speciesRace, isStatusId } from './gamedata';
 
 /** 个体有效属性：基础值 + 等级 + IV + 性格修正。
  *  - HP = base.hp*2 + level*2 + 10 + iv[0]，性格 hp 修正
@@ -48,9 +48,67 @@ export function calcDamage(attacker: Monster, defender: Monster, skillId: string
   return { dmg: Math.max(1, dmg), mult };
 }
 
-/** 速度先手判定：有效速度高者先手，相同则攻击方（玩家）优先。返回 true 表示 a 先手。 */
+/** 属性相克倍率（含同属性 1.3 加成），用于技能卡对当前敌人的效果提示。
+ *  与 calcDamage 内部倍率保持同一公式，避免"显示拔群实际不佳"。 */
+export function typeMultiplier(skillType: ElementType, attackerSpecies: number, defenderSpecies: number): number {
+  let mult = (TYPE_CHART[skillType]?.[MONSTERS[defenderSpecies].type]) || 1;
+  if (skillType === MONSTERS[attackerSpecies].type) mult *= 1.3;
+  return mult;
+}
+/** 倍率语义：拔群 / 不佳 / 普通 */
+export function multiplierText(mult: number): string {
+  return mult >= 2 ? '效果拔群' : mult <= 0.5 ? '效果不佳' : '';
+}
+
+/** 施加异常状态：同状态取较长持续回合并刷新；不同状态直接覆盖。返回是否实际生效。 */
+export function applyStatus(m: Monster, status: StatusId): boolean {
+  if (!isStatusId(status)) return false;
+  const turns = STATUS_DEFS[status].turns;
+  if (m.status === status) {
+    m.statusTurns = Math.max(Number(m.statusTurns) || 0, turns);
+    return true;
+  }
+  m.status = status;
+  m.statusTurns = turns;
+  return true;
+}
+/** 清除异常状态，返回被清除的状态（无状态返回 null） */
+export function clearStatus(m: Monster): StatusId | null {
+  const prev = m.status && isStatusId(m.status) ? m.status : null;
+  m.status = null;
+  m.statusTurns = 0;
+  return prev;
+}
+/** 回合末状态结算：中毒每回合扣 1/8 最大 HP；所有状态回合数 -1，归零自动解除。
+ *  MAX_HP 下限 1，避免中毒把精灵扣到 0 之外的边界（致死交给外部统一处理）。 */
+export function tickStatus(m: Monster): { damage: number; expired: boolean } {
+  if (!m.status || !isStatusId(m.status)) return { damage: 0, expired: false };
+  let damage = 0;
+  if (m.status === 'poison') {
+    damage = Math.max(1, Math.floor(m.maxHp / 8));
+    m.hp = Math.max(0, m.hp - damage);
+  }
+  const left = (Number(m.statusTurns) || 0) - 1;
+  const expired = left <= 0;
+  if (expired) clearStatus(m);
+  else m.statusTurns = left;
+  return { damage, expired };
+}
+/** 状态是否阻止本回合行动：睡眠必停；麻痹 25% 概率停（rng 由调用方提供）。 */
+export function statusBlocksAction(m: Monster, rng: () => number): boolean {
+  if (!m.status || !isStatusId(m.status)) return false;
+  if (m.status === 'sleep') return true;
+  if (m.status === 'paralysis') return rng() < 0.25;
+  return false;
+}
+/** 麻痹时有效速度减半（先手判定用） */
+export function speedFactor(m: Monster): number {
+  return m.status === 'paralysis' ? 0.5 : 1;
+}
+
+/** 速度先手判定：有效速度高者先手，相同则攻击方（玩家）优先。麻痹减半。 */
 export function isFaster(a: Monster, b: Monster): boolean {
-  return effectiveStats(a).spd >= effectiveStats(b).spd;
+  return effectiveStats(a).spd * speedFactor(a) >= effectiveStats(b).spd * speedFactor(b);
 }
 
 /** 捕获率（新版：球种 + 种族对症 + 血量）

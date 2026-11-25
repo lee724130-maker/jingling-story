@@ -14,7 +14,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   page.on('pageerror', e => errors.push('PAGE: ' + String(e)));
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('CONSOLE: ' + m.text()); });
 
-  await page.goto('http://localhost:5180/', { waitUntil: 'networkidle' });
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'networkidle' });
   await sleep(500);
   const user = '任务验证' + Date.now();
   await page.fill('.login-input', user);

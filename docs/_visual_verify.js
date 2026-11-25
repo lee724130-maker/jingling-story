@@ -10,7 +10,7 @@ const OUT = path.join(__dirname, '..', 'web', 'public', 'art');
     args: ['--no-sandbox', '--disable-dev-shm-usage']
   });
   const page = await browser.newPage({ viewport: { width: 900, height: 950 } });
-  await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
   await sleep(500);
   const user = '视觉验收' + Date.now();
   await page.fill('.login-input', user);

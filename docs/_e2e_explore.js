@@ -17,7 +17,7 @@ function checksum(payload) { let h = 5381; for (let i = 0; i < payload.length; i
   page.on('pageerror', e => errors.push('PAGE: ' + String(e)));
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('CONSOLE: ' + m.text()); });
 
-  await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
   await sleep(500);
   const user = '探索验证' + Date.now() + Math.random().toString(36).slice(2, 6);
   await page.fill('.login-input', user);

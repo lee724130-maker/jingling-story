@@ -37,6 +37,9 @@ export function migrateSave(save: SaveData): SaveData {
   // 老存档精灵补技能 PP（与 skills 一一对应，按技能上限填满）
   for (const m of [...save.team, ...save.storage]) {
     if (!Array.isArray(m.pp) || m.pp.length !== m.skills.length) refillPp(m);
+    // 异常状态字段补齐（旧存档缺省视为无状态）
+    if (m.status === undefined) m.status = null;
+    if (typeof m.statusTurns !== 'number') m.statusTurns = 0;
   }
   // PP 数值再平衡（40 威力 45 次 / 95 威力 5 次）只回填一次，之后尊重玩家的消耗
   if (!save.progress.flags.includes('balance:pp_v2')) {

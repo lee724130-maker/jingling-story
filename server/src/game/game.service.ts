@@ -11,8 +11,8 @@ import {
   TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto,
   TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult
 } from '../../../shared/types';
-import { seededRandom, captureRate, grantExp, makeMonster, checksum, refillPp, restorePp, ppMax } from '../../../shared/rules';
-import { MONSTERS, BALLS, isBallId, speciesRace, SKILL_MACHINES, isSkillMachineId, HEAL_ITEMS, ENERGY_ITEMS, isHealItem, isEnergyItem } from '../../../shared/gamedata';
+import { seededRandom, captureRate, grantExp, makeMonster, checksum, refillPp, restorePp, ppMax, applyStatus, clearStatus } from '../../../shared/rules';
+import { MONSTERS, BALLS, isBallId, speciesRace, SKILL_MACHINES, isSkillMachineId, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS, isHealItem, isEnergyItem, isCureItem, isStatusId } from '../../../shared/gamedata';
 import { QUESTS, questFlag } from '../../../shared/quests';
 import { STORY_CHAPTERS, storyFlag } from '../../../shared/story';
 import { ACHIEVEMENTS, achievementFlag } from '../../../shared/achievements';
@@ -42,7 +42,7 @@ export class GameService {
 
   /** 构造校验和字符串：字段顺序固定，前后端必须一致 */
   private battlePayload(d: BattleSettleDto) {
-    return [d.battleId, d.result, d.enemySpecies, d.enemyLevel, d.allyIndex, d.rounds, d.herbsUsed, (d.ppUsed || []).join(','), d.seed].join('|');
+    return [d.battleId, d.result, d.enemySpecies, d.enemyLevel, d.allyIndex, d.rounds, d.herbsUsed, (d.ppUsed || []).join(','), d.allyStatus || 'none', d.allyStatusTurns || 0, d.seed].join('|');
   }
   private capturePayload(d: CaptureSettleDto) {
     // 字段顺序须与前端 GameEngine.throwBall 完全一致
@@ -76,6 +76,13 @@ export class GameService {
     if (dto.enemyLevel < 1 || dto.enemyLevel > 50) return { code: ERR.BAD_PARAMS, message: '非法精灵等级', data: null };
     if (dto.rounds < 0 || dto.rounds > 999) return { code: ERR.BAD_PARAMS, message: '非法回合数', data: null };
     if (dto.herbsUsed < 0 || dto.herbsUsed > 99) return { code: ERR.BAD_PARAMS, message: '非法道具数', data: null };
+    // 异常状态上报白名单校验（不接受伪造状态/超长回合）
+    if (dto.allyStatus !== undefined && dto.allyStatus !== null && !isStatusId(dto.allyStatus)) {
+      return { code: ERR.BAD_PARAMS, message: '非法异常状态', data: null };
+    }
+    if (dto.allyStatusTurns !== undefined && (!Number.isInteger(dto.allyStatusTurns) || dto.allyStatusTurns < 0 || dto.allyStatusTurns > 9)) {
+      return { code: ERR.BAD_PARAMS, message: '非法状态回合数', data: null };
+    }
 
     const row = await store.getSave(uid);
     if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
@@ -90,6 +97,16 @@ export class GameService {
         const used = Math.max(0, Math.min(ppMax(sid), Number(dto.ppUsed[i]) || 0));
         ally.pp[i] = Math.max(0, Math.min(ppMax(sid), ally.pp[i] - used));
       });
+    }
+    // 异常状态：服务端按白名单写入权威存档（回合数上限按状态定义截断，防伪造长持续）
+    if (ally) {
+      if (dto.allyStatus && isStatusId(dto.allyStatus)) {
+        const cap = STATUS_DEFS[dto.allyStatus].turns;
+        ally.status = dto.allyStatus;
+        ally.statusTurns = Math.max(1, Math.min(cap, Number(dto.allyStatusTurns) || cap));
+      } else if (dto.allyStatus === null) {
+        clearStatus(ally);
+      }
     }
 
     // 活力草消耗：服务端按上报数权威扣除（客户端本地使用仅用于动画流畅）
@@ -110,8 +127,8 @@ export class GameService {
         r.events.forEach(e => events.push({ type: e.type, text: e.text }));
       }
     } else if (dto.result === 'faint') {
-      // 战败：全队恢复，客户端会送回石碑（位置由客户端处理，资源结算在此）
-      save.team.forEach(m => { m.hp = m.maxHp; });
+      // 战败：全队恢复并清除异常状态，客户端会送回石碑（位置由客户端处理，资源结算在此）
+      save.team.forEach(m => { m.hp = m.maxHp; clearStatus(m); });
       events.push({ type: 'info', text: '精灵们已恢复体力。' });
     }
 
@@ -520,7 +537,8 @@ export class GameService {
     const isOldHerb = item === 'herb';
     const healFixed = isHealItem(item) ? HEAL_ITEMS[item] : 0;
     const ppGain = isEnergyItem(item) ? ENERGY_ITEMS[item] : 0;
-    if (!isOldHerb && !healFixed && !ppGain) return { code: ERR.BAD_PARAMS, message: '该道具暂不可使用', data: null };
+    const cureTarget = isCureItem(item) ? CURE_ITEMS[item] : null;
+    if (!isOldHerb && !healFixed && !ppGain && !cureTarget) return { code: ERR.BAD_PARAMS, message: '该道具暂不可使用', data: null };
     const row = await store.getSave(uid);
     if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
     const save: SaveData = JSON.parse(JSON.stringify(row.data));
@@ -540,8 +558,13 @@ export class GameService {
       m.hp = Math.max(0, Math.min(m.hp, Math.floor(dto.hp)));
     }
 
-    let heal = 0, ppRestored = 0;
-    if (ppGain > 0) {
+    let heal = 0, ppRestored = 0, statusCured: any = null;
+    if (cureTarget) {
+      if (m.status !== cureTarget) {
+        return { code: ERR.BAD_PARAMS, message: `该精灵没有${STATUS_DEFS[cureTarget].name}状态`, data: null };
+      }
+      statusCured = clearStatus(m);
+    } else if (ppGain > 0) {
       const gains = restorePp(m, ppGain);
       ppRestored = gains.reduce((a, b) => a + b, 0);
       if (ppRestored === 0) return { code: ERR.BAD_PARAMS, message: '该精灵所有技能 PP 已满', data: null };
@@ -554,10 +577,11 @@ export class GameService {
     save.bag[item] = (save.bag[item] || 0) - 1;
     const written = await store.putSave(uid, row.version + 1, save);
     const name = MONSTERS[m.species].name;
-    const message = ppGain > 0 ? `${name} 的技能补充了 ${ppGain} 次使用` : `${name} 回复了 ${heal} 点生命`;
+    const message = cureTarget ? `${name} 的${STATUS_DEFS[cureTarget].name}已解除`
+      : ppGain > 0 ? `${name} 的技能补充了 ${ppGain} 次使用` : `${name} 回复了 ${heal} 点生命`;
     return {
       code: ERR.OK, message: 'ok',
-      data: { item, monsterId: dto.monsterId, heal, ppRestored, message, version: written.version, data: written.data }
+      data: { item, monsterId: dto.monsterId, heal, ppRestored, statusCured, message, version: written.version, data: written.data }
     };
   }
 

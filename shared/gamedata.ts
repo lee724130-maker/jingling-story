@@ -24,25 +24,43 @@ export const TYPE_CHART: Record<string, Record<string, number>> = {
   normal:  {}
 };
 
-export interface Skill { name: string; type: ElementType; power: number; acc: number; pp: number; kind: 'dmg' | 'heal'; value?: number; }
+import type { StatusId } from './types';
+
+/** 异常状态定义：中毒每回合扣血、麻痹降速且可能无法行动、睡眠无法行动。
+ *  turns 是施加时的基础持续回合（同状态重复施加取较大值并刷新）。 */
+export const STATUS_DEFS: Record<StatusId, { name: string; icon: string; color: string; light: string; turns: number; desc: string }> = {
+  poison:    { name: '中毒', icon: '☠', color: '#8e44ad', light: '#f3e8fa', turns: 3, desc: '每回合结束损失 1/8 最大生命' },
+  paralysis: { name: '麻痹', icon: '⚡', color: '#d68910', light: '#fdf2dc', turns: 4, desc: '速度减半，25% 概率无法行动' },
+  sleep:     { name: '睡眠', icon: '☾', color: '#3c6ecf', light: '#e8f0fe', turns: 2, desc: '无法行动，持续 2 回合' }
+};
+export const STATUS_IDS = Object.keys(STATUS_DEFS) as StatusId[];
+export function isStatusId(v: unknown): v is StatusId {
+  return typeof v === 'string' && Object.prototype.hasOwnProperty.call(STATUS_DEFS, v);
+}
+
+export interface Skill {
+  name: string; type: ElementType; power: number; acc: number; pp: number; kind: 'dmg' | 'heal'; value?: number;
+  /** 命中后附加的异常状态与概率（0-1，缺省为无附加状态） */
+  status?: StatusId; statusRate?: number;
+}
 export const SKILLS: Record<string, Skill> = {
   tackle:   { name: '冲撞', type: 'normal',  power: 40, acc: 100, pp: 45, kind: 'dmg' },
-  ember:    { name: '火星', type: 'fire',    power: 55, acc: 95,  pp: 25, kind: 'dmg' },
-  blaze:    { name: '烈焰', type: 'fire',    power: 85, acc: 85,  pp: 10, kind: 'dmg' },
+  ember:    { name: '火星', type: 'fire',    power: 55, acc: 95,  pp: 25, kind: 'dmg', status: 'poison',    statusRate: 0.10 },
+  blaze:    { name: '烈焰', type: 'fire',    power: 85, acc: 85,  pp: 10, kind: 'dmg', status: 'poison',    statusRate: 0.20 },
   bubble:   { name: '水泡', type: 'water',   power: 55, acc: 95,  pp: 25, kind: 'dmg' },
   surge:    { name: '洪流', type: 'water',   power: 85, acc: 85,  pp: 10, kind: 'dmg' },
-  vine:     { name: '藤鞭', type: 'wood',    power: 55, acc: 95,  pp: 25, kind: 'dmg' },
-  crush:    { name: '木碎', type: 'wood',    power: 85, acc: 85,  pp: 10, kind: 'dmg' },
-  spark:    { name: '电光', type: 'thunder', power: 55, acc: 95,  pp: 25, kind: 'dmg' },
-  bolt:     { name: '雷击', type: 'thunder', power: 85, acc: 85,  pp: 10, kind: 'dmg' },
+  vine:     { name: '藤鞭', type: 'wood',    power: 55, acc: 95,  pp: 25, kind: 'dmg', status: 'paralysis', statusRate: 0.20 },
+  crush:    { name: '木碎', type: 'wood',    power: 85, acc: 85,  pp: 10, kind: 'dmg', status: 'paralysis', statusRate: 0.30 },
+  spark:    { name: '电光', type: 'thunder', power: 55, acc: 95,  pp: 25, kind: 'dmg', status: 'paralysis', statusRate: 0.20 },
+  bolt:     { name: '雷击', type: 'thunder', power: 85, acc: 85,  pp: 10, kind: 'dmg', status: 'paralysis', statusRate: 0.30 },
   rockfall: { name: '落石', type: 'rock',    power: 55, acc: 95,  pp: 25, kind: 'dmg' },
   avalanche:{ name: '岩崩', type: 'rock',    power: 85, acc: 85,  pp: 10, kind: 'dmg' },
-  gust:     { name: '风刃', type: 'wind',    power: 55, acc: 95,  pp: 25, kind: 'dmg' },
-  storm:    { name: '风暴', type: 'wind',    power: 85, acc: 85,  pp: 10, kind: 'dmg' },
+  gust:     { name: '风刃', type: 'wind',    power: 55, acc: 95,  pp: 25, kind: 'dmg', status: 'sleep',     statusRate: 0.15 },
+  storm:    { name: '风暴', type: 'wind',    power: 85, acc: 85,  pp: 10, kind: 'dmg', status: 'sleep',     statusRate: 0.25 },
   // 高阶技能（内容扩充：新精灵链）
-  inferno:  { name: '炼狱', type: 'fire',    power: 95, acc: 80,  pp: 5,  kind: 'dmg' },
+  inferno:  { name: '炼狱', type: 'fire',    power: 95, acc: 80,  pp: 5,  kind: 'dmg', status: 'poison',    statusRate: 0.30 },
   torrent:  { name: '怒涛', type: 'water',   power: 95, acc: 80,  pp: 5,  kind: 'dmg' },
-  verdant:  { name: '森罗', type: 'wood',    power: 95, acc: 80,  pp: 5,  kind: 'dmg' },
+  verdant:  { name: '森罗', type: 'wood',    power: 95, acc: 80,  pp: 5,  kind: 'dmg', status: 'paralysis', statusRate: 0.30 },
   heal:     { name: '回春', type: 'normal',  power: 0,  acc: 100, pp: 10, kind: 'heal', value: 0.5 }
 };
 
@@ -144,6 +162,9 @@ export const ITEMS = {
   energy_small: { id: 'energy_small', name: '小型精力草', desc: '全技能各补 5 次使用' },
   energy_medium: { id: 'energy_medium', name: '中型精力草', desc: '全技能各补 10 次使用' },
   energy_large: { id: 'energy_large', name: '大型精力草', desc: '全技能各补 20 次使用' },
+  cure_poison: { id: 'cure_poison', name: '解毒草', desc: '解除精灵的中毒状态' },
+  cure_paralysis: { id: 'cure_paralysis', name: '舒筋草', desc: '解除精灵的麻痹状态' },
+  cure_sleep: { id: 'cure_sleep', name: '醒神草', desc: '解除精灵的睡眠状态' },
   tm_ember: { id: 'tm_ember', name: '技能机·火星', desc: '让精灵学会火星' },
   tm_bubble: { id: 'tm_bubble', name: '技能机·水泡', desc: '让精灵学会水泡' },
   tm_vine: { id: 'tm_vine', name: '技能机·藤鞭', desc: '让精灵学会藤鞭' },
@@ -164,8 +185,13 @@ export const HEAL_ITEMS: Record<string, number> = {
 export const ENERGY_ITEMS: Record<string, number> = {
   energy_small: 5, energy_medium: 10, energy_large: 20
 };
+/** 解除道具 → 对应异常状态 */
+export const CURE_ITEMS: Record<string, StatusId> = {
+  cure_poison: 'poison', cure_paralysis: 'paralysis', cure_sleep: 'sleep'
+};
 export const isHealItem = (id: string): id is keyof typeof HEAL_ITEMS => Object.prototype.hasOwnProperty.call(HEAL_ITEMS, id);
 export const isEnergyItem = (id: string): id is keyof typeof ENERGY_ITEMS => Object.prototype.hasOwnProperty.call(ENERGY_ITEMS, id);
+export const isCureItem = (id: string): id is keyof typeof CURE_ITEMS => Object.prototype.hasOwnProperty.call(CURE_ITEMS, id);
 
 export const MAP = [
   '####################',

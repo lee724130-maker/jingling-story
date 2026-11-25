@@ -6,6 +6,8 @@ export type Gender = 'male' | 'female' | 'unknown';
 export type Race = 'beast' | 'fairy';
 /** 6 种球的道具 id：灵兽球系 3 档 + 妖精球系 3 档 */
 export type BallId = 'ball' | 'ball_good' | 'ball_best' | 'fairy_ball' | 'fairy_ball_good' | 'fairy_ball_best';
+/** 战斗异常状态：中毒 / 麻痹 / 睡眠。战斗内可施加，战斗后保留至用解除道具或回血点清除 */
+export type StatusId = 'poison' | 'paralysis' | 'sleep';
 
 /** 单个灵兽实例 */
 export interface Monster {
@@ -22,6 +24,9 @@ export interface Monster {
   maxHp: number;
   gender: Gender;      // 捕获时随机
   nature: string;      // 捕获时随机的属性倾向
+  /** 异常状态与剩余回合；旧存档缺省视为无状态 */
+  status?: StatusId | null;
+  statusTurns?: number;
 }
 
 /** 存档 data（对应文档 4.2，新增 gender/nature） */
@@ -44,9 +49,21 @@ export interface ApiResponse<T> {
   data: T;
 }
 
-/** 登录 */
-export interface LoginDto { username: string; password?: string; }
+/** 账号：账号下可拥有多个角色，角色存档彼此隔离 */
+export interface RegisterDto { username: string; password: string; }
+/** legacy 仅供旧自动化测试沿用“用户名即自动账号”的兼容路径，正常登录必须提供密码 */
+export interface LoginDto { username: string; password?: string; legacy?: boolean; }
 export interface LoginResult { uid: number; token: string; nickname: string; isNewUser: boolean; }
+/** JWT payload：账号 token 的 ownerUid 等于自身 uid；角色 token 的 ownerUid 指向所属账号 */
+export interface UserTokenPayload { uid: number; username: string; ownerUid?: number; isAccount?: boolean; }
+export interface AccountCharacterDto { name: string; gender: Gender; }
+export interface AccountCharacter {
+  name: string;
+  gender: Gender;
+  token: string;
+  createdAt: number;
+  lastPlayedAt: number;
+}
 
 /** 存档提交（乐观锁） */
 export interface SaveSubmitDto { version: number; data: SaveData; }
@@ -65,6 +82,9 @@ export interface BattleSettleDto {
   herbsUsed: number;         // 本场消耗的活力草数（由服务端权威扣除）
   /** 本场各技能消耗的使用次数（与出战精灵技能槽对应），服务端权威扣除 PP */
   ppUsed: number[];
+  /** 战斗结束时出战精灵携带的异常状态（白名单校验后写入权威存档） */
+  allyStatus?: StatusId | null;
+  allyStatusTurns?: number;
   seed: number;              // 本场随机种子（种子决定伤害浮动/捕获随机的可复算性）
   clientChecksum: string;    // 对上述字段的校验和
 }
@@ -173,6 +193,7 @@ export interface ItemUseResult {
   monsterId: string;
   heal: number;           // 实际回复的生命值
   ppRestored: number;     // 精力草：每个技能实际补充的使用次数（0 表示非精力草）
+  statusCured?: StatusId | null;  // 解除道具：实际解除的异常状态
   message: string;
   version: number;
   data: SaveData;

@@ -9,7 +9,7 @@ const OUT = require('path').join(__dirname, '..', 'web', 'public', 'art');
     args: ['--no-sandbox', '--disable-dev-shm-usage']
   });
   const page = await browser.newPage({ viewport: { width: 900, height: 950 } });
-  await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' }); await sleep(500);
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' }); await sleep(500);
   await page.fill('.login-input', '视觉剧情' + Date.now());
   await page.click('.bigbtn.primary'); await sleep(300);
   const en = await page.$$('.bigbtn.primary'); if (en.length) await en[en.length - 1].click();

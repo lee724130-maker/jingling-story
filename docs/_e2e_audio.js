@@ -17,7 +17,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
   page.on('pageerror', e => errors.push('PAGE: ' + String(e)));
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('CONSOLE: ' + m.text()); });
 
-  await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
   await sleep(600);
   const user = '音频验证' + Date.now();
   await page.fill('.login-input', user);

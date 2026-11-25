@@ -19,7 +19,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('CONSOLE: ' + m.text()); });
   page.on('response', r => { if (r.url().includes('/models/characters/')) modelReqs.push({ url: r.url().split('/').pop(), status: r.status() }); });
 
-  await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
   await sleep(500);
   const user = '交互验证' + Date.now();
   await page.fill('.login-input', user);

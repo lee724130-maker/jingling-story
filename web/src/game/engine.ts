@@ -1,9 +1,9 @@
 /* 精灵物语 · 游戏引擎：地图探索（可见野怪）+ 投球出战动画 + 回合战斗，纯逻辑，通过 onUpdate 通知 React */
-import type { Monster, SaveData, BattleSettleDto, CaptureSettleDto, SettleResult, BallId, Race } from '@shared/types';
-import { TILE, SKILLS, TYPES, TYPE_CHART, MONSTERS, ENCOUNTERS, BALLS, isBallId, speciesRace } from './config';
+import type { Monster, SaveData, BattleSettleDto, CaptureSettleDto, SettleResult, BallId, Race, StatusId } from '@shared/types';
+import { TILE, SKILLS, TYPES, TYPE_CHART, MONSTERS, ENCOUNTERS, BALLS, STATUS_DEFS, STATUS_IDS, isStatusId, isBallId, speciesRace } from './config';
 import { isWalkable } from './sprites';
 import { rnd, newMonster, maxHpFor } from './model';
-import { checksum, seededRandom, captureRate, grantExp, effectiveStats, isFaster, ppMax, refillPp } from '@shared/rules';
+import { checksum, seededRandom, captureRate, grantExp, effectiveStats, isFaster, ppMax, refillPp, typeMultiplier, applyStatus, clearStatus, tickStatus as tickStatusInternal, statusBlocksAction } from '@shared/rules';
 import { MAPS, MAPS as MAP_DEF, type MapId, type NpcDef } from '@shared/maps';
 import { api } from '../api/client';
 import type { SkillFx } from './battleFx';
@@ -489,6 +489,41 @@ export class GameEngine {
 
   private setBattleMsg(msg: string) { if (this.state.battle) this.state.battle.message = msg; }
 
+  /** 技能命中后按配置概率给目标附加异常状态；已被免疫/目标倒下不施加 */
+  private tryInflictStatus(target: Monster, skillId: string, side: 'enemy' | 'ally'): StatusId | null {
+    const sk = SKILLS[skillId];
+    if (!sk?.status || !sk.statusRate || target.hp <= 0 || target.status) return null;
+    if (Math.random() >= sk.statusRate) return null;
+    const status = sk.status;
+    applyStatus(target, status);
+    const name = MONSTERS[target.species].name;
+    const who = side === 'enemy' ? '野生 ' : '';
+    this.setBattleMsg(`${who}${name} 陷入了${STATUS_DEFS[status].name}状态！`);
+    return status;
+  }
+
+  /** 回合末状态结算：中毒扣血、回合数递减；返回是否因中毒倒下 */
+  private tickStatus(m: Monster, label: string): boolean {
+    if (!m.status) return false;
+    const before = m.status;
+    const res = tickStatusInternal(m);
+    if (res.damage > 0) {
+      this.setBattleMsg(`${label} 受到 ${res.damage} 点${STATUS_DEFS[before].name}伤害！`);
+      this.onSfx('hit');
+    }
+    if (m.hp <= 0) { m.hp = 0; return true; }
+    if (res.expired) this.setBattleMsg(`${label} 的${STATUS_DEFS[before].name}状态解除了。`);
+    return false;
+  }
+
+  /** 行动前状态阻断：睡眠必停 / 麻痹 25% 停，返回 true 表示跳过行动 */
+  private blockedByStatus(m: Monster, label: string): boolean {
+    if (!statusBlocksAction(m, Math.random)) return false;
+    const cur: StatusId | null | undefined = m.status;
+    this.setBattleMsg(`${label} 因${STATUS_DEFS[cur || 'poison'].name}无法行动！`);
+    return true;
+  }
+
   /** 生成技能特效并挂到战斗视图上（起止点按施法方/目标站位） */
   private spawnSkillFx(skillId: string, caster: 'ally' | 'enemy') {
     const b = this.state.battle; if (!b) return;
@@ -519,6 +554,11 @@ export class GameEngine {
   useSkill(idx: number) {
     const b = this.state.battle; if (!b) return;
     const sid = b.ally.skills[idx], sk = SKILLS[sid];
+    // 睡眠 / 麻痹阻断：不消耗 PP 与回合，直接交给对手行动
+    if (this.blockedByStatus(b.ally, MONSTERS[b.ally.species].name)) {
+      setTimeout(() => { if (!this.state.battle || this.settled) return; this.enemyTurn(); }, 420);
+      return;
+    }
     if (!Array.isArray(b.ally.pp) || b.ally.pp.length !== b.ally.skills.length) refillPp(b.ally);
     if ((b.ally.pp[idx] || 0) <= 0) { this.setBattleMsg(`${sk.name} 的使用次数已用尽！`); return; }
     b.ally.pp[idx]--;
@@ -545,6 +585,9 @@ export class GameEngine {
         if (res.mult >= 2) msg += '，效果拔群！'; else if (res.mult <= 0.5) msg += '，效果不佳…'; else msg += '。';
         this.setBattleMsg(msg);
         if (b.enemy.hp <= 0) { setTimeout(() => this.win(), 700); return; }
+        // 命中后按技能配置概率附加异常状态（状态提示会覆盖伤害文本，保留伤害条数在消息前缀）
+        const st = this.tryInflictStatus(b.enemy, sid, 'enemy');
+        if (st) this.setBattleMsg(`造成 ${res.dmg} 点伤害，${MONSTERS[b.enemy.species].name} 陷入了${STATUS_DEFS[st].name}状态！`);
         setTimeout(() => {
           if (!this.state.battle) return;
           b.enemyFx = 'idle';
@@ -557,6 +600,15 @@ export class GameEngine {
   private enemyTurn(first = false) {
     const b = this.state.battle; if (!b || b.enemy.hp <= 0) return;
     if (!first) this.rounds++;
+    // 敌方状态回合末结算（中毒扣血 / 倒计时递减）
+    if (this.tickStatus(b.enemy, `野生 ${MONSTERS[b.enemy.species].name}`)) {
+      if (b.enemy.hp <= 0) { setTimeout(() => this.win(), 500); return; }
+    }
+    // 睡眠 / 麻痹阻断敌方行动
+    if (this.blockedByStatus(b.enemy, `野生 ${MONSTERS[b.enemy.species].name}`)) {
+      setTimeout(() => { if (!this.state.battle || this.settled) return; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 420);
+      return;
+    }
     const pool = b.enemy.skills.filter(s => SKILLS[s] && SKILLS[s].kind === 'dmg');
     const sid = pool[rnd(0, pool.length - 1)] || 'tackle';
     this.setBattleMsg(first
@@ -576,6 +628,12 @@ export class GameEngine {
       if (res.mult >= 2) msg += '，效果拔群！'; else if (res.mult <= 0.5) msg += '，效果不佳…'; else msg += '。';
       this.setBattleMsg(msg);
       if (b.ally.hp <= 0) { b.ally.hp = 0; b.locked = false; setTimeout(() => this.allyFainted(), 700); return; }
+      const st = this.tryInflictStatus(b.ally, sid, 'ally');
+      if (st) this.setBattleMsg(`受到 ${res.dmg} 点伤害，${MONSTERS[b.ally.species].name} 陷入了${STATUS_DEFS[st].name}状态！`);
+      // 我方状态回合末结算
+      if (this.tickStatus(b.ally, MONSTERS[b.ally.species].name)) {
+        b.ally.hp = 0; b.locked = false; setTimeout(() => this.allyFainted(), 700); return;
+      }
       setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 420);
     }, 380);
   }
@@ -748,12 +806,18 @@ export class GameEngine {
   private settleBattleResult(result: 'win' | 'faint' | 'run', enemySpecies: number, enemyLevel: number) {
     if (this.settled) return Promise.resolve(null);
     this.settled = true;
+    // 战斗结束时的出战精灵状态：服务端按白名单写入权威存档
+    const bAlly = this.state.battle?.ally;
+    const bStatus = bAlly?.status || null;
+    const bStatusTurns = bAlly?.statusTurns || 0;
     const dto: BattleSettleDto = {
       battleId: this.battleId, result, enemySpecies, enemyLevel,
       allyIndex: this.allyIndex, rounds: this.rounds, herbsUsed: this.herbsUsed,
-      ppUsed: this.ppUsed, seed: this.battleSeed, clientChecksum: ''
+      ppUsed: this.ppUsed,
+      allyStatus: bStatus, allyStatusTurns: bStatusTurns,
+      seed: this.battleSeed, clientChecksum: ''
     };
-    const payload = [dto.battleId, dto.result, dto.enemySpecies, dto.enemyLevel, dto.allyIndex, dto.rounds, dto.herbsUsed, (dto.ppUsed || []).join(','), dto.seed].join('|');
+    const payload = [dto.battleId, dto.result, dto.enemySpecies, dto.enemyLevel, dto.allyIndex, dto.rounds, dto.herbsUsed, (dto.ppUsed || []).join(','), dto.allyStatus || 'none', dto.allyStatusTurns || 0, dto.seed].join('|');
     dto.clientChecksum = checksum(payload);
     if (!this.useServerSettle) return Promise.resolve(null);
     return api.settleBattle(dto).catch(() => null);

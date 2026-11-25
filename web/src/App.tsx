@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { api } from './api/client';
-import type { SaveData, Gender, ExploreDto } from '@shared/types';
+import type { SaveData, Gender, ExploreDto, AccountCharacter } from '@shared/types';
 import { GameEngine, type EngineState } from './game/engine';
 import { createNewSave, migrateSave } from './game/model';
 import { MONSTERS, TYPES } from './game/config';
@@ -12,7 +12,7 @@ import { audio, type BgmScene } from './game/audio';
 import { claimableCount, allQuestViews } from '@shared/quests';
 import { claimableAchievementCount, achievementRewardText } from '@shared/achievements';
 import type { DungeonId } from '@shared/dungeons';
-import TitleScreen from './components/TitleScreen';
+import TitleScreen, { type AccountInfo } from './components/TitleScreen';
 import Hud from './components/Hud';
 import BattleUI from './components/BattleUI';
 import Panel from './components/Panel';
@@ -29,6 +29,7 @@ import DungeonSelect from './components/DungeonSelect';
 import DungeonScene from './components/DungeonScene';
 import PauseMenu from './components/PauseMenu';
 import { portraitOf } from './components/TrainerPortrait';
+import TeamRail from './components/TeamRail';
 
 /**
  * 手游式主流程（v2）：
@@ -72,6 +73,8 @@ export default function App() {
   const [dialogDone, setDialogDone] = useState<(() => void) | null>(null);
   const [dialogSpeaker, setDialogSpeaker] = useState<string | undefined>(undefined);
   const [sceneTick, setSceneTick] = useState(0); // 战斗结束回副本后强制刷新 DungeonScene
+  const [characters, setCharacters] = useState<AccountCharacter[]>([]); // 当前账号下的角色（服务端权威）
+  const [account, setAccount] = useState<AccountInfo | null>(null);
   const questNotified = useRef<Set<string>>(new Set());
 
   const showToast = useCallback((m: string) => {
@@ -159,12 +162,19 @@ export default function App() {
   }, [stage, engineState?.scene]);
 
   useEffect(() => {
-    if (api.isLoggedIn()) {
+    // 每次打开/刷新先回到开始页；正常流程必须重新账号登录，?autostart=1 仅供旧自动化测试
+    const auto = new URLSearchParams(window.location.search).has('autostart');
+    if (auto && api.isLoggedIn()) {
       api.getSave().then(r => {
         if (r.data) launch(r.data, r.version);
         else setStage('title');
       }).catch(() => setStage('title'));
-    } else setStage('title');
+    } else {
+      if (!auto) api.logout();
+      setAccount(null);
+      setCharacters([]);
+      setStage('title');
+    }
     return () => { engineRef.current?.stop(); };
   }, [launch]);
 
@@ -174,10 +184,15 @@ export default function App() {
     const cv = canvasRef.current, eng = engineRef.current;
     if (!cv || !eng) return;
     const ctx = cv.getContext('2d'); if (!ctx) return;
+    // 高分屏（Retina / 手机）按 devicePixelRatio 放大位图，绘制仍用 640×448 逻辑坐标
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(640 * dpr);
+    cv.height = Math.round(448 * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     let raf = 0;
     const render = () => {
       const st = eng.state;
-      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.clearRect(0, 0, 640, 448);
       if (st.scene === 'battle' && st.battle) {
         const b = st.battle;
         const now = performance.now();
@@ -242,21 +257,21 @@ export default function App() {
     return () => window.removeEventListener('keydown', down);
   }, [dialog.length, dialogDone, panel, storyOpen, questOpen, achievementOpen, shopOpen, starterOpen]);
 
-  const handleLogin = async (username: string, gender: Gender) => {
+  // 用已就绪的 token 进入某个角色（新建或选择共用）
+  const enterCharacter = async (username: string, gender: Gender) => {
     try {
-      await api.login(username);
       const r = await api.getSave();
       const isNew = !r.data;
       const save = isNew ? createNewSave(username, gender) : r.data!;
-      // 新用户先落库初始存档：后续选宠/探索等权威接口都依赖后端已有存档记录
+      // 新角色先落库初始存档：后续选宠/探索等权威接口都依赖后端已有存档记录
       let saveVer = isNew ? 0 : r.version;
       if (isNew) {
         const init = await api.submitSave(0, save);
         if (init.result) saveVer = init.result.version;
       }
       launch(save, saveVer);
-      showToast('欢迎来到精灵物语，' + username + '！');
-      // 新用户（或尚未选初始伙伴）先用对话引导完成三选一，再开放探索
+      showToast('欢迎回来，' + username + '！');
+      // 新角色（或尚未选初始伙伴）先用对话引导完成三选一，再开放探索
       if (isNew || save.progress.flags.includes('story:need_starter')) {
         setDialogSpeaker(undefined);
         setDialog(['欢迎来到精灵物语，年轻的冒险家！',
@@ -264,7 +279,56 @@ export default function App() {
           '选好伙伴后，点主面板「探索」进入副本，找到更多精灵！']);
         setDialogDone(() => () => setStarterOpen(true));
       }
-    } catch (e: any) { showToast('登录失败: ' + e.message); }
+    } catch (e: any) { showToast('进入游戏失败: ' + e.message); }
+  };
+
+  // 账号登录/注册：成功后进入该账号的角色空间；角色是否存在决定下一步去选择页还是创建页
+  const handleAccountSubmit = async (mode: 'login' | 'register', username: string, password: string) => {
+    const login = mode === 'register'
+      ? await api.register(username, password)
+      : await api.accountLogin(username, password);
+    const info: AccountInfo = { uid: login.uid, username, token: login.token };
+    setAccount(info);
+    const list = await api.listCharacters();
+    setCharacters(list);
+    return list.length > 0;
+  };
+
+  // 账号下新建角色：服务端创建角色身份并签发角色 token
+  const handleCreateCharacter = async (name: string, gender: Gender) => {
+    const c = await api.createCharacter(name, gender);
+    setCharacters(await api.listCharacters());
+    api.setToken(c.token);
+    await enterCharacter(name, gender);
+  };
+
+  // 选择账号下已有角色：服务端校验归属后重新签发角色 token
+  const handlePickCharacter = async (c: AccountCharacter) => {
+    const selected = await api.selectCharacter(c.name);
+    api.setToken(selected.token);
+    await enterCharacter(selected.name, selected.gender);
+  };
+
+  const handleDeleteCharacter = async (name: string) => {
+    await api.deleteCharacter(name);
+    setCharacters(await api.listCharacters());
+    showToast('已删除角色：' + name);
+  };
+
+  const handleSwitchAccount = () => {
+    api.logout();
+    setAccount(null);
+    setCharacters([]);
+    setStage('title');
+    setPanel(null); setPauseOpen(false); setQuestOpen(false); setShopOpen(false);
+    setDialog([]); setDialogDone(null); setDialogSpeaker(undefined);
+    setStoryOpen(false); setReading(null);
+  };
+
+  // 旧自动化测试：?autostart=1 下沿用“用户名即自动账号”的流程
+  const handleLegacyCreate = async (name: string, gender: Gender) => {
+    await api.login(name);
+    await enterCharacter(name, gender);
   };
 
   // 退出登录：先落盘当前存档，再清 token 回标题页
@@ -273,7 +337,10 @@ export default function App() {
       const eng = engineRef.current;
       if (eng) await api.submitSave(eng.version, eng.save);
     } catch { /* 存档失败也允许退出 */ }
-    api.logout();
+    api.logoutCharacter();
+    if (api.getAccountToken()) {
+      api.listCharacters().then(setCharacters).catch(() => undefined);
+    }
     engineRef.current = null;
     saveRef.current = null;
     setEngineState(null);
@@ -450,16 +517,6 @@ export default function App() {
 
   return (
     <div id="app">
-      <header className="topbar">
-        <div className="brand"><div className="logo">灵</div><div>
-          <div className="brand-title">精灵物语</div>
-          <div className="brand-sub">怪物收集养成 · 手游式主面板版</div>
-        </div></div>
-        <div className="topbar-right">
-          {(stage === 'home' || stage === 'dungeons' || stage === 'dungeon') && <span className="badge">存档 v{version} · MySQL</span>}
-        </div>
-      </header>
-
       <div className="stage">
         <div className={'frame' + (stage === 'home' ? ' home' : '') + (stage === 'dungeons' ? ' dungeons' : '') + (inBattle ? ' battle-bg-wrap' : '')}>
           {/* 菜单按钮：游戏画面内右上角 */}
@@ -471,7 +528,10 @@ export default function App() {
 
           {stage === 'loading' && <div className="overlay center"><div className="center-note">正在连接冒险世界……</div></div>}
 
-          {stage === 'title' && <TitleScreen onLogin={handleLogin} />}
+          {stage === 'title' && <TitleScreen characters={characters} account={account}
+            onAccountSubmit={handleAccountSubmit} onPick={handlePickCharacter}
+            onCreate={handleCreateCharacter} onDelete={handleDeleteCharacter}
+            onSwitchAccount={handleSwitchAccount} onLegacyCreate={handleLegacyCreate} />}
 
           {stage === 'home' && !inBattle && engSave && <HomePanel save={engSave} claimable={claimableCount(engSave)}
             onExplore={() => setStage('dungeons')}
@@ -490,8 +550,12 @@ export default function App() {
             save={engSave} onExplore={handleExplore} onBattle={handleExploreBattle}
             onBack={() => setStage('dungeons')} />}
 
+          {/* 左侧出战队伍栏：按队伍顺序展示 6 个槽位 */}
+          {engSave && !inBattle && (stage === 'home' || stage === 'dungeons' || stage === 'dungeon') &&
+            <TeamRail save={engSave} onOpenTeam={() => setPanel('team')} />}
+
           {/* 2D 战斗特效层（平时透明不吃事件） */}
-          <canvas ref={canvasRef} width={640} height={448} className="fx-canvas" />
+          <canvas ref={canvasRef} className="fx-canvas" />
 
           {(stage === 'dungeons' || stage === 'dungeon') && !inBattle && engSave && engineState &&
             <Hud save={engSave} mapName={stage === 'dungeon' ? undefined : '精灵物语'}
@@ -553,6 +617,15 @@ export default function App() {
           </div>
           <div className="help-foot">主面板点「探索」→ 选副本（微风草原 / 潺潺溪谷 / 回声岩洞）→ 右下角「探索」按钮搜寻精灵或道具 → 遇到精灵进入对战，获胜或捕捉即可收入队伍。免费无限探索，副本越深精灵越强。</div>
         </details>
+
+        <footer className="game-intro">
+          <div className="intro-logo">灵</div>
+          <div className="intro-text">
+            <h1>精灵物语</h1>
+            <p>怪物收集养成 · 手游式主面板版</p>
+            <span className="intro-tags">原创 IP · 男女双形象 · 捕捉/养成/对战 · React + TypeScript + NestJS + 服务端存档</span>
+          </div>
+        </footer>
       </div>
     </div>
   );

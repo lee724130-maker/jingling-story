@@ -197,5 +197,160 @@ check('选球与道具均为独立弹窗', /BallScreen/.test(itemBattle) && /Ite
 check('背包按活力草系/精力草系分组并支持战斗外使用', /活力草系（回复生命）/.test(itemPanel) && /精力草系（全技能补次数）/.test(itemPanel) && /setUseItemMode\(id\)/.test(itemPanel));
 check('新布局样式落地', ['.battle-layout', '.skillbar-grid', '.battle-rail', '.choice-pick'].every(k => itemStyles.includes(k)));
 
+// 12) 移动端响应式（≤560px）
+const mobileStyles = read('web/src/styles.css');
+const mobileScript = fs.existsSync(path.join(__dirname, '_visual_mobile.js'))
+  ? fs.readFileSync(path.join(__dirname, '_visual_mobile.js'), 'utf8') : '';
+check('移动端媒体查询与战斗纵排布局', /@media \(max-width:560px\)/.test(mobileStyles)
+  && /\.battle-layout\{ flex-direction:column/.test(mobileStyles)
+  && /grid-template-columns:repeat\(4,1fr\)/.test(mobileStyles));
+check('移动端弹窗脱离画框全屏显示', /\.switch-screen\{ position:fixed/.test(mobileStyles)
+  && /\.overlay\.panel,\.pause-overlay\{ position:fixed/.test(mobileStyles));
+check('移动端视觉验收脚本存在且含 375px 视口', /width: 375/.test(mobileScript)
+  && /_mobile_battle\.png/.test(mobileScript) && /MOBILE CHECK/.test(mobileScript));
+check('宽屏大窗口分级等比放大（zoom）', /@media \(min-width:980px\)\{ #app\{ zoom:1\.3/.test(mobileStyles)
+  && /min-width:1280px\)\{ #app\{ zoom:1\.55/.test(mobileStyles)
+  && /min-width:1600px\)\{ #app\{ zoom:1\.8/.test(mobileStyles));
+check('宽屏大窗口视觉验收脚本存在', fs.existsSync(path.join(__dirname, '_visual_large.js')));
+const appSource = read('web/src/App.tsx');
+const appStyles = read('web/src/styles.css');
+check('顶部栏移除且品牌介绍移到窗口下方', !/className="topbar"/.test(appSource)
+  && !/存档 v\{version\}/.test(appSource) && /className="game-intro"/.test(appSource)
+  && /\.game-intro\{/.test(appStyles));
+const viewportMeta = read('web/index.html');
+check('viewport 含 viewport-fit=cover 与 Apple 状态栏配置', /viewport-fit=cover/.test(viewportMeta)
+  && /apple-mobile-web-app-capable/.test(viewportMeta));
+check('iOS 安全区域 / 防缩放 / 防点击高亮', /env\(safe-area-inset-left\)/.test(appStyles)
+  && /-webkit-tap-highlight-color:transparent/.test(appStyles)
+  && /font-size:16px/.test(appStyles) && /-webkit-text-size-adjust/.test(appStyles));
+check('平板区间与矮屏横屏断点', /@media \(min-width:561px\) and \(max-width:979px\)/.test(appStyles)
+  && /@media \(max-height:500px\) and \(orientation:landscape\)/.test(appStyles));
+check('canvas 按 devicePixelRatio 适配高分屏', /devicePixelRatio/.test(appSource)
+  && /ctx\.setTransform\(dpr/.test(appSource));
+check('多设备验收脚本覆盖 PC/Mac/iOS/Android/平板/横屏', (() => {
+  const s = fs.existsSync(path.join(__dirname, '_visual_devices.js'))
+    ? fs.readFileSync(path.join(__dirname, '_visual_devices.js'), 'utf8') : '';
+  return ['pc1920','mac1440','ipad_portrait','ipad_landscape','ios','android','phone_landscape'].every(k => s.includes(k));
+})());
+
+// 13) 异常状态 + 属性相克可视化
+const statusTypes = read('shared/types.ts');
+const statusGd = read('shared/gamedata.ts');
+const statusRules = read('shared/rules.ts');
+const statusSvc = read('server/src/game/game.service.ts');
+const statusEngine = read('web/src/game/engine.ts');
+const statusUI = read('web/src/components/BattleUI.tsx');
+const statusStyles = read('web/src/styles.css');
+check('StatusId 类型与 Monster.status 字段', /export type StatusId = 'poison' \| 'paralysis' \| 'sleep'/.test(statusTypes)
+  && /status\?: StatusId \| null/.test(statusTypes) && /statusTurns\?: number/.test(statusTypes));
+check('三种异常状态定义（中毒/麻痹/睡眠）', ['poison:', 'paralysis:', 'sleep:'].every(k => statusGd.includes(k))
+  && /STATUS_DEFS/.test(statusGd) && /STATUS_IDS/.test(statusGd));
+check('技能配置化状态命中概率', (statusGd.match(/status: '(poison|paralysis|sleep)'/g) || []).length >= 8
+  && (statusGd.match(/statusRate: 0\./g) || []).length >= 8);
+check('状态规则：施加/清除/回合结算/行动阻断/速度', ['applyStatus(', 'clearStatus(', 'tickStatus(', 'statusBlocksAction(', 'speedFactor('].every(k => statusRules.includes(k)));
+check('属性倍率可视化工具', /export function typeMultiplier\(/.test(statusRules) && /export function multiplierText\(/.test(statusRules));
+check('解除道具三种与定义', ['cure_poison', 'cure_paralysis', 'cure_sleep'].every(id => gd.includes(id + ': { id:'))
+  && /CURE_ITEMS/.test(statusGd) && /isCureItem/.test(statusGd));
+check('商店上架三种解除道具', ['cure_poison', 'cure_paralysis', 'cure_sleep'].every(id => maps.includes(id + ': { name:')));
+check('结算校验和纳入 allyStatus/allyStatusTurns', /d\.allyStatus \|\| 'none'/.test(statusSvc)
+  && /d\.allyStatusTurns \|\| 0/.test(statusSvc) && /dto\.allyStatus \|\| 'none'/.test(statusEngine));
+check('服务端权威写状态 + 解除道具', /applyStatus|isStatusId\(dto\.allyStatus\)/.test(statusSvc)
+  && /cureTarget/.test(statusSvc) && /STATUS_DEFS\[cureTarget\]/.test(statusSvc));
+check('引擎技能附加状态/回合结算/行动阻断', /tryInflictStatus\(/.test(statusEngine)
+  && /tickStatus\(b\.enemy/.test(statusEngine) && /blockedByStatus\(/.test(statusEngine));
+check('战斗 UI 状态徽章 + 技能倍率提示', /status-badge/.test(statusUI) && /skill-eff/.test(statusUI)
+  && /typeMultiplier\(sk\.type/.test(statusUI) && /CURE_ORDER/.test(statusUI));
+check('状态样式落地', ['.status-badge', '.skill-eff', 'status-paralysis'].every(k => statusStyles.includes(k)));
+
+// MySQL 迁移 + 原子乐观锁（2026-11-25）
+const mig = read('tools/migrate_local_to_mysql.js');
+const mysqlE2e = read('docs/_e2e_mysql.js');
+const storeSrc = read('server/src/common/store.ts');
+const playerSrc = read('server/src/player/player.service.ts');
+const envExample = read('server/.env.example');
+check('迁移脚本拒绝覆盖 ai_anime 与系统库', /FORBIDDEN/.test(mig) && /ai_anime/.test(mig) && /CREATE DATABASE IF NOT EXISTS/.test(mig));
+check('迁移脚本保留 uid/version/updatedAt 并做一致性比对', /updated_at/.test(mig) && /一致性比对/.test(mig) && /canonical\(/.test(mig));
+check('存储层实现原子乐观锁 putSaveIfVersion', /putSaveIfVersion\(/.test(storeSrc) && /WHERE uid=\? AND version=\?/.test(storeSrc));
+check('存档提交走原子锁且冲突返回 2001', /putSaveIfVersion\(uid, dto\.version/.test(playerSrc) && /ERR\.SAVE_CONFLICT/.test(playerSrc));
+check('MySQL 专项 E2E 覆盖迁移/隔离/并发冲突', /ai_anime/.test(mysqlE2e) && /同版本并发只有一个写入成功/.test(mysqlE2e) && /2001/.test(mysqlE2e));
+check('MySQL 配置模板指向独立业务库', /MYSQL_DATABASE=jingling_story/.test(envExample));
+
+// 暂停菜单图标（2026-11-25）
+const pauseMenu = read('web/src/components/PauseMenu.tsx');
+const pauseIcons = read('web/src/components/PauseIcons.tsx');
+const pauseStyles = read('web/src/styles.css');
+check('暂停菜单使用语义化 SVG 图标组件', /PauseIcon/.test(pauseMenu) && /<svg/.test(pauseIcons)
+  && /viewBox="0 0 24 24"/.test(pauseIcons));
+check('暂停入口图标与功能一一对应', ['profile', 'team', 'bag', 'dex', 'story', 'quest', 'achievement', 'shop', 'save', 'help']
+  .every(k => new RegExp(`icon:\\s*'${k}'`).test(pauseMenu)));
+check('设置/关闭/退出/标题图标均已替换', /name=\{muted \? 'audioOff' : 'audioOn'\}/.test(pauseMenu)
+  && /name="volume"/.test(pauseMenu) && /name="close"/.test(pauseMenu)
+  && /name="exit"/.test(pauseMenu) && /name="pause"/.test(pauseMenu));
+check('旧几何符号入口图标已移除', !/icon:\s*'[◈✦✚▤❖⚑★◉▣?]'/.test(pauseMenu));
+check('SVG 图标样式落地', /\.pe-icon svg/.test(pauseStyles) && /\.ps-icon svg/.test(pauseStyles)
+  && /\.pause-exit svg/.test(pauseStyles));
+check('暂停入口图标无红色背景底', /\.pe-icon\{[^}]*background:transparent/.test(pauseStyles)
+  && !/\.pe-icon\{[^}]*background:#fff0f0/.test(pauseStyles));
+const pauseVisual = read('docs/_visual_pause.js');
+check('暂停菜单图标视觉验收脚本存在', /entrySvgs/.test(pauseVisual) && /_pause_desktop\.png/.test(pauseVisual));
+
+// 全局配色：靛蓝 + 青绿 + 冷米白（替代原红白精灵球风）
+const themeHtml = read('web/index.html');
+check('主题变量改为靛蓝/青绿', /--accent:#4f63c8/.test(pauseStyles) && /--accent2:#2f9e8f/.test(pauseStyles)
+  && /冷米白底/.test(pauseStyles));
+check('旧红白品牌色已从样式表移除', !/#e5484d|#ee5b5f|#cf3a40|#d94247|#b23a3f|#fff0f0|rgba\(229,72,77/.test(pauseStyles));
+check('移动端主题色同步更新', /theme-color" content="#f3f5fa"/.test(themeHtml));
+
+// 账号密码 + 账号下多角色隔离 + 左侧出战徽框（2026-11-25）
+const appSrc = read('web/src/App.tsx');
+const titleSrc = read('web/src/components/TitleScreen.tsx');
+const railSrc = read('web/src/components/TeamRail.tsx');
+const homeSrc = read('web/src/components/HomePanel.tsx');
+const charE2e = read('docs/_e2e_characters.js');
+const authCtrl = read('server/src/auth/auth.controller.ts');
+const authSvc = read('server/src/auth/auth.service.ts');
+const apiClient = read('web/src/api/client.ts');
+const sharedTypes = read('shared/types.ts');
+check('开始页只有一个开始游戏入口', /开始游戏/.test(titleSrc)
+  && /!intro\.text\.includes\('新建角色'\)|!intro/.test(charE2e)
+  && /setView\('account'\)/.test(titleSrc));
+check('账号页必须账号密码登录或注册', /账号登录 \/ 注册/.test(titleSrc)
+  && /密码（至少 4 位）/.test(titleSrc) && /type="password"/.test(titleSrc)
+  && /account-mode/.test(titleSrc) && /注册/.test(titleSrc) && /登录/.test(titleSrc));
+check('登录后才出现角色选择与新建', /选择角色/.test(titleSrc) && /新建角色/.test(titleSrc)
+  && /切换账号/.test(titleSrc) && /onAccountSubmit/.test(titleSrc)
+  && /handleAccountSubmit/.test(appSrc) && /handleCreateCharacter/.test(appSrc));
+check('刷新总是进入开始页并清除登录态（autostart 仅测试用）', /setStage\('title'\)/.test(appSrc)
+  && /has\('autostart'\)/.test(appSrc) && /api\.logout\(\)/.test(appSrc)
+  && /刷新回开始页并清除登录态/.test(charE2e));
+check('角色归属改为服务端账号维度', !/jingling_characters/.test(appSrc)
+  && !/from '\.\/game\/characters'/.test(appSrc) && /AccountCharacter/.test(appSrc)
+  && /accountToken/.test(authSvc) && /ownerOf\(/.test(authSvc));
+check('左上角出战徽框只显示当前精灵与顺序', /save\.team\[0\]/.test(railSrc)
+  && /className="tr-order"/.test(railSrc) && !/tr-slot/.test(railSrc) && /<TeamRail/.test(appSrc));
+check('场景欢迎语与三枚信息组件已删除', !/scene-greeting/.test(homeSrc) && !/scene-status/.test(homeSrc)
+  && !/点击场景中的物件开始冒险/.test(homeSrc));
+check('存储层区分账号与角色', /parentUid/.test(storeSrc) && /roleName/.test(storeSrc)
+  && /listCharacters\(ownerUid/.test(storeSrc) && /findCharacter\(ownerUid/.test(storeSrc)
+  && /deleteCharacter\(ownerUid/.test(storeSrc));
+check('服务端提供注册/密码登录/角色隔离接口', /@Post\('register'\)/.test(authCtrl)
+  && /@Get\('characters'\)/.test(authCtrl) && /@Post\('characters'\)/.test(authCtrl)
+  && /@Post\('characters\/select'\)/.test(authCtrl) && /@Delete\('characters'\)/.test(authCtrl)
+  && /passwordHash\(/.test(authSvc) && /dto\.legacy/.test(authSvc));
+check('前端 API 覆盖账号与角色全链路', /register\(/.test(apiClient) && /accountLogin\(/.test(apiClient)
+  && /listCharacters\(/.test(apiClient) && /createCharacter\(/.test(apiClient)
+  && /selectCharacter\(/.test(apiClient) && /deleteCharacter\(/.test(apiClient)
+  && /ACCOUNT_TOKEN_KEY/.test(apiClient));
+check('共享类型定义账号角色模型', /RegisterDto/.test(sharedTypes) && /AccountCharacter/.test(sharedTypes)
+  && /UserTokenPayload/.test(sharedTypes) && /legacy\?: boolean/.test(sharedTypes));
+check('账号角色 E2E 覆盖隔离/错密码/刷新', /账号B只能看到自己的角色/.test(charE2e)
+  && /错误密码无法登录/.test(charE2e) && /密码登录恢复账号A的角色列表/.test(charE2e)
+  && /CHARACTER E2E/.test(charE2e));
+check('账号/角色入口视觉层次落地', /account-head/.test(titleSrc) && /field-tag/.test(titleSrc)
+  && /role-create-grid/.test(titleSrc) && /preview-halo/.test(titleSrc)
+  && /select-head/.test(titleSrc) && /char-order/.test(titleSrc)
+  && /\.account-mode/.test(appStyles) && /\.role-create-grid/.test(appStyles)
+  && /\.char-card/.test(appStyles));
+
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

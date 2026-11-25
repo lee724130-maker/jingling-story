@@ -19,7 +19,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('CONSOLE: ' + m.text()); });
   page.on('response', r => { if (r.url().includes('_anime') || r.url().includes('_anime_v2')) imgReqs.push({ url: r.url().split('/').pop(), status: r.status() }); });
 
-  await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
   await sleep(600);
 
   // 1) 标题：输入名字 → 选性别阶段，应出现高清男主立绘
@@ -83,7 +83,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
   const page2 = await browser.newPage({ viewport: { width: 1000, height: 1000 } });
   page2.on('pageerror', e => errors.push('PAGE2: ' + String(e)));
   page2.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('CONSOLE2: ' + m.text()); });
-  await page2.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+  await page2.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
   await sleep(600);
   await page2.fill('.login-input', '名片验证' + Date.now());
   await page2.click('.bigbtn.primary'); await sleep(300);

@@ -1,11 +1,12 @@
-/* API 客户端：登录 + 存档（对接 NestJS 后端） */
-import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult } from '@shared/types';
+/* API 客户端：账号/角色登录 + 存档（对接 NestJS 后端） */
+import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, AccountCharacter, Gender } from '@shared/types';
 
 const TOKEN_KEY = 'jingling_token';
+const ACCOUNT_TOKEN_KEY = 'jingling_account_token';
 const API_BASE = ''; // 同源，Vite 代理到后端
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
-  const token = localStorage.getItem(TOKEN_KEY);
+async function request<T>(path: string, options: RequestInit = {}, tokenKey: string = TOKEN_KEY): Promise<ApiResponse<T>> {
+  const token = localStorage.getItem(tokenKey);
   const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(options.headers as any) };
   if (token) headers.Authorization = 'Bearer ' + token;
   const res = await fetch(API_BASE + path, { ...options, headers });
@@ -15,13 +16,73 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<ApiR
 
 export const api = {
   isLoggedIn() { return !!localStorage.getItem(TOKEN_KEY); },
+  /** 当前角色 token */
+  setToken(token: string) { localStorage.setItem(TOKEN_KEY, token); },
+  /** 账号 token：账号级接口（角色列表/新建/选择）用它，不随角色切换改变 */
+  setAccountToken(token: string) { localStorage.setItem(ACCOUNT_TOKEN_KEY, token); },
+  getAccountToken() { return localStorage.getItem(ACCOUNT_TOKEN_KEY) || ''; },
+
+  /** 注册账号：返回账号 token，此时账号下还没有角色 */
+  async register(username: string, password: string): Promise<LoginResult> {
+    const r = await request<LoginResult>('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, password }) });
+    if (r.code !== 0) throw new Error(r.message);
+    localStorage.setItem(ACCOUNT_TOKEN_KEY, r.data.token);
+    localStorage.removeItem(TOKEN_KEY);
+    return r.data;
+  },
+  /** 账号密码登录：返回账号 token */
+  async accountLogin(username: string, password: string): Promise<LoginResult> {
+    const r = await request<LoginResult>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) });
+    if (r.code !== 0) throw new Error(r.message);
+    localStorage.setItem(ACCOUNT_TOKEN_KEY, r.data.token);
+    localStorage.removeItem(TOKEN_KEY);
+    return r.data;
+  },
+  /** 旧自动化测试用：?autostart=1 下保留“用户名即自动账号”的兼容路径 */
   async login(username: string): Promise<LoginResult> {
-    const r = await request<LoginResult>('/api/auth/login', { method: 'POST', body: JSON.stringify({ username }) });
+    const legacy = new URLSearchParams(window.location.search).has('autostart');
+    const r = await request<LoginResult>('/api/auth/login', {
+      method: 'POST', body: JSON.stringify({ username, legacy })
+    });
     if (r.code !== 0) throw new Error(r.message);
     localStorage.setItem(TOKEN_KEY, r.data.token);
     return r.data;
   },
-  logout() { localStorage.removeItem(TOKEN_KEY); },
+  /** 查询账号是否已存在（不会自动注册） */
+  async usernameExists(username: string): Promise<boolean> {
+    const r = await request<{ exists: boolean }>('/api/auth/exists?username=' + encodeURIComponent(username));
+    if (r.code !== 0) throw new Error(r.message);
+    return !!r.data?.exists;
+  },
+  /** 当前账号下的角色列表（服务端按账号隔离） */
+  async listCharacters(): Promise<AccountCharacter[]> {
+    const r = await request<AccountCharacter[]>('/api/auth/characters', {}, ACCOUNT_TOKEN_KEY);
+    if (r.code !== 0) throw new Error(r.message);
+    return r.data || [];
+  },
+  async createCharacter(name: string, gender: Gender): Promise<AccountCharacter> {
+    const r = await request<AccountCharacter>('/api/auth/characters', {
+      method: 'POST', body: JSON.stringify({ name, gender })
+    }, ACCOUNT_TOKEN_KEY);
+    if (r.code !== 0) throw new Error(r.message);
+    return r.data;
+  },
+  async selectCharacter(name: string): Promise<AccountCharacter> {
+    const r = await request<AccountCharacter>('/api/auth/characters/select', {
+      method: 'POST', body: JSON.stringify({ name })
+    }, ACCOUNT_TOKEN_KEY);
+    if (r.code !== 0) throw new Error(r.message);
+    return r.data;
+  },
+  async deleteCharacter(name: string): Promise<void> {
+    const r = await request<{ ok: boolean }>('/api/auth/characters?name=' + encodeURIComponent(name),
+      { method: 'DELETE' }, ACCOUNT_TOKEN_KEY);
+    if (r.code !== 0) throw new Error(r.message);
+  },
+  /** 退出账号：清账号 token 与当前角色 token */
+  logout() { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(ACCOUNT_TOKEN_KEY); },
+  /** 退出到角色选择：保留账号 token，清角色 token */
+  logoutCharacter() { localStorage.removeItem(TOKEN_KEY); },
   async getSave(): Promise<SaveResult> {
     const r = await request<SaveResult>('/api/player/save');
     if (r.code !== 0) throw new Error(r.message);

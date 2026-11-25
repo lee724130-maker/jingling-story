@@ -11,7 +11,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('console: ' + m.text()); });
 
-  await page.goto('http://localhost:5180/', { waitUntil: 'networkidle' });
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'networkidle' });
   await sleep(500);
   // 登录
   await page.fill('.login-input', 'E2E结算' + Date.now());

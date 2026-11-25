@@ -13,6 +13,9 @@ function ensurePp(data: SaveData): SaveData {
     if (rebalance || !Array.isArray(m.pp) || m.pp.length !== m.skills.length) {
       m.pp = m.skills.map(s => SKILLS[s]?.pp || 20);
     }
+    // 异常状态字段补齐（旧存档缺省视为无状态）
+    if (m.status === undefined) m.status = null;
+    if (typeof m.statusTurns !== 'number') m.statusTurns = 0;
   }
   if (rebalance) flags.push('balance:pp_v2');
   return data;
@@ -25,6 +28,10 @@ export interface UserRow {
   nickname: string;
   unionid: string | null;
   createdAt: number;
+  /** 账号为 null；角色归属的账号 uid 写在 parentUid */
+  parentUid?: number | null;
+  /** 账号为 null；角色对玩家显示的名字 */
+  roleName?: string | null;
 }
 export interface SaveRow { uid: number; version: number; data: SaveData; updatedAt: number; }
 
@@ -32,9 +39,16 @@ export interface Store {
   init(): Promise<void>;
   findUserByUsername(username: string): Promise<UserRow | null>;
   findUserByUnionid(unionid: string): Promise<UserRow | null>;
+  findUserByUid(uid: number): Promise<UserRow | null>;
   createUser(u: Omit<UserRow, 'uid' | 'createdAt'>): Promise<UserRow>;
+  /** 账号下的角色列表（按创建时间正序） */
+  listCharacters(ownerUid: number): Promise<UserRow[]>;
+  findCharacter(ownerUid: number, roleName: string): Promise<UserRow | null>;
+  deleteCharacter(ownerUid: number, roleName: string): Promise<boolean>;
   getSave(uid: number): Promise<SaveRow | null>;
   putSave(uid: number, version: number, data: SaveData): Promise<SaveRow>;
+  /** 原子乐观锁：仅当库中当前版本等于 expectedVersion 时写入 nextVersion，否则返回 null（冲突） */
+  putSaveIfVersion(uid: number, expectedVersion: number, nextVersion: number, data: SaveData): Promise<SaveRow | null>;
 }
 
 /* ---------- 本地 JSON 文件实现 ---------- */
@@ -48,15 +62,35 @@ class LocalStore implements Store {
     if (fs.existsSync(this.file)) {
       try { this.db = JSON.parse(fs.readFileSync(this.file, 'utf8')); } catch { /* 损坏则重建 */ }
     }
+    // 旧文件兼容：未区分账号/角色的记录一律视为账号
+    for (const u of this.db.users || []) {
+      if (u.parentUid === undefined) u.parentUid = null;
+      if (u.roleName === undefined) u.roleName = null;
+    }
     this.flush();
     console.log(`[Store] 本地文件存储已就绪: ${this.file}`);
   }
   private flush() { fs.writeFileSync(this.file, JSON.stringify(this.db, null, 2)); }
   async findUserByUsername(u: string) { return this.db.users.find(x => x.username === u) || null; }
   async findUserByUnionid(u: string) { return this.db.users.find(x => x.unionid === u) || null; }
+  async findUserByUid(uid: number) { return this.db.users.find(x => x.uid === uid) || null; }
   async createUser(u: Omit<UserRow, 'uid' | 'createdAt'>) {
-    const row: UserRow = { ...u, uid: this.db.seq++, createdAt: Date.now() };
+    const row: UserRow = { parentUid: null, roleName: null, ...u, uid: this.db.seq++, createdAt: Date.now() };
     this.db.users.push(row); this.flush(); return row;
+  }
+  async listCharacters(ownerUid: number) {
+    return this.db.users.filter(x => x.parentUid === ownerUid).sort((a, b) => a.createdAt - b.createdAt);
+  }
+  async findCharacter(ownerUid: number, roleName: string) {
+    return this.db.users.find(x => x.parentUid === ownerUid && x.roleName === roleName) || null;
+  }
+  async deleteCharacter(ownerUid: number, roleName: string) {
+    const row = this.db.users.find(x => x.parentUid === ownerUid && x.roleName === roleName);
+    if (!row) return false;
+    this.db.users = this.db.users.filter(x => x.uid !== row.uid);
+    this.db.saves = this.db.saves.filter(x => x.uid !== row.uid);
+    this.flush();
+    return true;
   }
   async getSave(uid: number) { const row = this.db.saves.find(x => x.uid === uid); return row ? { ...row, data: ensurePp(row.data) } : null; }
   async putSave(uid: number, version: number, data: SaveData) {
@@ -64,6 +98,11 @@ class LocalStore implements Store {
     if (!row) { row = { uid, version, data, updatedAt: Date.now() }; this.db.saves.push(row); }
     else { row.version = version; row.data = data; row.updatedAt = Date.now(); }
     this.flush(); return row;
+  }
+  async putSaveIfVersion(uid: number, expectedVersion: number, nextVersion: number, data: SaveData) {
+    const row = this.db.saves.find(x => x.uid === uid);
+    if ((row ? row.version : 0) !== expectedVersion) return null;
+    return this.putSave(uid, nextVersion, data);
   }
 }
 
@@ -80,9 +119,19 @@ class MysqlStore implements Store {
         password VARCHAR(128) NOT NULL DEFAULT '',
         nickname VARCHAR(64) NOT NULL,
         unionid VARCHAR(64) UNIQUE NULL,
+        parent_uid INT NULL,
+        role_name VARCHAR(64) NULL,
         created_at BIGINT NOT NULL
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
+    // 旧库升级：列已存在时忽略错误，保持幂等
+    for (const sql of [
+      'ALTER TABLE users ADD COLUMN parent_uid INT NULL',
+      'ALTER TABLE users ADD COLUMN role_name VARCHAR(64) NULL',
+      'ALTER TABLE users ADD INDEX idx_parent_uid (parent_uid)'
+    ]) {
+      try { await this.pool.execute(sql); } catch { /* duplicate column/index */ }
+    }
     await this.pool.execute(`
       CREATE TABLE IF NOT EXISTS saves (
         uid INT PRIMARY KEY,
@@ -101,15 +150,39 @@ class MysqlStore implements Store {
     const [r]: any = await this.pool.execute('SELECT * FROM users WHERE unionid=?', [u]);
     return r[0] ? this.mapUser(r[0]) : null;
   }
+  async findUserByUid(uid: number) {
+    const [r]: any = await this.pool.execute('SELECT * FROM users WHERE uid=?', [uid]);
+    return r[0] ? this.mapUser(r[0]) : null;
+  }
   private mapUser(r: any): UserRow {
-    return { uid: r.uid, username: r.username, password: r.password, nickname: r.nickname, unionid: r.unionid, createdAt: Number(r.created_at) };
+    return {
+      uid: r.uid, username: r.username, password: r.password, nickname: r.nickname,
+      unionid: r.unionid, parentUid: r.parent_uid ?? null, roleName: r.role_name ?? null,
+      createdAt: Number(r.created_at)
+    };
   }
   async createUser(u: Omit<UserRow, 'uid' | 'createdAt'>) {
     const [res]: any = await this.pool.execute(
-      'INSERT INTO users (username,password,nickname,unionid,created_at) VALUES (?,?,?,?,?)',
-      [u.username, u.password, u.nickname, u.unionid, Date.now()]
+      'INSERT INTO users (username,password,nickname,unionid,parent_uid,role_name,created_at) VALUES (?,?,?,?,?,?,?)',
+      [u.username, u.password, u.nickname, u.unionid, u.parentUid ?? null, u.roleName ?? null, Date.now()]
     );
-    return { ...u, uid: res.insertId, createdAt: Date.now() };
+    return { parentUid: null, roleName: null, ...u, uid: res.insertId, createdAt: Date.now() };
+  }
+  async listCharacters(ownerUid: number) {
+    const [r]: any = await this.pool.execute('SELECT * FROM users WHERE parent_uid=? ORDER BY created_at ASC', [ownerUid]);
+    return (r as any[]).map(x => this.mapUser(x));
+  }
+  async findCharacter(ownerUid: number, roleName: string) {
+    const [r]: any = await this.pool.execute('SELECT * FROM users WHERE parent_uid=? AND role_name=? LIMIT 1', [ownerUid, roleName]);
+    return r[0] ? this.mapUser(r[0]) : null;
+  }
+  async deleteCharacter(ownerUid: number, roleName: string) {
+    const [r]: any = await this.pool.execute('SELECT uid FROM users WHERE parent_uid=? AND role_name=? LIMIT 1', [ownerUid, roleName]);
+    if (!r[0]) return false;
+    const uid = r[0].uid;
+    await this.pool.execute('DELETE FROM saves WHERE uid=?', [uid]);
+    await this.pool.execute('DELETE FROM users WHERE uid=?', [uid]);
+    return true;
   }
   async getSave(uid: number) {
     const [r]: any = await this.pool.execute('SELECT * FROM saves WHERE uid=?', [uid]);
@@ -123,6 +196,27 @@ class MysqlStore implements Store {
       [uid, version, JSON.stringify(data), Date.now()]
     );
     return { uid, version, data, updatedAt: Date.now() };
+  }
+  async putSaveIfVersion(uid: number, expectedVersion: number, nextVersion: number, data: SaveData) {
+    const now = Date.now();
+    const json = JSON.stringify(data);
+    const [res]: any = await this.pool.execute(
+      'UPDATE saves SET version=?, data=?, updated_at=? WHERE uid=? AND version=?',
+      [nextVersion, json, now, uid, expectedVersion]
+    );
+    if (res.affectedRows === 1) return { uid, version: nextVersion, data, updatedAt: now };
+    // 首次保存（期望版本 0 且尚无记录）走 INSERT；并发插入时由主键冲突转为乐观锁冲突
+    if (expectedVersion === 0) {
+      try {
+        await this.pool.execute('INSERT INTO saves (uid,version,data,updated_at) VALUES (?,?,?,?)',
+          [uid, nextVersion, json, now]);
+        return { uid, version: nextVersion, data, updatedAt: now };
+      } catch (e: any) {
+        if (e?.code === 'ER_DUP_ENTRY') return null;
+        throw e;
+      }
+    }
+    return null;
   }
 }
 

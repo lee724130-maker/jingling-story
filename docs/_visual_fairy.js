@@ -11,7 +11,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     args: ['--no-sandbox', '--disable-dev-shm-usage']
   });
   const page = await browser.newPage({ viewport: { width: 660, height: 460 } });
-  await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
 
   // 用项目同款裁切思路：background-size 300% 300% + background-position 百分比定位（3×3）
   const names = [
@@ -26,7 +26,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       <div style="color:#dfe8f2;font:12px sans-serif;margin-top:3px">${names[r][c]} <span style="color:#7aa">[${c},${r}]</span></div></div>`);
   }
   const html = `<div style="background:#0c161f;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-family:sans-serif">${cells.join('')}</div>`;
-  await page.setContent(`<html><head><base href="http://localhost:5180/"></head><body style="margin:0">${html}</body></html>`);
+  await page.setContent(`<html><head><base href="http://localhost:5180/?autostart=1"></head><body style="margin:0">${html}</body></html>`);
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(OUT, '_verify_fairy_cells.png') });
   console.log('saved _verify_fairy_cells.png (3x3 九格)');

@@ -10,15 +10,13 @@ export class PlayerService {
     return { version: row.version, data: row.data };
   }
 
-  /** 乐观锁：version 与库中一致才写入并 +1，否则返回冲突码 */
+  /** 乐观锁：由存储层原子比较 version，避免"先读后写"在多设备并发下被覆盖 */
   async submitSave(uid: number, dto: SaveSubmitDto): Promise<{ code: number; message: string; data: SaveResult | null }> {
-    const cur = await store.getSave(uid);
-    const curVersion = cur ? cur.version : 0;
-    if (dto.version !== curVersion) {
-      return { code: ERR.SAVE_CONFLICT, message: '存档已在其他设备更新', data: cur ? { version: cur.version, data: cur.data } : null };
+    const row = await store.putSaveIfVersion(uid, dto.version, dto.version + 1, dto.data);
+    if (!row) {
+      const fresh = await store.getSave(uid);
+      return { code: ERR.SAVE_CONFLICT, message: '存档已在其他设备更新', data: fresh ? { version: fresh.version, data: fresh.data } : null };
     }
-    const next = curVersion + 1;
-    const row = await store.putSave(uid, next, dto.data);
     return { code: ERR.OK, message: 'ok', data: { version: row.version, data: row.data } };
   }
 }

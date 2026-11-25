@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import type { SaveData } from '@shared/types';
 import { claimableCount } from '@shared/quests';
 import { nextStoryChapter, storyReadCount, STORY_CHAPTERS } from '@shared/story';
-import { MONSTERS, TYPES, ART } from '../game/config';
+import { MONSTERS, ART } from '../game/config';
 
 /** 场景化主面板：整张村庄场景图铺满，在对应物件上放可点击热点替代按钮列表 */
 export default function HomePanel({ save, onExplore, onNavigate, claimable }: {
@@ -11,7 +11,6 @@ export default function HomePanel({ save, onExplore, onNavigate, claimable }: {
   onNavigate: (name: string) => void;
   claimable: number;
 }) {
-  const lead = save.team[0];
   const [active, setActive] = useState<string | null>(null);
   const storyNext = nextStoryChapter(save);
   const storyRead = storyReadCount(save);
@@ -29,20 +28,6 @@ export default function HomePanel({ save, onExplore, onNavigate, claimable }: {
   return <div className="home-scene" style={{ backgroundImage: `url(${ART.sceneVillage})` }}>
     <div className="scene-sky-fade" />
     <div className="scene-ground-fade" />
-
-    {/* 场景顶部：欢迎语（轻量，不遮挡画面） */}
-    <div className="scene-greeting">
-      <div className="scene-hi">青芽村 · {save.profile.name}</div>
-      <div className="scene-line">点击场景中的物件开始冒险</div>
-    </div>
-
-    {/* 场景底部信息条：纯展示，操作按钮已移入右上角暂停菜单 */}
-    <div className="scene-status">
-      <span>◈ {save.resources.coins}</span>
-      <span>⚑ {save.profile.wins} 胜</span>
-      {lead && <span className="scene-lead">{MONSTERS[lead.species].name} Lv.{lead.level}
-        <i style={{ color: TYPES[MONSTERS[lead.species].type].color }}>●</i></span>}
-    </div>
 
     {/* 可点击热点 */}
     {spots.map(s => (

@@ -25,7 +25,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     }
   });
 
-  await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' }); await sleep(500);
   await page.fill('.login-input', '捕球重试' + Date.now());

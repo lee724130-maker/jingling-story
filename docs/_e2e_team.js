@@ -16,7 +16,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   page.on('pageerror', e => errors.push('PAGE: ' + String(e)));
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('CONSOLE: ' + m.text()); });
 
-  await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
   await sleep(300);
   // 关键：清空旧 token，否则登录页被跳过、复用上一轮账号导致 id 残留
   await page.evaluate(() => localStorage.clear());

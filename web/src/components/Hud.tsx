@@ -32,7 +32,6 @@ export default function Hud({ save, claimable = 0, onOpenQuest, mapName, showCon
         <span className="chip">📍 {mapName || '青芽村'}</span>
       </div>
       <div className="hud-right">
-        <span className="chip coin">◈ {save.resources.coins}</span>
         <span className="chip">{save.profile.name} · Lv.{save.team[0]?.level || 1}</span>
         {showControls && <>
           <button className="chip hud-audio" onClick={toggleMute}

@@ -60,7 +60,7 @@ async function sample(page, label, ms = 3000) {
     const page = await browser.newPage({ viewport: { width: 900, height: 950 } });
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
-    await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+    await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
     await sleep(500);
 
     const user = '性能采样' + Date.now() + Math.random().toString(36).slice(2, 6);

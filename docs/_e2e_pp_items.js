@@ -25,7 +25,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   page.on('pageerror', e => errors.push('PAGE: ' + String(e)));
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('CONSOLE: ' + m.text()); });
 
-  await page.goto('http://localhost:5180/', { waitUntil: 'domcontentloaded' });
+  await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
   await sleep(300);
   await page.evaluate(() => localStorage.clear());
   await page.reload({ waitUntil: 'domcontentloaded' }); await sleep(500);
@@ -104,7 +104,8 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     ids: [...document.querySelectorAll('.item-pick')].map(b => [...b.classList].find(c => c.startsWith('item-') && c !== 'item-pick')),
     text: [...document.querySelectorAll('.item-pick')].map(b => b.textContent)
   }));
-  check('道具弹窗打开并显示 6 档道具', items.open && items.ids.length === 6, items.ids);
+  // 9 档：活力草 3 + 精力草 3 + 状态解除 3（异常状态系统新增）
+  check('道具弹窗打开并显示 9 档道具', items.open && items.ids.length === 9, items.ids);
   check('活力草 50/100/200 与精力草 5/10/20 文案齐全',
     ['回复 50 HP','回复 100 HP','回复 200 HP','全技能各补 5 次','全技能各补 10 次','全技能各补 20 次'].every(t => items.text.some(x => x.includes(t))), items.text);
 
@@ -118,16 +119,22 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   check('小型精力草按当前战斗状态补 5 次', afterEnergy.pp[0] === 5 && afterEnergy.pp[1] === 25, afterEnergy);
   check('精力草库存扣除', afterEnergy.bag === 0, afterEnergy);
 
-  // 5) 活力草：固定回复 50 HP（10 → 60 左右，敌方反击会略减）
+  // 5) 活力草：固定回复 50 HP（10 → 60）
   // 把服务端存档血量压到 10，作为活力草治疗基线（道具由服务端权威读取存档）
+  // 让敌方睡眠 2 回合，避免其反击伤害随机削减治疗结果导致误判；下回合醒来后继续正常流程
   await page.evaluate(async () => {
     const token = localStorage.getItem('jingling_token');
     const H = { Authorization: 'Bearer ' + token };
     const r = await fetch('/api/player/save', { headers: H }).then(x => x.json());
     const save = JSON.parse(JSON.stringify(r.data.data));
     save.team[0].hp = 10;
+    save.team[0].maxHp = 300;
     await fetch('/api/player/save', { method: 'POST', headers: { 'Content-Type': 'application/json', ...H }, body: JSON.stringify({ version: r.data.version, data: save }) });
-    window.__game.state.battle.ally.hp = 10;
+    const b = window.__game.state.battle;
+    if (b) {
+      b.ally.hp = 10; b.ally.maxHp = 300;
+      b.enemy.status = 'sleep'; b.enemy.statusTurns = 2;
+    }
   });
   const hpBefore = await page.evaluate(() => window.__game.state.battle.ally.hp);
   await waitUnlocked(page);

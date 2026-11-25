@@ -1,16 +1,17 @@
 import React, { useState } from 'react';
 import type { SaveData, Monster, BallId, Race } from '@shared/types';
 import type { BattleView } from '../game/engine';
-import { MONSTERS, TYPES, SKILLS, BALLS, ITEMS, HEAL_ITEMS, ENERGY_ITEMS, speciesRace } from '../game/config';
-import { captureRate } from '@shared/rules';
+import { MONSTERS, TYPES, SKILLS, BALLS, ITEMS, HEAL_ITEMS, ENERGY_ITEMS, STATUS_DEFS, CURE_ITEMS, isStatusId, speciesRace } from '../game/config';
+import { captureRate, typeMultiplier, multiplierText } from '@shared/rules';
 import SpiritArt from './SpiritArt';
 
 const hpPct = (m: Monster) => Math.max(0, m.hp / m.maxHp * 100);
-const hpColor = (pct: number) => pct < 25 ? '#d93840' : pct < 50 ? '#e0a02c' : '#3fa878';
+const hpColor = (pct: number) => pct < 25 ? '#b5478f' : pct < 50 ? '#e0a02c' : '#3fa878';
 /** 选球菜单的固定顺序：先灵兽球系 3 档，再妖精球系 3 档 */
 const BALL_ORDER: BallId[] = ['ball', 'ball_good', 'ball_best', 'fairy_ball', 'fairy_ball_good', 'fairy_ball_best'];
 const HEAL_ORDER = ['herb_small', 'herb_medium', 'herb_large'];
 const ENERGY_ORDER = ['energy_small', 'energy_medium', 'energy_large'];
+const CURE_ORDER = ['cure_poison', 'cure_paralysis', 'cure_sleep'];
 const owned = (save: SaveData, ids: string[]) => ids.reduce((n, id) => n + (save.bag[id] || 0), 0);
 
 /** 战斗信息框：属性色顶条 + 右上精灵球角标 + 血量语义色条 */
@@ -26,7 +27,13 @@ function InfoBox({ m, side }: { m: Monster; side: 'enemy' | 'ally' }) {
       <span className="lv">Lv.{m.level} <b className={'gender ' + (m.gender === 'male' ? 'male' : 'female')}>{m.gender === 'male' ? '♂' : '♀'}</b></span>
     </div>
     <div className="hpbar"><div className="hpfill" style={{ width: hp + '%', background: hpColor(hp) }} /></div>
-    <div className="hptext">{Math.max(0, m.hp)}/{m.maxHp}</div>
+    <div className="hp-foot">
+      <span className="hptext">{Math.max(0, m.hp)}/{m.maxHp}</span>
+      {m.status && isStatusId(m.status) && <span className={'status-badge status-' + m.status}
+        title={`${STATUS_DEFS[m.status].name} · ${STATUS_DEFS[m.status].desc} · 剩余 ${m.statusTurns || 0} 回合`}>
+        {STATUS_DEFS[m.status].icon} {STATUS_DEFS[m.status].name} {m.statusTurns || 0}
+      </span>}
+    </div>
   </div>;
 }
 
@@ -177,7 +184,7 @@ function ItemScreen({ battle, save, onUse, onBack }: {
       <div className="switch-summary">
         <span className="ss-item"><b>{Math.max(0, ally.hp)}/{ally.maxHp}</b> 当前 HP</span>
         <span className="ss-item ok"><b>{ppCur}/{ppMax}</b> 技能次数</span>
-        <span className="ss-item"><b>{owned(save, [...HEAL_ORDER, ...ENERGY_ORDER])}</b> 道具</span>
+        <span className="ss-item"><b>{owned(save, [...HEAL_ORDER, ...ENERGY_ORDER, ...CURE_ORDER])}</b> 道具</span>
         <span className="ss-tip">精力草给全技能一起补充 ⇄</span>
       </div>
       <div className="choice-groups">
@@ -195,6 +202,13 @@ function ItemScreen({ battle, save, onUse, onBack }: {
               desc={`全技能各补 ${ENERGY_ITEMS[id]} 次`} kind="energy" onUse={use} />)}
           </div>
         </div>
+        <div className="choice-group">
+          <h4>✚ 状态解除 <small>解除当前异常状态</small></h4>
+          <div className="choice-grid">
+            {CURE_ORDER.map(id => <ItemPick key={id} id={id} save={save} battle={battle}
+              desc={`解除${STATUS_DEFS[CURE_ITEMS[id]].name}`} kind="cure" onUse={use} />)}
+          </div>
+        </div>
       </div>
       <button className="switch-back" onClick={onBack}>← 返回战斗</button>
     </div>
@@ -202,12 +216,12 @@ function ItemScreen({ battle, save, onUse, onBack }: {
 }
 
 function ItemPick({ id, save, battle, desc, kind, onUse }: {
-  id: string; save: SaveData; battle: BattleView; desc: string; kind: 'heal' | 'energy'; onUse: (id: string) => void;
+  id: string; save: SaveData; battle: BattleView; desc: string; kind: 'heal' | 'energy' | 'cure'; onUse: (id: string) => void;
 }) {
   const count = save.bag[id] || 0;
   return <button className={'choice-pick item-pick item-' + id + ' ' + kind}
     disabled={count <= 0 || pendingDisabled(battle)} onClick={() => onUse(id)}>
-    <span className="pick-icon">{kind === 'heal' ? '✿' : '✦'}</span>
+    <span className="pick-icon">{kind === 'heal' ? '✿' : kind === 'energy' ? '✦' : '✚'}</span>
     <span className="pick-body"><b>{(ITEMS as Record<string, { name: string }>)[id]?.name || id}</b><small>{desc}</small></span>
     <em className="pick-count">×{count}</em>
   </button>;
@@ -259,12 +273,18 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
                 const max = sk.pp || 20;
                 const cur = ally.pp?.[i] ?? max;
                 const empty = cur <= 0;
+                const mult = typeMultiplier(sk.type, ally.species, enemy.species);
+                const eff = multiplierText(mult);
+                const effCls = mult >= 2 ? ' eff-super' : mult <= 0.5 ? ' eff-weak' : '';
+                const statusTag = sk.status ? STATUS_DEFS[sk.status].icon : '';
                 return <button key={i} className={'actbtn skill-btn' + (empty ? ' pp-empty' : '')}
                   style={{ ['--type-color' as any]: t.color, ['--type-light' as any]: t.light }}
-                  disabled={empty} title={empty ? `${sk.name} 次数已用尽，使用精力草补充` : `${sk.name}：威力 ${sk.power || '-'}，剩余 ${cur}/${max}`}
+                  disabled={empty} title={empty ? `${sk.name} 次数已用尽，使用精力草补充` :
+                    `${sk.name}：威力 ${sk.power || '-'}，剩余 ${cur}/${max}${eff ? `，对 ${MONSTERS[enemy.species].name} ${eff}` : ''}${sk.status ? `，${Math.round((sk.statusRate || 0) * 100)}% 概率造成${STATUS_DEFS[sk.status].name}` : ''}`}
                   onClick={() => onAction('skill', i)}>
-                  <span className="skill-main"><span className="skill-type-dot" />{sk.name}</span>
+                  <span className="skill-main"><span className="skill-type-dot" />{sk.name}{statusTag && <i className="skill-status-tag">{statusTag}</i>}</span>
                   <span className="skill-nums"><b>{sk.kind === 'heal' ? '回复' : sk.power}</b><em>PP {cur}/{max}</em></span>
+                  {eff && <span className={'skill-eff' + effCls}>{eff} ×{mult}</span>}
                 </button>;
               })}
             </div>

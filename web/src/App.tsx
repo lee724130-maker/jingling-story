@@ -49,7 +49,7 @@ export default function App() {
   // 记录上帧 scene，用于检测战斗结束回到副本
   const prevScene = useRef<string>('');
   // 等待进入战斗的遭遇（探索命中精灵后暂存，DungeonScene 延时回调 onBattle 使用）
-  const pendingBattle = useRef<{ species: number; level: number } | null>(null);
+  const pendingBattle = useRef<{ species: number; level: number; bossId?: string } | null>(null);
   // 当前副本
   const currentDungeon = useRef<DungeonId>('meadow');
 
@@ -489,7 +489,7 @@ export default function App() {
     const res = r.result;
     eng.applySave(res.data, res.version);
     if (res.kind === 'monster' && res.encounter) {
-      pendingBattle.current = { species: res.encounter.species, level: res.encounter.level };
+      pendingBattle.current = { species: res.encounter.species, level: res.encounter.level, bossId: res.encounter.bossId };
     }
     const rewardName = res.reward ? `${res.reward.name}×${res.reward.amount}` : undefined;
     return { kind: res.kind, text: res.text, rewardName };
@@ -506,7 +506,7 @@ export default function App() {
       setStage('home');
       return;
     }
-    eng.startBattle(enc.species, enc.level);
+    eng.startBattle(enc.species, enc.level, enc.bossId);
     prevScene.current = 'battle'; // 避免 onUpdate 首帧误判为战斗结束
     audio.setBgm('battle');
   }, [showToast]);

@@ -34,7 +34,7 @@ function checksum(payload) {
   const check = (name, cond, detail) => { results.push({ name, pass: !!cond, detail }); console.log((cond ? 'PASS' : 'FAIL') + ' | ' + name + (detail ? ' | ' + detail : '')); };
 
   const uname = '结算验证_' + Date.now();
-  const login = await post('/api/auth/login', { username: uname });
+  const login = await post('/api/auth/login', { username: uname, legacy: true });
   const token = login.data.token;
   check('登录成功', login.code === 0, 'uid=' + login.data.uid);
 

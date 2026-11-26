@@ -19,6 +19,7 @@ import { ACHIEVEMENTS, achievementFlag } from '../../../shared/achievements';
 import { STARTER_CHOICES, SHOP_ITEMS } from '../../../shared/maps';
 import { DUNGEONS, isDungeonId, isDungeonUnlocked, pickWeighted, type DungeonId } from '../../../shared/dungeons';
 import { ITEMS } from '../../../shared/gamedata';
+import { BOSSES, isBossId, bossClearedFlag } from '../../../shared/bosses';
 
 type ExpEventLike = { type: string; text: string };
 
@@ -42,7 +43,9 @@ export class GameService {
 
   /** 构造校验和字符串：字段顺序固定，前后端必须一致 */
   private battlePayload(d: BattleSettleDto) {
-    return [d.battleId, d.result, d.enemySpecies, d.enemyLevel, d.allyIndex, d.rounds, d.herbsUsed, (d.ppUsed || []).join(','), d.allyStatus || 'none', d.allyStatusTurns || 0, d.seed].join('|');
+    const base = [d.battleId, d.result, d.enemySpecies, d.enemyLevel, d.allyIndex, d.rounds, d.herbsUsed, (d.ppUsed || []).join(','), d.allyStatus || 'none', d.allyStatusTurns || 0, d.seed].join('|');
+    // BOSS 字段按需附加：普通战斗 payload 不变，旧 E2E 校验和保持兼容
+    return d.bossId ? base + '|boss:' + d.bossId : base;
   }
   private capturePayload(d: CaptureSettleDto) {
     // 字段顺序须与前端 GameEngine.throwBall 完全一致
@@ -53,6 +56,15 @@ export class GameService {
     if (!uid || !battleId) return '参数不完整';
     if (checksum(payload) !== clientChecksum) return '校验和不符，疑似篡改';
     return null;
+  }
+
+  /** 统一发奖：任务/剧情/成就共用的道具白名单，防止新增球种漏发 */
+  private grantReward(save: SaveData, r: { coins?: number; ball?: number; ball_good?: number; ball_best?: number; herb?: number }) {
+    if (r.coins) save.resources.coins += r.coins;
+    if (r.ball) save.bag.ball = (save.bag.ball || 0) + r.ball;
+    if (r.ball_good) save.bag.ball_good = (save.bag.ball_good || 0) + r.ball_good;
+    if (r.ball_best) save.bag.ball_best = (save.bag.ball_best || 0) + r.ball_best;
+    if (r.herb) save.bag.herb = (save.bag.herb || 0) + r.herb;
   }
 
   private async persist(uid: number, save: SaveData, result: Omit<SettleResult, 'version' | 'data'>): Promise<SettleOutcome> {
@@ -76,6 +88,15 @@ export class GameService {
     if (dto.enemyLevel < 1 || dto.enemyLevel > 50) return { code: ERR.BAD_PARAMS, message: '非法精灵等级', data: null };
     if (dto.rounds < 0 || dto.rounds > 999) return { code: ERR.BAD_PARAMS, message: '非法回合数', data: null };
     if (dto.herbsUsed < 0 || dto.herbsUsed > 99) return { code: ERR.BAD_PARAMS, message: '非法道具数', data: null };
+    // BOSS 身份校验：id 必须在白名单，物种/等级须与配置一致（防伪造 BOSS 战刷稀有奖励）
+    let bossDef: import('../../../shared/bosses').BossDef | null = null;
+    if (dto.bossId) {
+      if (!isBossId(dto.bossId)) return { code: ERR.BAD_PARAMS, message: '非法 BOSS', data: null };
+      bossDef = BOSSES[dto.bossId];
+      if (dto.enemySpecies !== bossDef.species || dto.enemyLevel !== bossDef.level) {
+        return { code: ERR.BAD_PARAMS, message: 'BOSS 身份不符', data: null };
+      }
+    }
     // 异常状态上报白名单校验（不接受伪造状态/超长回合）
     if (dto.allyStatus !== undefined && dto.allyStatus !== null && !isStatusId(dto.allyStatus)) {
       return { code: ERR.BAD_PARAMS, message: '非法异常状态', data: null };
@@ -90,6 +111,7 @@ export class GameService {
     const ally = save.team[dto.allyIndex];
     const events: ExpEventLike[] = [];
     let coinsGained = 0, expGained = 0;
+    let bossReward: import('../../../shared/types').SettleResult['bossReward'];
     // 技能 PP：按上报的消耗次数权威扣减（上限为技能配置 pp，防负数/超额伪造）
     if (ally && Array.isArray(dto.ppUsed) && dto.ppUsed.length) {
       if (!Array.isArray(ally.pp) || ally.pp.length !== ally.skills.length) refillPp(ally);
@@ -126,6 +148,25 @@ export class GameService {
         const r = grantExp(ally, expGained);
         r.events.forEach(e => events.push({ type: e.type, text: e.text }));
       }
+      // BOSS 首通奖励：服务端按权威 flag 判定，仅第一次击败时发稀有技能机/高级球/灵石
+      if (bossDef && !save.progress.flags.includes(bossClearedFlag(bossDef.id))) {
+        const rw = bossDef.reward;
+        save.progress.flags.push(bossClearedFlag(bossDef.id));
+        save.resources.coins += rw.coins;
+        coinsGained += rw.coins;
+        const names: string[] = [];
+        if (rw.tm && isSkillMachineId(rw.tm)) {
+          save.bag[rw.tm] = (save.bag[rw.tm] || 0) + 1;
+          names.push(SKILL_MACHINES[rw.tm].name);
+        }
+        if (rw.ball && Object.prototype.hasOwnProperty.call(BALLS, rw.ball)) {
+          const n = Math.max(1, Math.min(99, rw.ballCount || 1));
+          save.bag[rw.ball] = (save.bag[rw.ball] || 0) + n;
+          names.push(`${BALLS[rw.ball as keyof typeof BALLS].name}×${n}`);
+        }
+        bossReward = { ...rw };
+        events.push({ type: 'boss', text: `首次击败${bossDef.name}！获得 ${rw.coins} 灵石${names.length ? '、' + names.join('、') : ''}。` });
+      }
     } else if (dto.result === 'faint') {
       // 战败：全队恢复并清除异常状态，客户端会送回石碑（位置由客户端处理，资源结算在此）
       save.team.forEach(m => { m.hp = m.maxHp; clearStatus(m); });
@@ -135,7 +176,7 @@ export class GameService {
     // 记录图鉴已见（服务端权威补齐）
     if (!save.pokedex.seen.includes(dto.enemySpecies)) save.pokedex.seen.push(dto.enemySpecies);
 
-    const result: Omit<SettleResult, 'version' | 'data'> = { coinsGained, expGained, events };
+    const result: Omit<SettleResult, 'version' | 'data'> = { coinsGained, expGained, bossReward, events };
     const outcome = await this.persist(uid, save, result);
     if (outcome.code === ERR.OK && outcome.data) {
       const { version, data, ...rest } = outcome.data;
@@ -222,9 +263,7 @@ export class GameService {
 
     // 发奖
     const r = def.reward;
-    if (r.coins) save.resources.coins += r.coins;
-    if (r.ball) save.bag.ball = (save.bag.ball || 0) + r.ball;
-    if (r.herb) save.bag.herb = (save.bag.herb || 0) + r.herb;
+    this.grantReward(save, r);
     save.progress.flags.push(questFlag(def.id));
 
     const nextVersion = row.version + 1;
@@ -326,15 +365,18 @@ export class GameService {
 
     if (roll < def.rates.monster) {
       // 遇敌：按副本权重池抽物种与等级，只补 seen 图鉴，不写队伍
-      const pick = pickWeighted(def.encounters, rng);
-      const level = def.level[0] + Math.floor(rng() * (def.level[1] - def.level[0] + 1));
+      // 道馆副本按 bossRate 触发 BOSS：物种/等级改用服务端配置，客户端无法伪造
+      const isBoss = !!(def.bossId && isBossId(def.bossId) && rng() < (def.bossRate || 0));
+      const bossDef = isBoss ? BOSSES[def.bossId!] : null;
+      const pick = bossDef ? { species: bossDef.species } : pickWeighted(def.encounters, rng);
+      const level = bossDef ? bossDef.level : def.level[0] + Math.floor(rng() * (def.level[1] - def.level[0] + 1));
       if (!save.pokedex.seen.includes(pick.species)) save.pokedex.seen.push(pick.species);
       const written = await store.putSave(uid, version + 1, save);
       version = written.version;
       const result: ExploreResult = {
         exploreId: dto.exploreId, dungeonId: def.id, kind: 'monster',
-        encounter: { species: pick.species, level, name: MONSTERS[pick.species].name },
-        text: `野生的 ${MONSTERS[pick.species].name} 出现了！`,
+        encounter: { species: pick.species, level, name: MONSTERS[pick.species].name, bossId: bossDef?.id },
+        text: bossDef ? `${bossDef.intro}` : `野生的 ${MONSTERS[pick.species].name} 出现了！`,
         version, data: written.data
       };
       this.explored.set(dto.exploreId, result);
@@ -397,9 +439,7 @@ export class GameService {
 
     // 发奖（与任务领奖同一套权威规则）
     const r = def.reward;
-    if (r.coins) save.resources.coins += r.coins;
-    if (r.ball) save.bag.ball = (save.bag.ball || 0) + r.ball;
-    if (r.herb) save.bag.herb = (save.bag.herb || 0) + r.herb;
+    this.grantReward(save, r);
     save.progress.flags.push(storyFlag(def.id));
 
     const written = await store.putSave(uid, row.version + 1, save);

@@ -39,7 +39,7 @@ function mkMon(id, status, turns) {
 let seq = 0;
 async function accountWith(patch) {
   const uname = '状态E2E_' + Date.now() + '_' + (++seq);
-  const login = await post('/api/auth/login', { username: uname });
+  const login = await post('/api/auth/login', { username: uname, legacy: true });
   if (login.code !== 0) throw new Error('登录失败');
   const token = login.data.token;
   const save = {

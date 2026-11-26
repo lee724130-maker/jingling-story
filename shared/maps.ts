@@ -130,7 +130,9 @@ export const SHOP_ITEMS: Record<string, { name: string; price: number }> = {
   tm_blaze: { name: '技能机·烈焰', price: 260 },
   tm_surge: { name: '技能机·洪流', price: 260 },
   tm_bolt: { name: '技能机·雷击', price: 260 },
-  tm_heal: { name: '技能机·回春', price: 300 }
+  tm_heal: { name: '技能机·回春', price: 300 },
+  tm_thunderstorm: { name: '技能机·雷暴（稀有）', price: 520 },
+  tm_quake: { name: '技能机·地动', price: 380 }
 };
 
 export function isMapId(v: string): v is MapId { return v === 'qingya' || v === 'grassland'; }

@@ -86,7 +86,7 @@ const get = (route, token) => request('GET', route, undefined, token);
 
     // 3) HTTP 注册 + 首次保存 + 冲突提示
     const uname = 'MYSQL' + Date.now() + Math.random().toString(36).slice(2, 5);
-    const login = await post('/api/auth/login', { username: uname, password: '' });
+    const login = await post('/api/auth/login', { username: uname, legacy: true });
     check('MySQL 模式下可注册新账号', login.code === 0 && !!login.data?.token, { code: login.code, uid: login.data?.uid });
     const [aiCols] = await conn.query("SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA='ai_anime' AND TABLE_NAME='users' AND COLUMN_NAME='username'");
     if (aiCols.length) {

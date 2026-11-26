@@ -398,29 +398,41 @@ Vite 已配 `/api` 代理到后端 **3001**（端口 3000 被 AI Anime 主项目
 20. ~~**暂停菜单图标重做（P2-视觉）**~~ ✅ **已完成（2026-11-25）**：10 个功能入口、设置/关闭/退出/标题全部换成统一线性 SVG 语义图标，旧几何符号移除；桌面 1440×1000 与手机 390×844 视觉验收 15/15（图标无红底），内容检查 125/125，相关 UI E2E 全绿。详见「暂停菜单图标重做」章节。
 21. ~~**全局配色改为靛蓝 / 青绿（P2-视觉）**~~ ✅ **已完成（2026-11-25）**：替换红白品牌主色为靛蓝+青绿+冷米白，保留属性色与金币金色语义；theme-color、HP 低血色同步；内容检查 128/128、视觉与核心 E2E 抽检全绿、`npm run build` 通过。详见「全局配色改为靛蓝/青绿」章节。
 22. ~~**账号密码 + 账号下多角色 + 左侧出战栏（P2-入口/视觉）**~~ ✅ **已完成（2026-11-25）**：开始页 → 账号登录/注册 → 账号角色空间 → 游戏；角色归属于账号并服务端隔离；刷新回开始页、每次只进一个角色；左上角半透明出战徽框只显示当前精灵与顺序，不遮挡场景交互；删除场景欢迎语与三枚信息 chip。详见「开始页多角色 + 左侧出战栏」章节。
+23. ~~**雷霆道馆 BOSS 战 + 第四世代精灵（P2-内容）**~~ ✅ **已完成（2026-11-26）**：新增 3 只岩雷进化链 + 雷霆道馆副本 + 2 章主线剧情；BOSS 高血量/半血换技能池/服务端权威首通奖励；Agnes 双线生成道馆图集与场景图。内容检查 158/158、BOSS E2E 24/24、BOSS 视觉 10/10、全量回归全绿。详见「雷霆道馆 BOSS 战 + 第四世代精灵」章节。
 
-**回归基线**：每次改动后跑 `node docs/_content_check.js` + `docs/_e2e_{story,explore,newcontent,audio,portrait,battle,settle,quest,team,capture_retry}.js` + 妖精族专项 `docs/_e2e_ball_matrix.js`（纯 HTTP 概率矩阵，需 3001 新代码）+ 成就专项 `docs/_e2e_achievement.js`（纯 HTTP）+ `docs/_e2e_achievement_ui.js`（UI）+ 养成专项 `docs/_e2e_skill_machine.js`（纯 HTTP）+ `docs/_e2e_skill_machine_ui.js`（UI）+ `docs/_visual_fairy_ui.js`（UI 视觉，需 5180+3001）+ PP/道具专项 `docs/_e2e_pp_items.js`（17/17）+ 移动端视觉专项 `docs/_visual_mobile.js`（375×812，17/17）+ 异常状态专项 `docs/_e2e_status.js`（16/16）+ `docs/_e2e_status_ui.js`（7/7）+ 宽屏大窗口视觉 `docs/_visual_large.js`（1440×1000）+ 跨设备 `docs/_visual_devices.js`（8 视口，61/61）+ MySQL 专项 `docs/_e2e_mysql.js`（21/21，需 3001 以 mysql 模式启动）+ 暂停图标视觉 `docs/_visual_pause.js`（15/15）+ 账号密码与账号下多角色 `docs/_e2e_characters.js`（14/14）全绿；`_e2e_3d/village/interact` 针对已移除的第三人称玩法（`onNpcInteract` 回调在 v2 未接线），不再作回归项。性能基线用 `node docs/_perf_probe.js`，当前基线：满帧 60fps / JS 堆 ~21MB / 零长任务。
+**回归基线**：每次改动后跑 `node docs/_content_check.js` + `docs/_e2e_{story,explore,newcontent,audio,portrait,battle,settle,quest,team,capture_retry}.js` + 妖精族专项 `docs/_e2e_ball_matrix.js`（纯 HTTP 概率矩阵，需 3001 新代码）+ 成就专项 `docs/_e2e_achievement.js`（纯 HTTP）+ `docs/_e2e_achievement_ui.js`（UI）+ 养成专项 `docs/_e2e_skill_machine.js`（纯 HTTP）+ `docs/_e2e_skill_machine_ui.js`（UI）+ `docs/_visual_fairy_ui.js`（UI 视觉，需 5180+3001）+ PP/道具专项 `docs/_e2e_pp_items.js`（17/17）+ 移动端视觉专项 `docs/_visual_mobile.js`（375×812，17/17）+ 异常状态专项 `docs/_e2e_status.js`（16/16）+ `docs/_e2e_status_ui.js`（7/7）+ 宽屏大窗口视觉 `docs/_visual_large.js`（1440×1000）+ 跨设备 `docs/_visual_devices.js`（8 视口，61/61）+ MySQL 专项 `docs/_e2e_mysql.js`（21/21，需 3001 以 mysql 模式启动）+ 暂停图标视觉 `docs/_visual_pause.js`（15/15）+ 账号密码与账号下多角色 `docs/_e2e_characters.js`（14/14）+ 道馆 BOSS 专项 `docs/_e2e_boss.js`（24/24，纯 HTTP）+ BOSS 视觉 `docs/_visual_boss.js`（10/10，需 5180+3001）全绿；`_e2e_3d/village/interact` 针对已移除的第三人称玩法（`onNpcInteract` 回调在 v2 未接线），不再作回归项。性能基线用 `node docs/_perf_probe.js`，当前基线：满帧 60fps / JS 堆 ~21MB / 零长任务。
 
 **服务端改动联调提醒**：`server/` 源码改动后需 `cd server && npm run build` 并重启 3001 进程（非 watch 模式），否则跑的是 `dist/` 旧代码。`npm run start:dev` 才是 --watch 热重载。
 
 **本地联调端口与存储**：`web/vite.config.ts` 把 `/api` 代理到 **3001**，因此后端必须监听 3001。当前 `server/.env`（被 .gitignore 忽略，不会提交）已配置 `PORT=3001` + `STORAGE_MODE=mysql` + `MYSQL_DATABASE=jingling_story`，从 `server/` 目录启动（`npm run dev:server` 或 `node dist/server/src/main`）即可读到。若从项目根启动，`config.ts` 读的是**根目录** `.env` 而非 `server/.env`，此时后端会默认 3000/local；解决办法：在根目录放 `.env` 写 `PORT=3001 STORAGE_MODE=mysql`，或启动时带环境变量。切回纯文件联调时把 `STORAGE_MODE` 改回 `local` 即可，无需重新迁移。
 
-## 后续开工建议（2026-11-26）
+## 雷霆道馆 BOSS 战 + 第四世代精灵（2026-11-26）
 
-> 2026-11-25 的「MySQL 存档迁移 + 原子乐观锁」已按记录点完成（详见上文章节）。运维阻塞已清，下一阶段转入内容扩充与战斗深化，以下按建议优先级排序，明天默认从第 1 项开始。
+> 按「后续开工建议」第 1 项完成内容扩充：新增第四世代精灵链、雷霆道馆副本、两章主线剧情与道馆式 BOSS 战。
 
-1. **【推荐先做】内容扩充：新精灵 / 副本 / 剧情 + 道馆式 BOSS 战**
-   - 现有 27 精灵 / 6 副本 / 6 章主线，可再加一代精灵与一个高难副本，配合 PP 与异常状态做出 BOSS 战差异化；素材沿用 Agnes 双线生成脚本。
-   - BOSS 建议：高血量 + 多状态技能 + 阶段切换（半血后换技能池），服务端按种子权威判定，奖励稀有技能机 / 高级球。
-   - 注意：新增内容需同步扩展 `docs/_content_check.js` 静态断言与 `shared/rules.ts` 校验和，避免服务端结算漏字段。
+- **新一代精灵（3 只 / 1 条进化链）**：`shared/gamedata.ts` 新增 28 磐石童（岩）→ Lv.28 → 29 岩雷卫（岩）→ Lv.42 → 30 霆岳王（雷，道馆首领）。种族为灵兽种，用灵兽球对症。新增 2 个高阶技能 `thunderstorm`（雷暴 威力120 麻痹40%）/ `quake`（地动 威力95 麻痹20%）与对应技能机 `tm_thunderstorm` / `tm_quake`（均已上架商店）。图集 `spirits_dojo.png` 为 sheet3 = 3×1 横排，`SPIRIT_CELL` 28/29/30 映射三格。
+- **BOSS 配置 `shared/bosses.ts`**：`thunder_dojo`（霆岳王 Lv.42、血量倍率 3.2、半血阈值 0.5、一阶段 `[bolt,quake,avalanche]` → 二阶段 `[thunderstorm×2,bolt,quake]`、首通奖励 600 灵石 + 雷暴技能机 + 高级灵兽球×5）。首通标记格式 `boss:<id>:cleared` 写入权威存档。
+- **服务端权威**：`BattleSettleDto` 新增可选 `bossId`，校验和**仅 BOSS 战附加** `|boss:<id>` 段（普通战斗 payload 完全不变，旧 E2E 校验和零改动兼容）；结算前校验 bossId 白名单 + 物种/等级与配置一致，击败时按权威 flag 判定首通、只发一次稀有奖励，二次挑战仍给基础金币但无 bossReward。探索命中怪物时按 `bossRate` 触发 BOSS，物种/等级由服务端配置下发，客户端无法伪造。
+- **前端引擎 / UI**：`startBattle(species,level,bossId)` 建立高血量 BOSS 战；`maybeBossPhase2()` 在半血切换到二阶段技能池并播报台词（只触发一次）；`BattleUI` 显示金色 BOSS 信息框、首领/狂暴阶段徽章与登场横幅；探索遭遇通过 `ExploreResult.encounter.bossId` 传进战斗。
+- **剧情扩充**：主线 6→8 章，新增第七章「雷霆道馆的请帖」（Lv.10 解锁，奖励高级球×2）与终章「雷霆之证」（`boss:thunder_dojo:cleared` 解锁，奖励顶级球×3）。`QuestReward` 扩展 `ball_good/ball_best`，服务端 `grantReward()` 统一发奖避免新增球种漏发。
+- **素材（Agnes 双线真实生成）**：`spirits_dojo.png`（三只一横排：小岩兽 / 蓝电纹岩卫 / 黄金雷纹霆岳王）、`scene_dojo.png`（雷云石柱竞技场），生成脚本 `docs/_gen_dojo.js`，双站点并行 14s 完成。
+- **验证**：内容检查 141→**158/158 PASS**；新增 BOSS 专项 `docs/_e2e_boss.js` **24/24 PASS**（首通奖励/防重复/校验和漏签/身份校验/探索触发/剧情解锁）、`docs/_visual_boss.js` **10/10 PASS**（登场横幅/首领徽章/1056 高血量/半血狂暴/二阶段技能池）。回归全绿：球种矩阵 12/12、成就 21/21、技能机 13/13、异常状态 16/16、探索 19/19、MySQL 21/21、pp_items 17/17、story 12/12、achievement_ui 15/15、team 13/13、switch 11/11、暂停图标 15/15、移动端 17/17、多设备 61/61；`tsc --noEmit`、`vite build`、`nest build` 通过。截图 `docs/_boss_{intro,phase1,phase2}.png`。
+- **测试脚本兼容修复**：账号密码体系改造后，纯 HTTP 专项脚本的登录需带 `legacy:true`（保留“用户名即自动账号”的测试兼容入口），已同步到 `_e2e_{achievement,ball_matrix,mysql,skill_machine,status}.js`。
 
-2. **战斗系统再深化：特性 / 天气 / 场地**
+## 后续开工建议（2026-11-27）
+
+> 第 1 项内容扩充已完成，下一阶段转入战斗系统深化与运维收尾，按建议优先级排序，明天默认从第 1 项开始。
+
+1. **【推荐先做】战斗系统再深化：特性 / 天气 / 场地**
    - 给精灵加特性（如烈焰天气加成、鳞片减伤），配合异常状态与属性相克形成配队深度；需扩展类型层、服务端校验和与 UI 展示，风险较高，建议在内容扩充之后做。
+   - 可先做轻量版：战斗前展示双方特性、部分特性影响伤害倍率（服务端按种子复算），暂不做场地。
 
-3. **运维收尾：MySQL 备份与回滚预案**
+2. **运维收尾：MySQL 备份与回滚预案**
    - 当前迁移脚本是「一次性导入 + 跳过已有」，后续可补 `mysqldump` 定时备份与 local → mysql / mysql → local 双向回滚脚本；切换前仍建议先确认 3001 无残留 node 进程占用。
 
-> 若临时想先做内容，可跳过第 1 项直接做第 2 项；其余项按序号顺延。
+3. **BOSS 内容扩展**：在雷霆道馆之外再补 1-2 个道馆 BOSS（不同属性 / 阶段机制），把 BOSS 首通奖励接入成就系统形成长期目标。
+
+> 若临时想先做运维，可跳过第 1 项直接做第 2 项；其余项按序号顺延。
 
 ## 说明
 

@@ -85,6 +85,8 @@ export interface BattleSettleDto {
   /** 战斗结束时出战精灵携带的异常状态（白名单校验后写入权威存档） */
   allyStatus?: StatusId | null;
   allyStatusTurns?: number;
+  /** 道馆 BOSS 战 id（白名单校验）；普通战斗省略，校验和仅在此字段存在时附加 */
+  bossId?: string;
   seed: number;              // 本场随机种子（种子决定伤害浮动/捕获随机的可复算性）
   clientChecksum: string;    // 对上述字段的校验和
 }
@@ -227,7 +229,7 @@ export interface ExploreResult {
   dungeonId: string;
   kind: 'monster' | 'item' | 'nothing';
   /** kind=monster：遭遇精灵种类与等级（用于 startBattle） */
-  encounter?: { species: number; level: number; name: string };
+  encounter?: { species: number; level: number; name: string; bossId?: string };
   /** kind=item：发放的物品与数量 */
   reward?: { item: string; amount: number; name: string };
   text: string;
@@ -241,6 +243,8 @@ export interface SettleResult {
   expGained: number;
   caught?: boolean;
   caughtMonster?: Monster;
+  /** BOSS 首通奖励（服务端权威发放，仅首次击败时返回供 UI 播报） */
+  bossReward?: { coins: number; tm?: string; ball?: string; ballCount?: number };
   events: { type: string; text: string }[];
   version: number;
   data: SaveData;

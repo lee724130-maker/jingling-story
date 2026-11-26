@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import type { SaveData, Monster, BallId, Race } from '@shared/types';
 import type { BattleView } from '../game/engine';
 import { MONSTERS, TYPES, SKILLS, BALLS, ITEMS, HEAL_ITEMS, ENERGY_ITEMS, STATUS_DEFS, CURE_ITEMS, isStatusId, speciesRace } from '../game/config';
@@ -15,15 +15,16 @@ const CURE_ORDER = ['cure_poison', 'cure_paralysis', 'cure_sleep'];
 const owned = (save: SaveData, ids: string[]) => ids.reduce((n, id) => n + (save.bag[id] || 0), 0);
 
 /** 战斗信息框：属性色顶条 + 右上精灵球角标 + 血量语义色条 */
-function InfoBox({ m, side }: { m: Monster; side: 'enemy' | 'ally' }) {
+function InfoBox({ m, side, boss }: { m: Monster; side: 'enemy' | 'ally'; boss?: BattleView['boss'] }) {
   const def = MONSTERS[m.species];
   const type = TYPES[def.type];
   const hp = hpPct(m);
-  return <div className={'battle-info ' + (side === 'enemy' ? 'enemy-info' : 'ally-info')}
+  return <div className={'battle-info ' + (side === 'enemy' ? 'enemy-info' : 'ally-info') + (boss ? ' is-boss' : '') + (boss?.phase === 2 ? ' boss-rage' : '')}
     style={{ ['--type-color' as any]: type.color }}>
     <div className="bname">
       <SpiritArt species={m.species} size={30} />
-      <span style={{ flex: 1 }}>{def.name} <span style={{ color: type.color }}>[{type.name}]</span></span>
+      <span style={{ flex: 1 }}>{boss ? boss.name : def.name} <span style={{ color: type.color }}>[{type.name}]</span></span>
+      {boss && <span className="boss-phase-tag">{boss.phase === 2 ? '狂暴' : '首领'}</span>}
       <span className="lv">Lv.{m.level} <b className={'gender ' + (m.gender === 'male' ? 'male' : 'female')}>{m.gender === 'male' ? '♂' : '♀'}</b></span>
     </div>
     <div className="hpbar"><div className="hpfill" style={{ width: hp + '%', background: hpColor(hp) }} /></div>
@@ -236,6 +237,13 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
   save: SaveData;
 }) {
   const ally = battle.ally, enemy = battle.enemy;
+  const [showBossIntro, setShowBossIntro] = useState(false);
+  useEffect(() => {
+    if (!battle.boss) { setShowBossIntro(false); return; }
+    setShowBossIntro(true);
+    const t = setTimeout(() => setShowBossIntro(false), 2400);
+    return () => clearTimeout(t);
+  }, [battle.boss?.id]);
   const bannerType = battle.skillFx ? TYPES[battle.skillFx.type] : null;
   const aliveCount = save.team.filter(m => m.hp > 0).length;
   const lockCls = battle.locked || battle.ballFx ? ' battle-locked' : '';
@@ -244,6 +252,7 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
       <div className="battle-layout">
         <div className="battle-left">
           <div className="battle-scene">
+            {showBossIntro && battle.boss && <div className="boss-intro">⚡ {battle.boss.name} ⚡<br />道馆首领战 · 击败可获稀有奖励</div>}
             {battle.skillFx && battle.skillName && bannerType && (
               <div key={battle.skillFx.seq} className="skill-banner" style={{
                 borderColor: bannerType.color,
@@ -252,7 +261,7 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
                 textShadow: '0 1px 0 rgba(255,255,255,.9)'
               }}>{battle.skillName}</div>
             )}
-            <InfoBox m={enemy} side="enemy" />
+            <InfoBox m={enemy} side="enemy" boss={battle.boss} />
             <InfoBox m={ally} side="ally" />
           </div>
           <div className="battle-msgbox">

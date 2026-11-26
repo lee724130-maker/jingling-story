@@ -119,6 +119,35 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     ],
     require: { text: '捕获 12 种精灵后开启', met: (s) => s.pokedex.caught.length >= 12 },
     reward: { coins: 300, ball: 10 }
+  },
+  {
+    id: 'dojo_call', stage: 7,
+    title: '第七章 · 雷霆道馆的请帖',
+    subtitle: '向导 小岚',
+    speaker: '向导 小岚',
+    lines: [
+      '听说了吗？北边那座雷霆道馆重新开门了！',
+      '守关的首领叫霆岳王，身上的岩甲会放电。据说它打到一半会变强，千万要小心。',
+      '老馆主说过，能击败它的训练师，才有资格拿到传说中的「雷暴」技能机。',
+      '你的伙伴已经长到十级了，去试试吧！我在道馆门口等你。'
+    ],
+    require: { text: '任意伙伴达到 Lv.10 后开启', met: (s) => s.team.some(m => m.level >= 10) },
+    reward: { coins: 150, ball_good: 2 }
+  },
+  {
+    id: 'dojo_triumph', stage: 8,
+    title: '终章 · 雷霆之证',
+    subtitle: '道馆馆主 雷老',
+    speaker: '道馆馆主 雷老',
+    lines: [
+      '年轻人，你做到了。连霆岳王都认可了你的力量。',
+      '这枚「雷暴」技能机，是我年轻时从雷霆中领悟的秘传，今天起归你了。',
+      '但请记住：真正的强大不是收服多少精灵，而是你和伙伴一起走过多少路。',
+      '青芽村、草原、冰原、火山、妖精秘境——每一段路，都让你们更接近彼此。',
+      '冒险永远不会结束。带上你的伙伴，去更远的地方吧！'
+    ],
+    require: { text: '击败雷霆道馆首领后开启', met: (s) => s.progress.flags.includes('boss:thunder_dojo:cleared') },
+    reward: { coins: 500, ball_best: 3 }
   }
 ];
 

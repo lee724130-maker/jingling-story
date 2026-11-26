@@ -7,6 +7,8 @@ import type { SaveData } from './types';
 export interface QuestReward {
   coins?: number;
   ball?: number;
+  ball_good?: number;
+  ball_best?: number;
   herb?: number;
 }
 

@@ -14,10 +14,10 @@ const gd = read('shared/gamedata.ts');
 const dg = read('shared/dungeons.ts');
 const qs = read('shared/quests.ts');
 
-// 1) 物种：27 只（灵兽 18 + 妖精 9），id 连续
+// 1) 物种：30 只（灵兽 18 + 妖精 9 + 道馆世代 3），id 连续
 const speciesIds = [...gd.matchAll(/^\s*(\d+):\s*\{\s*id:\s*\d+/gm)].map(m => Number(m[1]));
-check('物种定义 27 只', speciesIds.length === 27, { count: speciesIds.length });
-check('物种 id 为 1-27 连续', speciesIds.every((v, i) => v === i + 1));
+check('物种定义 30 只', speciesIds.length === 30, { count: speciesIds.length });
+check('物种 id 为 1-30 连续', speciesIds.every((v, i) => v === i + 1));
 
 // 2) 技能引用：所有 species 的 skills 都在 SKILLS 中定义
 const skillDefs = new Set([...gd.matchAll(/^\s*(\w+):\s*\{\s*name:/gm)].map(m => m[1]));
@@ -37,27 +37,27 @@ const cells = [...gd.matchAll(/\b(\d+):\s*\[(\d+),\s*(\d+)(?:,\s*(\d+))?\]/g)].m
 }));
 const missingCells = speciesIds.filter(id => !cells.some(c => c.id === id));
 check('图集映射覆盖全部物种', missingCells.length === 0, { missingCells });
-const badCell = cells.filter(c => c.col > 2 || c.row > (c.sheet === 2 ? 2 : 1) || c.sheet > 2);
-check('图集格子在各自布局范围内（sheet0/1=3x2，sheet2=3x3）', badCell.length === 0, { badCell });
-check('三张图集均有物种使用', [0, 1, 2].every(s => cells.some(c => c.sheet === s)));
+const badCell = cells.filter(c => c.col > 2 || c.row > (c.sheet === 2 ? 2 : c.sheet === 3 ? 0 : 1) || c.sheet > 3);
+check('图集格子在各自布局范围内（sheet0/1=3x2，sheet2=3x3，sheet3=3x1）', badCell.length === 0, { badCell });
+check('四张图集均有物种使用', [0, 1, 2, 3].every(s => cells.some(c => c.sheet === s)));
 const sheet1Cells = cells.filter(c => c.sheet === 1);
 const sheet1Keys = sheet1Cells.map(c => c.col + ',' + c.row);
 check('第二世代 6 只各占独立格子', sheet1Cells.length === 6 && new Set(sheet1Keys).size === 6, { sheet1Keys });
 const sheet2Cells = cells.filter(c => c.sheet === 2);
 const sheet2Keys = sheet2Cells.map(c => c.col + ',' + c.row);
 check('妖精族 9 只各占独立格子（3x3）', sheet2Cells.length === 9 && new Set(sheet2Keys).size === 9, { sheet2Keys });
-check('SPIRIT_LAYOUT 含 3 张且第三张为 3x3', /\{\s*cols:\s*3,\s*rows:\s*3\s*\}/.test(gd) && (gd.match(/\{ cols: 3, rows: 2 \}/g) || []).length >= 2);
+check('SPIRIT_LAYOUT 含 4 张且第三张为 3x3、第四张为 3x1', /\{\s*cols:\s*3,\s*rows:\s*3\s*\}/.test(gd) && /\{\s*cols:\s*3,\s*rows:\s*1\s*\}/.test(gd) && (gd.match(/\{ cols: 3, rows: 2 \}/g) || []).length >= 2);
 
-// 5) 副本：6 个（含妖精秘境），id 唯一，概率和为 1，遭遇物种存在，解锁标记引用真实任务
+// 5) 副本：7 个（含妖精秘境、雷霆道馆），id 唯一，概率和为 1，遭遇物种存在，解锁标记引用真实任务
 const dungeonIds = [...dg.matchAll(/^\s{2}(\w+):\s*\{\s*id:\s*'\1'/gm)].map(m => m[1]);
-check('副本数量 6 个', dungeonIds.length === 6, { dungeonIds, count: dungeonIds.length });
+check('副本数量 7 个', dungeonIds.length === 7, { dungeonIds, count: dungeonIds.length });
 check('副本 id 唯一', new Set(dungeonIds).size === dungeonIds.length);
 const encSpecies = [...dg.matchAll(/\{\s*species:\s*(\d+),\s*w:\s*\d+\s*\}/g)].map(m => Number(m[1]));
 const badEnc = [...new Set(encSpecies.filter(s => !speciesIds.includes(s)))];
 check('副本遭遇物种均存在', badEnc.length === 0, { badEnc });
 const rates = [...dg.matchAll(/rates:\s*\{\s*monster:\s*([\d.]+),\s*item:\s*([\d.]+),\s*nothing:\s*([\d.]+)\s*\}/g)]
   .map(m => Number(m[1]) + Number(m[2]) + Number(m[3]));
-check('全部副本概率和为 1', rates.length === 6 && rates.every(r => Math.abs(r - 1) < 1e-9), { rates });
+check('全部副本概率和为 1', rates.length === 7 && rates.every(r => Math.abs(r - 1) < 1e-9), { rates });
 // 解锁标记必须指向 quests.ts 中存在的任务 id
 const questIds = [...qs.matchAll(/id:\s*'([^']+)',\s*stage:/g)].map(m => m[1]);
 const unlockFlags = [...dg.matchAll(/unlockFlag:\s*'quest:([^:]+):claimed'/g)].map(m => m[1]);
@@ -68,15 +68,15 @@ check('cavern 解锁标记已修复为 veteran', /id: 'cavern'[\s\S]*?unlockFlag
 // 6) 图鉴任务目标已提升
 check('图鉴大师目标提升到 12', /id: 'collector'[\s\S]*?goal: 12/.test(qs));
 
-// 7) 主线剧情：6 章，id/stage 唯一连续，每章有多段台词、奖励、解锁条件，服务端接口接通
+// 7) 主线剧情：8 章，id/stage 唯一连续，每章有多段台词、奖励、解锁条件，服务端接口接通
 const st = read('shared/story.ts');
 const chapterIds = [...st.matchAll(/id:\s*'([^']+)',\s*stage:\s*(\d+)/g)].map(m => ({ id: m[1], stage: Number(m[2]) }));
-check('主线章节 6 章', chapterIds.length === 6, { count: chapterIds.length, ids: chapterIds.map(c => c.id) });
+check('主线章节 8 章', chapterIds.length === 8, { count: chapterIds.length, ids: chapterIds.map(c => c.id) });
 check('章节 id 唯一', new Set(chapterIds.map(c => c.id)).size === chapterIds.length);
-check('章节 stage 为 1-6 连续', chapterIds.map(c => c.stage).sort((a,b)=>a-b).every((v, i) => v === i + 1));
+check('章节 stage 为 1-8 连续', chapterIds.map(c => c.stage).sort((a,b)=>a-b).every((v, i) => v === i + 1));
 const lineCounts = [...st.matchAll(/lines:\s*\[([\s\S]*?)\],\s*\n\s*require:/g)].map(m => (m[1].match(/'/g) || []).length / 2);
-check('每章至少 3 段对话台词', lineCounts.length === 6 && lineCounts.every(n => n >= 3), { lineCounts });
-check('每章都有解锁条件与奖励', (st.match(/require:\s*\{/g) || []).length === 6 && (st.match(/reward:\s*\{/g) || []).length === 6);
+check('每章至少 3 段对话台词', lineCounts.length === 8 && lineCounts.every(n => n >= 3), { lineCounts });
+check('每章都有解锁条件与奖励', (st.match(/require:\s*\{/g) || []).length === 8 && (st.match(/reward:\s*\{/g) || []).length === 8);
 check('剧情已读标记格式为 story:<id>:read', /story:\$\{id\}:read/.test(st));
 const svc = read('server/src/game/game.service.ts');
 const ctrl = read('server/src/game/game.controller.ts');
@@ -162,8 +162,8 @@ check('effectiveStats 全 IV+性格生效', /effectiveStats\(/.test(growthRules)
 check('伤害用有效攻防', /effectiveStats\(attacker\)\.atk/.test(growthRules) && /effectiveStats\(defender\)\.def/.test(growthRules));
 check('速度先手判定存在', /isFaster/.test(growthRules) && /maybeEnemyFirst/.test(growthEngine) && /enemyTurn\(true\)/.test(growthEngine));
 check('升级 maxHp 带 IV/性格', /maxHpFor\(m\.species, m\.level, m\.iv, m\.nature\)/.test(growthRules));
-check('技能机定义 10 种且教会技能', /SKILL_MACHINES/.test(gd) && /isSkillMachineId/.test(gd) && (gd.match(/skill:\s*'(ember|bubble|vine|spark|rockfall|gust|blaze|surge|bolt|heal)'/g) || []).length === 10);
-check('技能机商店上架', (maps.match(/tm_\w+:\s*\{\s*name:\s*'技能机/g) || []).length === 10);
+check('技能机定义 12 种且教会技能', /SKILL_MACHINES/.test(gd) && /isSkillMachineId/.test(gd) && (gd.match(/skill:\s*'(ember|bubble|vine|spark|rockfall|gust|blaze|surge|bolt|heal|thunderstorm|quake)'/g) || []).length === 12);
+check('技能机商店上架', (maps.match(/tm_\w+:\s*\{\s*name:\s*'技能机/g) || []).length === 12);
 check('服务端技能机学习接口+防作弊', /skill\/learn/.test(achCtrl) && /learnSkill/.test(svc) && /isSkillMachineId\(dto\.tmId\)/.test(svc) && /dto\.slot >= m\.skills\.length/.test(svc));
 check('详情面板显示有效属性+技能机学习', /effective-stats/.test(growthPanel) && /tm-toggle/.test(growthPanel) && /onLearnSkill\?\.\(m\.id/.test(growthPanel));
 
@@ -178,7 +178,7 @@ const itemBattle = read('web/src/components/BattleUI.tsx');
 const itemPanel = read('web/src/components/Panel.tsx');
 const itemStyles = read('web/src/styles.css');
 check('类型层 Monster.pp 与结算 ppUsed', /pp:\s*number\[\]/.test(itemTypes) && /ppUsed:\s*number\[\]/.test(itemTypes) && /ppRestored:\s*number/.test(itemTypes));
-check('技能 PP 档位：40 威力 45 次 / 95 威力 5 次', /power:\s*40[^\n]*pp:\s*45/.test(gd) && (gd.match(/power:\s*95[^\n]*pp:\s*5/g) || []).length === 3);
+check('技能 PP 档位：40 威力 45 次 / 95 威力 5 次', /power:\s*40[^\n]*pp:\s*45/.test(gd) && (gd.match(/power:\s*95[^\n]*pp:\s*5/g) || []).length >= 3);
 check('PP 工具函数 ppMax/refillPp/restorePp', ['ppMax(', 'refillPp(', 'restorePp('].every(k => itemRules.includes(k)));
 check('6 种新道具定义（活力草/精力草各三档）', ['herb_small','herb_medium','herb_large','energy_small','energy_medium','energy_large'].every(id => gd.includes(id + ': { id:')));
 check('回复/补充数值 50/100/200 与 5/10/20', /HEAL_ITEMS[\s\S]*?herb_small: 50[\s\S]*?herb_medium: 100[\s\S]*?herb_large: 200/.test(gd) && /ENERGY_ITEMS[\s\S]*?energy_small: 5[\s\S]*?energy_medium: 10[\s\S]*?energy_large: 20/.test(gd));
@@ -261,6 +261,49 @@ check('引擎技能附加状态/回合结算/行动阻断', /tryInflictStatus\(/
 check('战斗 UI 状态徽章 + 技能倍率提示', /status-badge/.test(statusUI) && /skill-eff/.test(statusUI)
   && /typeMultiplier\(sk\.type/.test(statusUI) && /CURE_ORDER/.test(statusUI));
 check('状态样式落地', ['.status-badge', '.skill-eff', 'status-paralysis'].every(k => statusStyles.includes(k)));
+
+// ---- 道馆 BOSS 战（第四世代精灵 + 半血阶段切换 + 服务端权威首通奖励）----
+const bossDef = read('shared/bosses.ts');
+const bossGd = read('shared/gamedata.ts');
+const bossDg = read('shared/dungeons.ts');
+const bossTypes = read('shared/types.ts');
+const bossSvc = read('server/src/game/game.service.ts');
+const bossEngine = read('web/src/game/engine.ts');
+const bossUI = read('web/src/components/BattleUI.tsx');
+const bossApp = read('web/src/App.tsx');
+const bossStyles = read('web/src/styles.css');
+const bossIds = [...bossDef.matchAll(/^\s{2}(\w+):\s*\{\s*id:\s*'\1'/gm)].map(m => m[1]);
+check('BOSS 配置定义且 id 唯一', bossIds.length >= 1 && new Set(bossIds).size === bossIds.length, { bossIds });
+check('BOSS 物种/技能机/球均在白名单', /species:\s*30/.test(bossDef)
+  && /tm_thunderstorm/.test(bossDef) && /ball_good/.test(bossDef)
+  && /tm_thunderstorm:\s*\{/.test(bossGd) && /ball_good:\s*\{/.test(bossGd));
+check('BOSS 半血阶段切换配置（hpMult/phase2At/phase2Skills）',
+  /hpMult:\s*[\d.]+/.test(bossDef) && /phase2At:\s*0\.5/.test(bossDef) && /phase2Skills:/.test(bossDef)
+  && /thunderstorm/.test(bossDef));
+check('道馆副本存在且绑定 BOSS', /id: 'dojo'/.test(bossDg) && /bossId: 'thunder_dojo'/.test(bossDg) && /bossRate:/.test(bossDg));
+check('道馆副本有独立场景图与解锁条件', /sceneDojo/.test(bossDg) && /unlockFlag: 'story:growth:read'/.test(bossDg));
+check('类型层 BattleSettleDto 含 bossId、ExploreResult 携带 bossId、SettleResult 含 bossReward',
+  /bossId\?: string/.test(bossTypes) && /bossReward\?:/.test(bossTypes) && /bossId\?: string/.test(bossTypes.split('ExploreResult')[1] || bossTypes));
+check('BOSS 首通标记格式 boss:<id>:cleared', /boss:\$\{id\}:cleared/.test(bossDef) && /bossClearedFlag/.test(bossSvc));
+check('服务端结算校验 BOSS 白名单与物种/等级', /isBossId\(dto\.bossId\)/.test(bossSvc)
+  && /BOSS 身份不符/.test(bossSvc) && /bossDef\.species/.test(bossSvc));
+check('服务端按 flag 发首通稀有奖励并防重复', /progress\.flags\.includes\(bossClearedFlag/.test(bossSvc)
+  && /flags\.push\(bossClearedFlag/.test(bossSvc) && /isSkillMachineId\(rw\.tm\)/.test(bossSvc));
+check('服务端探索按 bossRate 触发 BOSS 遭遇且物种由配置决定', /def\.bossId && isBossId/.test(bossSvc)
+  && /rng\(\) < \(def\.bossRate/.test(bossSvc) && /bossDef \? \{ species: bossDef\.species \}/.test(bossSvc));
+check('结算校验和仅 BOSS 战附加字段（兼容旧 E2E）', /d\.bossId \? base \+ '\|boss:'/.test(bossSvc)
+  && /dto\.bossId \? base \+ '\|boss:'/.test(bossEngine));
+check('引擎建立 BOSS 血量倍率与一阶段技能池', /startBattle\(speciesId: number, level: number, bossId\?: string\)/.test(bossEngine)
+  && /normalHp \* boss\.hpMult/.test(bossEngine) && /boss\.phase1Skills/.test(bossEngine));
+check('引擎半血切换二阶段技能池且仅触发一次', /maybeBossPhase2\(/.test(bossEngine)
+  && /boss\.phase !== 1/.test(bossEngine) && /enemy\.skills = \[\.\.\.boss\.phase2Skills\]/.test(bossEngine));
+check('前后端探索→战斗传递 bossId', /bossId: res\.encounter\.bossId/.test(bossApp) && /startBattle\(enc\.species, enc\.level, enc\.bossId\)/.test(bossApp));
+check('战斗 UI 显示 BOSS 徽章/阶段与登场横幅', /boss-phase-tag/.test(bossUI) && /boss-intro/.test(bossUI) && /InfoBox m=\{enemy\} side="enemy" boss=/.test(bossUI));
+check('BOSS 视觉样式落地', ['.battle-info.is-boss', '.boss-rage', '.boss-phase-tag', '.boss-intro'].every(k => bossStyles.includes(k)));
+check('道馆图集映射 3 只独立格（sheet3 3x1）', (() => {
+  const s3 = [...bossGd.matchAll(/\b(\d+):\s*\[(\d+),\s*(\d+),\s*3\]/g)].map(m => m[1]);
+  return s3.length === 3 && ['28','29','30'].every(id => s3.includes(id));
+})());
 
 // MySQL 迁移 + 原子乐观锁（2026-11-25）
 const mig = read('tools/migrate_local_to_mysql.js');

@@ -3,7 +3,7 @@
  * 探索判定与物品发放由服务端按种子权威结算；遭遇精灵只返回种类/等级，进战斗后走原有结算。
  * 场景图：各副本独立 AI 主题图（scene_meadow/scene_stream/scene_cavern），与主面板村庄图风格统一。 */
 
-export type DungeonId = 'meadow' | 'stream' | 'cavern' | 'glacier' | 'volcano' | 'fairy';
+export type DungeonId = 'meadow' | 'stream' | 'cavern' | 'glacier' | 'volcano' | 'fairy' | 'dojo';
 
 export interface DungeonDef {
   id: DungeonId;
@@ -20,10 +20,13 @@ export interface DungeonDef {
   level: [number, number];
   /** 探索结果概率（三项之和应为 1） */
   rates: { monster: number; item: number; nothing: number };
-  /** 物品池：可捡到的道具与权重（球种用 BallId，含 6 种球） */
-  items: { item: import('./types').BallId | 'herb' | 'coins'; min: number; max: number; w: number }[];
+  /** 物品池：可捡到的道具与权重（球种/草/技能机均为 ITEMS 白名单 id，coins 为灵石） */
+  items: { item: string; min: number; max: number; w: number }[];
   /** 解锁所需主线标记（空=默认解锁） */
   unlockFlag?: string;
+  /** 道馆 BOSS：命中怪物时按 bossRate 触发 BOSS 战，其余为普通遭遇 */
+  bossId?: string;
+  bossRate?: number;
 }
 
 import { ART } from './gamedata';
@@ -137,13 +140,32 @@ export const DUNGEONS: Record<DungeonId, DungeonDef> = {
       { item: 'herb', min: 2, max: 4, w: 18 }
     ],
     unlockFlag: 'story:first_win:read'
+  },
+  dojo: {
+    id: 'dojo', name: '雷霆道馆', subtitle: '首领战 · Lv.42',
+    desc: '雷云终年盘旋的古老道馆。守关者霆岳王会在半血时进入狂暴形态，击败它可获稀有技能机与高级灵兽球。',
+    bg: ART.sceneDojo, accent: '#f0c14b',
+    encounters: [
+      { species: 28, w: 30 }, { species: 29, w: 26 }, { species: 30, w: 10 },
+      { species: 10, w: 14 }, { species: 16, w: 12 }, { species: 8, w: 8 }
+    ],
+    level: [38, 46],
+    rates: { monster: 0.68, item: 0.22, nothing: 0.10 },
+    items: [
+      { item: 'ball_good', min: 2, max: 4, w: 34 },
+      { item: 'energy_medium', min: 1, max: 2, w: 28 },
+      { item: 'herb_large', min: 1, max: 1, w: 22 },
+      { item: 'coins', min: 120, max: 220, w: 16 }
+    ],
+    unlockFlag: 'story:growth:read',
+    bossId: 'thunder_dojo', bossRate: 0.35
   }
 };
 
 export const DUNGEON_LIST = Object.values(DUNGEONS);
 
 export function isDungeonId(v: string): v is DungeonId {
-  return v === 'meadow' || v === 'stream' || v === 'cavern' || v === 'glacier' || v === 'volcano' || v === 'fairy';
+  return v === 'meadow' || v === 'stream' || v === 'cavern' || v === 'glacier' || v === 'volcano' || v === 'fairy' || v === 'dojo';
 }
 
 /** 副本是否解锁（按存档 flags 判定） */

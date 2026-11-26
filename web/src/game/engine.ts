@@ -5,6 +5,7 @@ import { isWalkable } from './sprites';
 import { rnd, newMonster, maxHpFor } from './model';
 import { checksum, seededRandom, captureRate, grantExp, effectiveStats, isFaster, ppMax, refillPp, typeMultiplier, applyStatus, clearStatus, tickStatus as tickStatusInternal, statusBlocksAction } from '@shared/rules';
 import { MAPS, MAPS as MAP_DEF, type MapId, type NpcDef } from '@shared/maps';
+import { BOSSES, isBossId } from '@shared/bosses';
 import { api } from '../api/client';
 import type { SkillFx } from './battleFx';
 import type { SfxName } from './audio';
@@ -48,6 +49,8 @@ export interface BattleView {
   skillFx: SkillFx | null;
   skillName: string;   // 当前施放的技能名，用于战斗 UI 横幅提示
   locked?: boolean;    // 敌方抢先出手动画期间锁定玩家操作（速度先手）
+  /** 道馆 BOSS 战状态（普通战斗为 undefined） */
+  boss?: { id: string; name: string; phase: 1 | 2; phase2At: number };
 }
 
 /** 战斗场景里两只精灵的站位（与 App.tsx Canvas 绘制一致），用于技能特效起止点 */
@@ -92,6 +95,7 @@ export class GameEngine {
   // 权威结算上下文
   private battleId = '';
   private battleSeed = 0;
+  private activeBossId = '';   // 本场 BOSS id（普通战斗为空）
   private captureSeq = 0;   // 每次投球独立计数，生成唯一 captureId 与 seed，避免服务端幂等键冲突
   private rounds = 0;
   private herbsUsed = 0;
@@ -433,6 +437,7 @@ export class GameEngine {
     this.battleId = 'b_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 1e6).toString(36);
     this.battleSeed = Math.floor(Math.random() * 1e9);
     this.captureSeq = 0;
+    this.activeBossId = '';
     this.rounds = 0; this.herbsUsed = 0; this.ppUsed = []; this.settled = false;
   }
 
@@ -454,25 +459,46 @@ export class GameEngine {
     this.maybeEnemyFirst();
   }
 
-  /** 保留：直接进战斗（调试/特殊事件用），正常地图遭遇走上面的过场 */
-  startBattle(speciesId: number, level: number) {
+  /** 保留：直接进战斗（调试/特殊事件用），正常地图遭遇走上面的过场。
+   *  bossId 存在时为道馆 BOSS 战：血量按倍率放大、技能池用一阶段配置、半血切换到狂暴形态。 */
+  startBattle(speciesId: number, level: number, bossId?: string) {
     this.snapshotPp();
     this.resetBattleContext();
-    const base = MONSTERS[speciesId], maxHp = maxHpFor(speciesId, level);
+    const boss = bossId && isBossId(bossId) ? BOSSES[bossId] : null;
+    if (boss) this.activeBossId = boss.id;
+    const base = MONSTERS[speciesId];
+    const normalHp = maxHpFor(speciesId, level);
+    const maxHp = boss ? Math.round(normalHp * boss.hpMult) : normalHp;
+    const skills = boss && boss.phase1Skills ? [...boss.phase1Skills] : [...base.skills];
     const enemy: Monster = {
-      id: 'wild_' + Date.now(), species: speciesId, race: speciesRace(speciesId), level, exp: 0, iv: [8, 8, 8, 8],
-      skills: [...base.skills], pp: base.skills.map(s => ppMax(s)), hp: maxHp, maxHp, gender: Math.random() < 0.5 ? 'male' : 'female', nature: '野生'
+      id: boss ? 'boss_' + Date.now() : 'wild_' + Date.now(), species: speciesId, race: speciesRace(speciesId), level, exp: 0, iv: [8, 8, 8, 8],
+      skills, pp: skills.map(s => ppMax(s)), hp: maxHp, maxHp, gender: Math.random() < 0.5 ? 'male' : 'female', nature: boss ? '首领' : '野生'
     };
     this.allyIndex = Math.max(0, this.save.team.findIndex(m => m.hp > 0));
     this.state.scene = 'battle';
     this.state.battle = {
-      enemy, ally: this.save.team[this.allyIndex], message: `野生的 ${base.name} 出现了！`,
+      enemy, ally: this.save.team[this.allyIndex], message: boss ? boss.intro : `野生的 ${base.name} 出现了！`,
       options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
-      allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: ''
+      allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: '',
+      boss: boss ? { id: boss.id, name: boss.name, phase: 1, phase2At: boss.phase2At } : undefined
     };
     if (!this.save.pokedex.seen.includes(speciesId)) this.save.pokedex.seen.push(speciesId);
     this.maybeEnemyFirst();
     this.onSaveDirty();
+  }
+
+  /** BOSS 半血阶段切换：血量跌破阈值时换成二阶段技能池并播报台词，仅触发一次 */
+  private maybeBossPhase2() {
+    const b = this.state.battle;
+    if (!b || !b.boss || b.boss.phase !== 1) return;
+    const boss = BOSSES[b.boss.id];
+    if (!boss || b.enemy.hp > b.enemy.maxHp * boss.phase2At) return;
+    b.boss.phase = 2;
+    b.enemy.skills = [...boss.phase2Skills];
+    b.enemy.pp = b.enemy.skills.map(s => ppMax(s));
+    this.onSfx('evolve');
+    this.onDialog([boss.phase2Line]);
+    this.setBattleMsg(boss.phase2Line);
   }
 
   // ---------- 战斗 ----------
@@ -585,6 +611,7 @@ export class GameEngine {
         if (res.mult >= 2) msg += '，效果拔群！'; else if (res.mult <= 0.5) msg += '，效果不佳…'; else msg += '。';
         this.setBattleMsg(msg);
         if (b.enemy.hp <= 0) { setTimeout(() => this.win(), 700); return; }
+        this.maybeBossPhase2();
         // 命中后按技能配置概率附加异常状态（状态提示会覆盖伤害文本，保留伤害条数在消息前缀）
         const st = this.tryInflictStatus(b.enemy, sid, 'enemy');
         if (st) this.setBattleMsg(`造成 ${res.dmg} 点伤害，${MONSTERS[b.enemy.species].name} 陷入了${STATUS_DEFS[st].name}状态！`);
@@ -601,9 +628,10 @@ export class GameEngine {
     const b = this.state.battle; if (!b || b.enemy.hp <= 0) return;
     if (!first) this.rounds++;
     // 敌方状态回合末结算（中毒扣血 / 倒计时递减）
-    if (this.tickStatus(b.enemy, `野生 ${MONSTERS[b.enemy.species].name}`)) {
+    if (this.tickStatus(b.enemy, `${b.boss ? '首领' : '野生'} ${MONSTERS[b.enemy.species].name}`)) {
       if (b.enemy.hp <= 0) { setTimeout(() => this.win(), 500); return; }
     }
+    this.maybeBossPhase2();
     // 睡眠 / 麻痹阻断敌方行动
     if (this.blockedByStatus(b.enemy, `野生 ${MONSTERS[b.enemy.species].name}`)) {
       setTimeout(() => { if (!this.state.battle || this.settled) return; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 420);
@@ -815,10 +843,11 @@ export class GameEngine {
       allyIndex: this.allyIndex, rounds: this.rounds, herbsUsed: this.herbsUsed,
       ppUsed: this.ppUsed,
       allyStatus: bStatus, allyStatusTurns: bStatusTurns,
+      bossId: this.activeBossId || undefined,
       seed: this.battleSeed, clientChecksum: ''
     };
-    const payload = [dto.battleId, dto.result, dto.enemySpecies, dto.enemyLevel, dto.allyIndex, dto.rounds, dto.herbsUsed, (dto.ppUsed || []).join(','), dto.allyStatus || 'none', dto.allyStatusTurns || 0, dto.seed].join('|');
-    dto.clientChecksum = checksum(payload);
+    const base = [dto.battleId, dto.result, dto.enemySpecies, dto.enemyLevel, dto.allyIndex, dto.rounds, dto.herbsUsed, (dto.ppUsed || []).join(','), dto.allyStatus || 'none', dto.allyStatusTurns || 0, dto.seed].join('|');
+    dto.clientChecksum = checksum(dto.bossId ? base + '|boss:' + dto.bossId : base);
     if (!this.useServerSettle) return Promise.resolve(null);
     return api.settleBattle(dto).catch(() => null);
   }

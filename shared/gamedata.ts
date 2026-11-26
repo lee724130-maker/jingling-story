@@ -61,7 +61,10 @@ export const SKILLS: Record<string, Skill> = {
   inferno:  { name: '炼狱', type: 'fire',    power: 95, acc: 80,  pp: 5,  kind: 'dmg', status: 'poison',    statusRate: 0.30 },
   torrent:  { name: '怒涛', type: 'water',   power: 95, acc: 80,  pp: 5,  kind: 'dmg' },
   verdant:  { name: '森罗', type: 'wood',    power: 95, acc: 80,  pp: 5,  kind: 'dmg', status: 'paralysis', statusRate: 0.30 },
-  heal:     { name: '回春', type: 'normal',  power: 0,  acc: 100, pp: 10, kind: 'heal', value: 0.5 }
+  heal:     { name: '回春', type: 'normal',  power: 0,  acc: 100, pp: 10, kind: 'heal', value: 0.5 },
+  // 道馆 BOSS 专属高阶技能（雷霆试炼）
+  thunderstorm:{ name:'雷暴', type:'thunder', power: 120, acc: 75, pp: 5, kind:'dmg', status:'paralysis', statusRate: 0.40 },
+  quake:    { name:'地动', type:'rock',     power: 95, acc: 85, pp: 5,  kind:'dmg', status:'paralysis', statusRate: 0.20 }
 };
 
 export interface Species {
@@ -99,7 +102,11 @@ export const MONSTERS: Record<number, Species> = {
   24: { id: 24, name: '月神',   type: 'water', race: 'fairy', base: { hp: 90, atk: 90, def: 100,spd: 84 }, skills: ['surge','torrent','bubble','tackle'], evolve: null, shape: 'fairy_moon', desc: '满月光环加冕，银发礼服流淌着星辉的月之女神。' },
   25: { id: 25, name: '星砂童', type: 'thunder', race: 'fairy', base: { hp: 40, atk: 50, def: 40, spd: 62 }, skills: ['tackle','spark'],              evolve: { lv: 18, to: 26 }, shape: 'fairy_star', desc: '星星帽洒落细碎星砂，好奇地眨着大眼。' },
   26: { id: 26, name: '星辉仙', type: 'thunder', race: 'fairy', base: { hp: 62, atk: 80, def: 64, spd: 88 }, skills: ['spark','bolt','tackle'],       evolve: { lv: 30, to: 27 }, shape: 'fairy_star', desc: '璀璨星冠与星空裙装，举手投足星光流转。' },
-  27: { id: 27, name: '星神',   type: 'thunder', race: 'fairy', base: { hp: 86, atk: 100,def: 88, spd: 104}, skills: ['bolt','storm','spark','tackle'], evolve: null, shape: 'fairy_star', desc: '银河拖尾长裙旋动时，仿佛整片星空都在闪耀。' }
+  27: { id: 27, name: '星神',   type: 'thunder', race: 'fairy', base: { hp: 86, atk: 100,def: 88, spd: 104}, skills: ['bolt','storm','spark','tackle'], evolve: null, shape: 'fairy_star', desc: '银河拖尾长裙旋动时，仿佛整片星空都在闪耀。' },
+  // —— 第四世代（道馆主题：岩雷守护者三形态，灵兽种；最终形态为雷霆道馆 BOSS）——
+  28: { id: 28, name: '磐石童', type: 'rock',    base: { hp: 56, atk: 52, def: 68, spd: 38 }, skills: ['tackle','rockfall'],                 evolve: { lv: 28, to: 29 }, shape: 'rock',    desc: '把小石块当作蛋抱着睡，梦里都在练习翻滚。' },
+  29: { id: 29, name: '岩雷卫', type: 'rock',    base: { hp: 78, atk: 78, def: 96, spd: 58 }, skills: ['rockfall','quake','spark','tackle'],   evolve: { lv: 42, to: 30 }, shape: 'rock',    desc: '岩甲缝隙间流淌着淡蓝的电纹，越愤怒越亮。' },
+  30: { id: 30, name: '霆岳王', type: 'thunder', base: { hp: 118, atk: 108, def: 104, spd: 92 }, skills: ['thunderstorm','bolt','quake','avalanche'], evolve: null, shape: 'rock', desc: '雷霆道馆的守护神，半血时雷云缠身进入狂暴形态。' }
 };
 
 /** 物种种族：省略 race 的默认为灵兽种（现有 18 只），妖精族显式标注 fairy */
@@ -107,11 +114,12 @@ export function speciesRace(species: number): import('./types').Race {
   return MONSTERS[species]?.race || 'beast';
 }
 
-/** 图集布局：普通图集(spirits/spirits2) 3列×2行，妖精图集 3列×3行 */
+/** 图集布局：普通图集(spirits/spirits2) 3列×2行，妖精图集 3列×3行，道馆世代 3列×1行 */
 export const SPIRIT_LAYOUT: { cols: number; rows: number }[] = [
   { cols: 3, rows: 2 }, // sheet 0
   { cols: 3, rows: 2 }, // sheet 1
-  { cols: 3, rows: 3 }  // sheet 2 妖精族
+  { cols: 3, rows: 3 }, // sheet 2 妖精族
+  { cols: 3, rows: 1 }  // sheet 3 道馆世代（3 只一横排）
 ];
 
 /** 6 种球：灵兽球系抓灵兽种对症，妖精球系抓妖精种对症；错配按 0.6 系数衰减 */
@@ -141,7 +149,9 @@ export const SKILL_MACHINES: Record<string, { id: string; name: string; skill: s
   tm_blaze:     { id: 'tm_blaze',     name: '技能机·烈焰',   skill: 'blaze',     tier: 2, desc: '教会焰系高阶「烈焰」' },
   tm_surge:     { id: 'tm_surge',     name: '技能机·洪流',   skill: 'surge',     tier: 2, desc: '教会潮系高阶「洪流」' },
   tm_bolt:      { id: 'tm_bolt',      name: '技能机·雷击',   skill: 'bolt',      tier: 2, desc: '教会雷系高阶「雷击」' },
-  tm_heal:      { id: 'tm_heal',      name: '技能机·回春',   skill: 'heal',      tier: 3, desc: '教会回复技能「回春」' }
+  tm_heal:      { id: 'tm_heal',      name: '技能机·回春',   skill: 'heal',      tier: 3, desc: '教会回复技能「回春」' },
+  tm_thunderstorm:{ id:'tm_thunderstorm', name:'技能机·雷暴', skill:'thunderstorm', tier:3, desc:'教会雷系秘传「雷暴」（BOSS 稀有掉落）' },
+  tm_quake:     { id: 'tm_quake',     name: '技能机·地动',   skill: 'quake',     tier: 3, desc: '教会岩系秘传「地动」' }
 };
 export type SkillMachineId = keyof typeof SKILL_MACHINES;
 export function isSkillMachineId(v: string): v is SkillMachineId { return Object.prototype.hasOwnProperty.call(SKILL_MACHINES, v); }
@@ -174,7 +184,9 @@ export const ITEMS = {
   tm_blaze: { id: 'tm_blaze', name: '技能机·烈焰', desc: '让精灵学会烈焰' },
   tm_surge: { id: 'tm_surge', name: '技能机·洪流', desc: '让精灵学会洪流' },
   tm_bolt: { id: 'tm_bolt', name: '技能机·雷击', desc: '让精灵学会雷击' },
-  tm_heal: { id: 'tm_heal', name: '技能机·回春', desc: '让精灵学会回春' }
+  tm_heal: { id: 'tm_heal', name: '技能机·回春', desc: '让精灵学会回春' },
+  tm_thunderstorm: { id: 'tm_thunderstorm', name: '技能机·雷暴', desc: '让精灵学会雷暴（稀有）' },
+  tm_quake: { id: 'tm_quake', name: '技能机·地动', desc: '让精灵学会地动' }
 };
 
 /** 治疗类道具的固定回血量（旧 herb 为按 50% 比例，单独处理） */
@@ -216,7 +228,8 @@ export const ENCOUNTERS = [
   { id: 9, min: 5, max: 8, w: 12 }, { id: 11, min: 5, max: 8, w: 12 },
   { id: 2, min: 10, max: 13, w: 4 }, { id: 4, min: 10, max: 13, w: 3 }, { id: 8, min: 10, max: 13, w: 3 },
   { id: 13, min: 14, max: 20, w: 3 }, { id: 15, min: 14, max: 20, w: 3 }, { id: 17, min: 14, max: 20, w: 3 },
-  { id: 14, min: 24, max: 30, w: 2 }, { id: 16, min: 24, max: 30, w: 2 }, { id: 18, min: 24, max: 30, w: 2 }
+  { id: 14, min: 24, max: 30, w: 2 }, { id: 16, min: 24, max: 30, w: 2 }, { id: 18, min: 24, max: 30, w: 2 },
+  { id: 28, min: 26, max: 34, w: 2 }, { id: 29, min: 34, max: 42, w: 1 }
 ];
 
 export const NATURES = ['勇敢','冷静','活泼','内向','贪吃','耐心','急躁','温柔'];
@@ -261,11 +274,13 @@ export const ART = {
   sceneCavern: '/art/scene_cavern.png',
   sceneGlacier: '/art/scene_glacier.png',
   sceneVolcano: '/art/scene_volcano.png',
-  sceneFairy: '/art/scene_fairy.png'
+  sceneFairy: '/art/scene_fairy.png',
+  sceneDojo: '/art/scene_dojo.png'
 };
-/** 精灵群像图集：sheet 0 = 初代 12 只(3×2)，sheet 1 = 第二世代 6 只(3×2)，sheet 2 = 妖精族 9 只(3×3)。
+/** 精灵群像图集：sheet 0 = 初代 12 只(3×2)，sheet 1 = 第二世代 6 只(3×2)，
+ *  sheet 2 = 妖精族 9 只(3×3)，sheet 3 = 道馆世代 3 只(3×1)。
  *  布局差异见 SPIRIT_LAYOUT，AGNES 生成后覆盖同名文件即可。 */
-export const SPIRIT_SHEETS = [ART.spirits, '/art/spirits2.png', '/art/spirits_fairy.png'];
+export const SPIRIT_SHEETS = [ART.spirits, '/art/spirits2.png', '/art/spirits_fairy.png', '/art/spirits_dojo.png'];
 /** [col, row, sheet]  sheet 省略默认 0（兼容旧写法） */
 export const SPIRIT_CELL: Record<number, [number, number, number?]> = {
   1: [0,0,0], 2: [0,0,0],
@@ -280,7 +295,9 @@ export const SPIRIT_CELL: Record<number, [number, number, number?]> = {
   // 妖精族：spirits_fairy.png 的 3×3 格（每列一条链，上/中/下 = 一/二/三形态）
   19: [0,0,2], 20: [0,1,2], 21: [0,2,2],
   22: [1,0,2], 23: [1,1,2], 24: [1,2,2],
-  25: [2,0,2], 26: [2,1,2], 27: [2,2,2]
+  25: [2,0,2], 26: [2,1,2], 27: [2,2,2],
+  // 道馆世代：spirits_dojo.png 的 3×1 格（磐石童 / 岩雷卫 / 霆岳王）
+  28: [0,0,3], 29: [1,0,3], 30: [2,0,3]
 };
 
 export const TILE = 32;

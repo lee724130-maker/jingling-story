@@ -53,9 +53,9 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
       titles: cards.map(c => c.querySelector('.story-title')?.textContent)
     };
   });
-  check('剧情面板显示 6 章', list.total === 6, { total: list.total });
-  check('选宠后第 1 章可阅读', list.ready === 1 && list.locked === 5, { ready: list.ready, locked: list.locked });
-  check('章节标题完整显示', list.titles.length === 6 && list.titles.every(Boolean), { titles: list.titles });
+  check('剧情面板显示 8 章', list.total === 8, { total: list.total });
+  check('选宠后第 1 章可阅读', list.ready === 1 && list.locked === 7, { ready: list.ready, locked: list.locked });
+  check('章节标题完整显示', list.titles.length === 8 && list.titles.every(Boolean), { titles: list.titles });
 
   // 服务端权威：直接调 API 阅读未解锁章节（growth 需 Lv10），应被拒
   const lockR = await page.evaluate(async () => {

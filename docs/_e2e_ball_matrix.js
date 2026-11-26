@@ -64,7 +64,7 @@ const RUN_ID = Date.now().toString(36) + '_' + Math.floor(Math.random() * 1e6).t
   // 每个组合用独立账号，避免存档膨胀/幂等互相干扰
   async function freshAccount(tag) {
     const uname = '球种矩阵_' + tag + '_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
-    const login = await post('/api/auth/login', { username: uname });
+    const login = await post('/api/auth/login', { username: uname, legacy: true });
     if (login.code !== 0) throw new Error('登录失败 ' + JSON.stringify(login));
     const token = login.data.token;
     const save = {

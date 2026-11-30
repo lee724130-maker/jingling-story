@@ -22,22 +22,22 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
   await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
   await sleep(600);
 
-  // 1) 标题：输入名字 → 选性别阶段，应出现高清男主立绘
+  // 1) 新建角色页：默认男主立绘在预览区（账号角色流程取代旧标题选性别阶段）
   await page.fill('.login-input', '立绘验证' + Date.now());
-  await page.click('.bigbtn.primary');
+  // autostart 直达新建角色页，预览区实时反映默认男主；此时不要点提交，否则直接进游戏
   await sleep(400);
   const titlePortrait = await page.evaluate(() => {
-    const img = document.querySelector('.trainer-preview img');
+    const img = document.querySelector('.preview-halo img') || document.querySelector('.trainer-preview img');
     return img ? { src: img.getAttribute('src'), w: img.naturalWidth, complete: img.complete } : null;
   });
-  check('标题选性别显示二次元男主立绘', titlePortrait && titlePortrait.src.includes('trainer_male_anime_v2.png'), titlePortrait);
+  check('新建角色页显示二次元男主立绘', titlePortrait && titlePortrait.src.includes('trainer_male_anime_v2.png'), titlePortrait);
 
   // 2) 切到女主，立绘应切换
-  const femaleBtns = await page.$$('.title-actions .bigbtn');
+  const femaleBtns = await page.$$('.gender-opt');
   for (const b of femaleBtns) { const t = await b.textContent(); if (t && t.includes('女生')) { await b.click(); break; } }
   await sleep(300);
   const femalePortrait = await page.evaluate(() => {
-    const img = document.querySelector('.trainer-preview img');
+    const img = document.querySelector('.preview-halo img') || document.querySelector('.trainer-preview img');
     return img ? img.getAttribute('src') : null;
   });
   check('切换女生立绘为女主图', femalePortrait && femalePortrait.includes('trainer_female_anime.png'), { femalePortrait });
@@ -87,8 +87,10 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
   await sleep(600);
   await page2.fill('.login-input', '名片验证' + Date.now());
   await page2.click('.bigbtn.primary'); await sleep(300);
-  const es2 = await page2.$$('.bigbtn.primary');
-  if (es2.length) await es2[es2.length - 1].click();
+  await page2.evaluate(() => {
+    const bs = [...document.querySelectorAll('.bigbtn.primary')];
+    if (bs.length) bs[bs.length - 1].click();
+  });
   await sleep(1600);
   // 走完欢迎对话
   for (let i = 0; i < 8; i++) { const d = await page2.$('.dialog'); if (!d) break; await d.click(); await sleep(120); }

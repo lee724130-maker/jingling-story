@@ -13,6 +13,7 @@ export interface SkillFx {
   power: number;                 // 技能威力，影响强度
   seq: number;                   // 递增序号，用于 UI 动画重播
   startAt: number;               // performance.now() 起始时间戳
+  mult: number;                  // 属性/特性/环境综合倍率，拔群时强化爆裂演出
 }
 
 const PALETTE: Record<string, { core: string; glow: string; spark: string }> = {
@@ -58,34 +59,46 @@ function drawCharge(ctx: CanvasRenderingContext2D, fx: SkillFx, p: number, pal: 
   ctx.restore();
 }
 
-/** 命中爆裂：通用放射状冲击 + 属性粒子 */
+/** 命中爆裂：通用放射状冲击 + 属性粒子；拔群(mult>=2)时更大的闪光/冲击环/粒子数 */
 function drawImpact(ctx: CanvasRenderingContext2D, fx: SkillFx, p: number, pal: typeof PALETTE[string]) {
   const { toX, toY } = fx;
   const k = (p - 0.62) / 0.38;               // 0..1
   const fade = Math.max(0, 1 - k);
   const cx = toX, cy = toY - 24;
+  const mult = fx.mult || 1;
+  const superHit = mult >= 2;                 // 效果拔群
+  const boost = superHit ? 1.45 : mult <= 0.5 ? 0.8 : 1;
   ctx.save();
-  // 白色闪光
-  ctx.shadowColor = pal.core; ctx.shadowBlur = 20;
+  // 白色闪光（拔群时更大更亮）
+  ctx.shadowColor = pal.core; ctx.shadowBlur = superHit ? 30 : 20;
   ctx.globalAlpha = fade;
-  glowDot(ctx, cx, cy, 34 * (1 - k * 0.3), '#ffffff', pal.glow);
+  glowDot(ctx, cx, cy, 34 * boost * (1 - k * 0.3), '#ffffff', pal.glow);
   // 双层冲击波环
-  ctx.strokeStyle = pal.core; ctx.lineWidth = 4 * fade;
-  ctx.beginPath(); ctx.arc(cx, cy, 14 + k * 62, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = pal.spark; ctx.lineWidth = 2 * fade;
-  ctx.beginPath(); ctx.arc(cx, cy, 8 + k * 40, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = pal.core; ctx.lineWidth = (superHit ? 6 : 4) * fade;
+  ctx.beginPath(); ctx.arc(cx, cy, 14 + k * 62 * boost, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = pal.spark; ctx.lineWidth = (superHit ? 3 : 2) * fade;
+  ctx.beginPath(); ctx.arc(cx, cy, 8 + k * 40 * boost, 0, Math.PI * 2); ctx.stroke();
+  // 拔群额外：金色星芒十字
+  if (superHit) {
+    ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = 3 * fade; ctx.shadowColor = pal.spark; ctx.shadowBlur = 14;
+    const arm = 26 + k * 46;
+    ctx.beginPath();
+    ctx.moveTo(cx - arm, cy); ctx.lineTo(cx + arm, cy);
+    ctx.moveTo(cx, cy - arm); ctx.lineTo(cx, cy + arm);
+    ctx.stroke();
+  }
   ctx.restore();
 
-  const n = 16;
+  const n = superHit ? 26 : 16;
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + rnd(i, 9) * 0.5;
-    const spd = 34 + rnd(i, 3) * 46 + fx.power * 0.15;
+    const spd = (34 + rnd(i, 3) * 46 + fx.power * 0.15) * boost;
     const d = k * spd;
     const x = cx + Math.cos(a) * d;
     const y = cy + Math.sin(a) * d - (fx.type === 'rock' ? k * k * 26 : 0);
     ctx.save();
     ctx.globalAlpha = fade * (0.65 + rnd(i, 5) * 0.35);
-    drawElementParticle(ctx, fx.type, x, y, 3 + rnd(i, 7) * 3, a, k, pal);
+    drawElementParticle(ctx, fx.type, x, y, (3 + rnd(i, 7) * 3) * boost, a, k, pal);
     ctx.restore();
   }
 }

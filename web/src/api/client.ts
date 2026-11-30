@@ -1,5 +1,5 @@
 /* API 客户端：账号/角色登录 + 存档（对接 NestJS 后端） */
-import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, AccountCharacter, Gender } from '@shared/types';
+import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult, GrowthResetDto, GrowthResetResult, AccountCharacter, Gender } from '@shared/types';
 
 const TOKEN_KEY = 'jingling_token';
 const ACCOUNT_TOKEN_KEY = 'jingling_account_token';
@@ -155,6 +155,21 @@ export const api = {
   /** 技能机学习（替换指定技能槽，服务端权威扣技能机） */
   async learnSkill(dto: SkillLearnDto): Promise<{ ok: boolean; result: SkillLearnResult | null; message: string }> {
     const r = await request<SkillLearnResult>('/api/game/skill/learn', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 个体洗练（服务端按种子权威重算 IV，扣洗练石） */
+  async rerollGrowth(dto: GrowthRerollDto): Promise<{ ok: boolean; result: GrowthRerollResult | null; message: string }> {
+    const r = await request<GrowthRerollResult>('/api/game/growth/reroll', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 特性胶囊（服务端权威切换个体特性，扣胶囊） */
+  async setGrowthAbility(dto: GrowthAbilityDto): Promise<{ ok: boolean; result: GrowthAbilityResult | null; message: string }> {
+    const r = await request<GrowthAbilityResult>('/api/game/growth/ability', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 技能遗忘/回忆（服务端权威重置初始技能池并补满 PP，扣遗忘石） */
+  async resetGrowthSkills(dto: GrowthResetDto): Promise<{ ok: boolean; result: GrowthResetResult | null; message: string }> {
+    const r = await request<GrowthResetResult>('/api/game/growth/reset', { method: 'POST', body: JSON.stringify(dto) });
     return { ok: r.code === 0, result: r.data, message: r.message };
   }
 };

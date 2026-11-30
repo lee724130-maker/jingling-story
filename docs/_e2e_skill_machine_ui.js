@@ -108,7 +108,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   await page.click('.menu-toggle'); await sleep(250);
   await page.click('.pause-entry[data-menu="shop"]'); await sleep(400);
   const shopTms = await page.evaluate(() => [...document.querySelectorAll('.shop-name')].filter(x => x.textContent.includes('技能机')).length);
-  check('商店上架技能机（10 种）', shopTms === 10, { shopTms });
+  check('商店上架技能机（14 种）', shopTms === 14, { shopTms });
 
   check('零页面错误', errors.length === 0, errors.slice(0, 3));
 

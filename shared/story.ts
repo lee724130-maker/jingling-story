@@ -136,7 +136,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
   },
   {
     id: 'dojo_triumph', stage: 8,
-    title: '终章 · 雷霆之证',
+    title: '第八章 · 雷霆之证',
     subtitle: '道馆馆主 雷老',
     speaker: '道馆馆主 雷老',
     lines: [
@@ -148,6 +148,35 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     ],
     require: { text: '击败雷霆道馆首领后开启', met: (s) => s.progress.flags.includes('boss:thunder_dojo:cleared') },
     reward: { coins: 500, ball_best: 3 }
+  },
+  {
+    id: 'ember_call', stage: 9,
+    title: '第九章 · 南境的火光',
+    subtitle: '向导 小岚',
+    speaker: '向导 小岚',
+    lines: [
+      '雷霆道馆的事之后，我一直惦记着南边那片熔火深渊。',
+      '最近那里的火光越来越亮，连夜空都染红了。有旅人说，深处栖息着从未见过的火焰精灵。',
+      '更传说有一座熔火道馆，守关者是一只巨大的炎凤——焚天炎帝。',
+      '我已经帮你打听到入口了。带上伙伴，去看看吧！'
+    ],
+    require: { text: '读完雷霆之证后开启', met: (s) => s.progress.flags.includes('story:dojo_triumph:read') },
+    reward: { coins: 220, ball_best: 2 }
+  },
+  {
+    id: 'flame_triumph', stage: 10,
+    title: '终章 · 焚天之证',
+    subtitle: '道馆馆主 焱老',
+    speaker: '道馆馆主 焱老',
+    lines: [
+      '焚天炎帝 收起了烈翼，向你缓缓低下头——它终于认可了新的训练师。',
+      '这枚「烈日」技能机藏着我们熔火一脉数十年的心血，今日交付于你。',
+      '从青芽村的初遇到雷霆道馆的雷鸣，再到这片熔岩之上的烈焰，你们一同走过了漫长的路。',
+      '精灵从不是战胜的对手，而是与你并肩的朋友。心怀这份信念，无论去往哪里都不会迷失。',
+      '火种已经交到你手中。去吧，让更多人看见你的光芒！'
+    ],
+    require: { text: '击败熔火道馆首领后开启', met: (s) => s.progress.flags.includes('boss:flame_dojo:cleared') },
+    reward: { coins: 800, ball_best: 5 }
   }
 ];
 

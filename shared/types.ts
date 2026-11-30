@@ -27,6 +27,10 @@ export interface Monster {
   /** 异常状态与剩余回合；旧存档缺省视为无状态 */
   status?: StatusId | null;
   statusTurns?: number;
+  /** 羁绊度 0-100：出战积累，满级提供伤害/减伤小加成；旧存档缺省 0 */
+  bond?: number;
+  /** 个体特性覆盖：特性胶囊切换后写入；未设置则按物种固定特性 */
+  abilityOverride?: import('./gamedata').AbilityId | null;
 }
 
 /** 存档 data（对应文档 4.2，新增 gender/nature） */
@@ -210,6 +214,48 @@ export interface SkillLearnResult {
   tmId: string;
   skill: string;          // 学会的技能 id
   replaced: string;       // 被替换的技能 id
+  message: string;
+  version: number;
+  data: SaveData;
+}
+
+/* ---------- 养成玩法扩充（方向C，服务端权威） ---------- */
+
+/** 个体洗练：消耗洗练石重算 IV；lock 为保留不变的槽位下标(0生命/1攻/2防/3速)，
+ *  seed 决定新 IV，clientChecksum 覆盖 monsterId+lock+seed 防止篡改。 */
+export interface GrowthRerollDto {
+  monsterId: string;
+  lock: number[];
+  seed: number;
+  clientChecksum: string;
+}
+export interface GrowthRerollResult {
+  monsterId: string;
+  before: [number, number, number, number];
+  after: [number, number, number, number];
+  message: string;
+  version: number;
+  data: SaveData;
+}
+
+/** 特性胶囊：消耗胶囊把个体特性切换到指定 id（8 种白名单） */
+export interface GrowthAbilityDto {
+  monsterId: string;
+  ability: import('./gamedata').AbilityId;
+}
+export interface GrowthAbilityResult {
+  monsterId: string;
+  ability: import('./gamedata').AbilityId;
+  message: string;
+  version: number;
+  data: SaveData;
+}
+
+/** 技能遗忘/回忆：消耗遗忘石把技能重置为物种默认池（PP 补满） */
+export interface GrowthResetDto { monsterId: string; }
+export interface GrowthResetResult {
+  monsterId: string;
+  skills: string[];
   message: string;
   version: number;
   data: SaveData;

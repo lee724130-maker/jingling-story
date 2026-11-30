@@ -44,6 +44,19 @@ export const BOSSES: Record<string, BossDef> = {
     intro: '道馆首领 霆岳王 挡在了你面前！它的岩甲布满奔雷的纹路。',
     phase2Line: '霆岳王 生命过半，雷云缠身——狂暴形态！',
     reward: { coins: 600, tm: 'tm_thunderstorm', ball: 'ball_good', ballCount: 5 }
+  },
+  flame_dojo: {
+    id: 'flame_dojo',
+    name: '道馆首领 · 焚天炎帝',
+    species: 33,
+    level: 50,
+    hpMult: 3.4,
+    phase2At: 0.5,
+    phase1Skills: ['fireblade', 'inferno', 'gust'],
+    phase2Skills: ['solarflare', 'solarflare', 'fireblade', 'inferno'],
+    intro: '道馆首领 焚天炎帝 展开了遮天烈翼！炽热的火焰将整座道馆映得通红。',
+    phase2Line: '焚天炎帝 生命过半，烈焰冲天——焚天形态！',
+    reward: { coins: 900, tm: 'tm_solarflare', ball: 'ball_best', ballCount: 3 }
   }
 };
 

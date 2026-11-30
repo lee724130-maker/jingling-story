@@ -4,7 +4,7 @@
 
 **GitHub 仓库**：https://github.com/lee724130-maker/jingling-story （私有）
 
-当前阶段：**手游式主面板 + 副本探索版（v2）+ 服务端权威探索判定 + 回合制战斗/AI 精灵演出 + 战斗内换精灵 + 第二世代内容扩充 + 6 章主线剧情系统 + 妖精族扩展 + 成就系统 + 个体养成深化 + 全界面宝可梦风格换肤（浅色明亮）+ 技能 PP / 三档道具 / 战斗布局重做 + 移动端响应式适配（H5）+ 异常状态 / 属性相克可视化 + 宽屏大窗口 + 精简顶部栏（品牌介绍移至窗口下方）+ 跨设备适配（PC/Mac/iOS/Android/平板/横屏）**（阶段 1/2/4 部分完成），React + TypeScript 前端 / NestJS 后端联调 Demo。
+当前阶段：**手游式主面板 + 副本探索版（v2）+ 服务端权威探索判定 + 回合制战斗/AI 精灵演出 + 战斗内换精灵 + 第二世代内容扩充 + 8 章主线剧情系统 + 妖精族扩展 + 雷霆道馆 BOSS 战 + 成就系统 + 个体养成深化 + 全界面宝可梦风格换肤（靛蓝青绿）+ 技能 PP / 三档道具 / 战斗布局重做 + 移动端响应式适配（H5）+ 异常状态 / 属性相克可视化 + 特性 / 天气 / 场地三层战斗倍率 + 宽屏大窗口 + 精简顶部栏（品牌介绍移至窗口下方）+ 跨设备适配（PC/Mac/iOS/Android/平板/横屏）+ 账号密码多角色隔离**（阶段 1/2/4 部分完成），React + TypeScript 前端 / NestJS 后端联调 Demo。
 
 > **v2 玩法改版（2026-11-18）**：应老板要求，已**完全移除第三人称 3D 世界**（WASD 走动 / 可见野怪 / 点地面寻路），改为手游式主面板玩法：
 > `登录 → 主面板（**村庄场景图 + 可点击地标热点**）→ 探索 → 选副本（微风草原 / 潺潺溪谷 / 回声岩洞）→ 静态场景点右下角「探索」→ 概率遇到精灵/物品 → 遇精灵进战斗`。
@@ -399,8 +399,20 @@ Vite 已配 `/api` 代理到后端 **3001**（端口 3000 被 AI Anime 主项目
 21. ~~**全局配色改为靛蓝 / 青绿（P2-视觉）**~~ ✅ **已完成（2026-11-25）**：替换红白品牌主色为靛蓝+青绿+冷米白，保留属性色与金币金色语义；theme-color、HP 低血色同步；内容检查 128/128、视觉与核心 E2E 抽检全绿、`npm run build` 通过。详见「全局配色改为靛蓝/青绿」章节。
 22. ~~**账号密码 + 账号下多角色 + 左侧出战栏（P2-入口/视觉）**~~ ✅ **已完成（2026-11-25）**：开始页 → 账号登录/注册 → 账号角色空间 → 游戏；角色归属于账号并服务端隔离；刷新回开始页、每次只进一个角色；左上角半透明出战徽框只显示当前精灵与顺序，不遮挡场景交互；删除场景欢迎语与三枚信息 chip。详见「开始页多角色 + 左侧出战栏」章节。
 23. ~~**雷霆道馆 BOSS 战 + 第四世代精灵（P2-内容）**~~ ✅ **已完成（2026-11-26）**：新增 3 只岩雷进化链 + 雷霆道馆副本 + 2 章主线剧情；BOSS 高血量/半血换技能池/服务端权威首通奖励；Agnes 双线生成道馆图集与场景图。内容检查 158/158、BOSS E2E 24/24、BOSS 视觉 10/10、全量回归全绿。详见「雷霆道馆 BOSS 战 + 第四世代精灵」章节。
+24. ~~**战斗系统深化：特性 / 天气（P2-玩法）**~~ ✅ **已完成（2026-11-30）**：8 特性 + 6 天气（按物种/种子固定），伤害倍率统一走 `fullMultiplier`（属性相克 × 同属性 × 特性 × 天气 × 减伤），引擎演出与技能卡提示同源；澄明之心免疫异常。内容检查 173/173、特性天气 E2E 25/25、视觉 12/12、全量回归全绿。详见「战斗系统深化：特性 / 天气」章节。
+25. ~~**战斗系统深化：场地（P2-玩法）**~~ ✅ **已完成（2026-11-30）**：8 场地按副本固定（7 副本映射），影响主题属性增伤 ×1.15 与先手速度修正；与天气叠加进 `fullMultiplier`，`isFaster` 纳入场地先手；App 探索→战斗透传 `dungeonId`。内容检查 189/189、场地 E2E 22/22、视觉 13/13、全量回归全绿。详见「场地系统」章节。
+26. ~~**第五世代 + 熔火道馆 BOSS（方向A，P2-内容）**~~ ✅ **已完成（2026-11-30）**：新增 3 只炎凤进化链（31 火苗灵→32 烈羽兽→33 焚天炎帝）+ 熔火深渊/熔火道馆 2 副本 + 熔火 BOSS（Lv50/血3.4/半血焚天形态/首通烈日技能机+顶级球×3）+ 2 章主线剧情续章；Agnes 双线生成道馆图集与场景图。内容检查 189→**199/199**、BOSS E2E 24→**46/46**、BOSS 视觉 10→**22/22**、全量回归全绿。详见「第五世代 + 熔火道馆（方向A）」章节。
+27. ~~**战斗场景升级（方向B，P2-视觉）**~~ ✅ **已完成（2026-11-30）**：命中/治疗飘字（拔群红色放大 + 「效果拔群！」徽章、不佳灰字徽章、治疗绿字）+ 镜头震动（拔群强震/高威力弱震，画布按时间衰减）+ 技能特效按倍率强化（拔群爆裂 26 粒子 + 金色星芒）；纯客户端演出不改结算。内容检查 199→**208/208**、新增视觉 E2E 13/13、全量回归全绿。详见「战斗场景升级（方向B）」章节。
+28. ~~**主界面场景升级（方向B，P2-视觉）**~~ ✅ **已完成（2026-11-30）**：村庄静态图上加氛围层（12 漂浮光点 + 2 云影 + 光束/微光，纯 CSS 确定动画、不吃点击）+ 地标错峰入场动画 + `data-key`；不复活已删的顶部栏/信息 chip，清理死样式。内容检查 208→**213/213**、新增视觉 E2E 13/13、全量回归全绿。详见「主界面场景升级（方向B）」章节。
+29. ~~**养成玩法扩充（方向C，P2-玩法）**~~ ✅ **已完成（2026-12-02）**：羁绊度（出战胜利 +8、满 100，伤害 +10% / 受伤 ×0.92）、个体洗练（洗练石 + 锁定槽位 + 种子校验和）、特性胶囊（8 种个体特性覆盖）、技能遗忘/回忆（遗忘石重置初始技能池并补满 PP）四项全部落地；新增 3 种成长道具并上架商店，旧存档兼容补齐 `bond` / `abilityOverride`。内容检查 213→**229/229**、新增 HTTP 专项 34/34 与视觉专项 17/17、全量回归全绿。详见「养成玩法扩充（方向C）」章节。
 
-**回归基线**：每次改动后跑 `node docs/_content_check.js` + `docs/_e2e_{story,explore,newcontent,audio,portrait,battle,settle,quest,team,capture_retry}.js` + 妖精族专项 `docs/_e2e_ball_matrix.js`（纯 HTTP 概率矩阵，需 3001 新代码）+ 成就专项 `docs/_e2e_achievement.js`（纯 HTTP）+ `docs/_e2e_achievement_ui.js`（UI）+ 养成专项 `docs/_e2e_skill_machine.js`（纯 HTTP）+ `docs/_e2e_skill_machine_ui.js`（UI）+ `docs/_visual_fairy_ui.js`（UI 视觉，需 5180+3001）+ PP/道具专项 `docs/_e2e_pp_items.js`（17/17）+ 移动端视觉专项 `docs/_visual_mobile.js`（375×812，17/17）+ 异常状态专项 `docs/_e2e_status.js`（16/16）+ `docs/_e2e_status_ui.js`（7/7）+ 宽屏大窗口视觉 `docs/_visual_large.js`（1440×1000）+ 跨设备 `docs/_visual_devices.js`（8 视口，61/61）+ MySQL 专项 `docs/_e2e_mysql.js`（21/21，需 3001 以 mysql 模式启动）+ 暂停图标视觉 `docs/_visual_pause.js`（15/15）+ 账号密码与账号下多角色 `docs/_e2e_characters.js`（14/14）+ 道馆 BOSS 专项 `docs/_e2e_boss.js`（24/24，纯 HTTP）+ BOSS 视觉 `docs/_visual_boss.js`（10/10，需 5180+3001）全绿；`_e2e_3d/village/interact` 针对已移除的第三人称玩法（`onNpcInteract` 回调在 v2 未接线），不再作回归项。性能基线用 `node docs/_perf_probe.js`，当前基线：满帧 60fps / JS 堆 ~21MB / 零长任务。
+30. ~~**对战界面 3.0：布局 / 指令栏 / 动画优化（P2-视觉）**~~ ✅ **已完成（2026-12-02）**：技能表与右侧指令栏合并为底部统一控制区，`align-items:stretch` 保证两者严格等高；右侧四指令由竖排大按钮改为 2×2 紧凑图标键（图标 + 全称 + 数量角标），桌面宽度 132px、移动端自动切四键横排；新增施法时场景边框脉冲与对应技能键描边高亮，沿用既有伤害飘字 / 镜头震动 / 技能 banner / Canvas 粒子链路。内容检查 229→**234/234**、新增专项视觉 **18/18**、全量回归全绿。详见「对战界面 3.0 优化」章节。
+
+31. ~~**对战按钮质感与技能演出精修（P2-视觉）**~~ ✅ **已完成（2026-12-02）**：技能键改为属性色徽标 + 左侧色脊 + 立体下沿 + PP 进度细条 + 拔群胶囊徽章；指令键加玻璃高光层、亮边与角标胶囊，hover/active 反馈更明确；技能横幅改属性色渐变并加属性角标，场景脉冲随技能属性变色，伤害数字加描边与拔群冲击缩放。内容检查 234→**235/235**、专项视觉 18→**22/22**、全量回归全绿。详见「对战按钮质感与技能演出精修」章节。
+
+32. ~~**登录注册页视觉升级（P2-入口视觉）**~~ ✅ **已完成（2026-12-02）**：用项目自有 Agnes 模型（`agnes-image-2.5-flash`，双线客户端）生成原创奇幻世界背景 `web/public/art/title_bg.png`；入口画框改为沉浸模式铺满视口、隐藏帮助条与页脚，登录卡片玻璃化并压缩占位（首页 311px / 账号页 400px），按钮加立体渐变与悬浮反馈，移动端无溢出。内容检查 235→**238/238**、专项视觉 **16/16**、全量回归全绿。详见「登录注册页视觉升级」章节。
+
+**回归基线**：每次改动后跑 `node docs/_content_check.js` + `docs/_e2e_{story,explore,newcontent,audio,portrait,battle,settle,quest,team,capture_retry}.js` + 妖精族专项 `docs/_e2e_ball_matrix.js`（纯 HTTP 概率矩阵，需 3001 新代码）+ 成就专项 `docs/_e2e_achievement.js`（纯 HTTP）+ `docs/_e2e_achievement_ui.js`（UI）+ 养成专项 `docs/_e2e_skill_machine.js`（纯 HTTP）+ `docs/_e2e_skill_machine_ui.js`（UI）+ `docs/_visual_fairy_ui.js`（UI 视觉，需 5180+3001）+ PP/道具专项 `docs/_e2e_pp_items.js`（17/17）+ 移动端视觉专项 `docs/_visual_mobile.js`（375×812，17/17）+ 异常状态专项 `docs/_e2e_status.js`（16/16）+ `docs/_e2e_status_ui.js`（7/7）+ 宽屏大窗口视觉 `docs/_visual_large.js`（1440×1000）+ 跨设备 `docs/_visual_devices.js`（8 视口，61/61）+ MySQL 专项 `docs/_e2e_mysql.js`（21/21，需 3001 以 mysql 模式启动）+ 暂停图标视觉 `docs/_visual_pause.js`（15/15）+ 账号密码与账号下多角色 `docs/_e2e_characters.js`（14/14）+ 道馆 BOSS 专项 `docs/_e2e_boss.js`（46/46，纯 HTTP，含雷霆+熔火两场）+ BOSS 视觉 `docs/_visual_boss.js`（22/22，需 5180+3001）+ 特性天气专项 `docs/_e2e_ability.js`（25/25，esbuild 转译 shared 纯逻辑，无需服务）+ 特性天气视觉 `docs/_visual_ability.js`（12/12，需 5180+3001）+ 场地专项 `docs/_e2e_terrain.js`（22/22，纯逻辑）+ 场地视觉 `docs/_visual_terrain.js`（13/13，需 5180+3001）+ 战斗演出视觉 `docs/_visual_battle_fx.js`（13/13，需 5180+3001）+ 主界面场景视觉 `docs/_visual_home_scene.js`（13/13，需 5180+3001）+ 养成扩充专项 `docs/_e2e_growth_expansion.js`（34/34，纯逻辑 + HTTP）+ `docs/_visual_growth_expansion.js`（17/17，需 5180+3001）+ 对战界面 3.0 视觉 `docs/_visual_battle_ui3.js`（22/22，需 5180+3001）+ 入口页视觉 `docs/_visual_title.js`（16/16，需 5180+3001）全绿；`_e2e_3d/village/interact` 针对已移除的第三人称玩法（`onNpcInteract` 回调在 v2 未接线），不再作回归项。性能基线用 `node docs/_perf_probe.js`，当前基线：满帧 60fps / JS 堆 ~21MB / 零长任务。
 
 **服务端改动联调提醒**：`server/` 源码改动后需 `cd server && npm run build` 并重启 3001 进程（非 watch 模式），否则跑的是 `dist/` 旧代码。`npm run start:dev` 才是 --watch 热重载。
 
@@ -419,20 +431,116 @@ Vite 已配 `/api` 代理到后端 **3001**（端口 3000 被 AI Anime 主项目
 - **验证**：内容检查 141→**158/158 PASS**；新增 BOSS 专项 `docs/_e2e_boss.js` **24/24 PASS**（首通奖励/防重复/校验和漏签/身份校验/探索触发/剧情解锁）、`docs/_visual_boss.js` **10/10 PASS**（登场横幅/首领徽章/1056 高血量/半血狂暴/二阶段技能池）。回归全绿：球种矩阵 12/12、成就 21/21、技能机 13/13、异常状态 16/16、探索 19/19、MySQL 21/21、pp_items 17/17、story 12/12、achievement_ui 15/15、team 13/13、switch 11/11、暂停图标 15/15、移动端 17/17、多设备 61/61；`tsc --noEmit`、`vite build`、`nest build` 通过。截图 `docs/_boss_{intro,phase1,phase2}.png`。
 - **测试脚本兼容修复**：账号密码体系改造后，纯 HTTP 专项脚本的登录需带 `legacy:true`（保留“用户名即自动账号”的测试兼容入口），已同步到 `_e2e_{achievement,ball_matrix,mysql,skill_machine,status}.js`。
 
-## 后续开工建议（2026-11-27）
+## 战斗系统深化：特性 / 天气（2026-11-30）
 
-> 第 1 项内容扩充已完成，下一阶段转入战斗系统深化与运维收尾，按建议优先级排序，明天默认从第 1 项开始。
+> 按「后续开工建议（2026-11-27）」第 1 项完成轻量版特性/天气（暂不做场地）。
 
-1. **【推荐先做】战斗系统再深化：特性 / 天气 / 场地**
-   - 给精灵加特性（如烈焰天气加成、鳞片减伤），配合异常状态与属性相克形成配队深度；需扩展类型层、服务端校验和与 UI 展示，风险较高，建议在内容扩充之后做。
-   - 可先做轻量版：战斗前展示双方特性、部分特性影响伤害倍率（服务端按种子复算），暂不做场地。
+- **8 种特性（`shared/gamedata.ts` `ABILITIES`）**：烈焰之心 / 潮汐之息 / 森野之灵 / 雷霆之怒（各自属性技能 ×1.25）、磐石之躯（受伤 ×0.85）、疾风之翼（速度 ×1.15）、澄明之心（免疫异常）、共鸣之律（全技能 ×1.1）。`SPECIES_ABILITIES` 按物种固定映射全部 30 只（随进化改变），不写入个体存档、无需迁移旧档，`speciesAbility()` 缺省回退 resonance。
+- **6 种天气（`WEATHERS`）**：晴朗（无修正）+ 烈日 / 阴雨 / 雷暴 / 沙暴 / 劲风（各增伤一属性 ×1.3、减伤克制属性 ×0.7）。`weatherForSeed(seed)` 按战斗种子确定性选取（晴朗 30%、其余各 14%），用 Murmur3 终 mixing 雪崩混合打散种子——LCG 首输出对相邻种子近似线性会聚集，不能直接取。
+- **伤害倍率统一**：`shared/rules.ts` 新增 `abilityBoost` / `weatherBoost` / `guardMult` / `fullMultiplier`，`calcDamage` 与 `typeMultiplier` 共用 `fullMultiplier`（属性相克 × 同属性 1.3 × 攻击方特性 × 天气 × 防守方减伤），杜绝「显示拔群实际不佳」。引擎 `damage()` 从本地重复公式改为调用共享 `calcDamage`（客户端演出与技能卡提示同源）；**服务端结算仍按结果+种子发奖、不重算伤害**，故本次不改校验和/结算 DTO，旧 E2E 零改动兼容。
+- **澄明之心**：`isStatusImmune()` + 引擎 `tryInflictStatus()` 拦截，命中时播报「澄明之心挡下了…」，异常状态不会写入权威存档。
+- **UI**：双方信息框加「特性」标签行（悬浮显示效果说明），战斗场景右上加天气条（悬浮显示增减伤），技能卡倍率提示纳入天气/特性并保留两位小数。遵循靛蓝青绿主题，移动端天气条缩小并在视口内。截图 `docs/_ability_weather{,_mobile}.png`。
+- **验证**：内容检查 158→**173/173 PASS**；新增特性天气逻辑 E2E `docs/_e2e_ability.js` **25/25 PASS**（esbuild 转译 shared 源码直跑断言，无需服务）、视觉 `docs/_visual_ability.js` **12/12 PASS**（天气条/特性行/悬浮说明/技能倍率/移动端/零 JS 错误）。回归全绿：球种 12、成就 21、技能机 13、异常状态 16、探索 19、剧情 12、BOSS 24、MySQL 21、pp_items 17、team 13、switch 11、capture_retry 17、achievement_ui 15、skill_machine_ui 12、newcontent 6、audio 10、暂停图标 15、BOSS 视觉 10、妖精 UI 12、跨设备 61、移动端 17；`tsc --noEmit`、`vite build`、`nest build` 通过。
+- **顺带修正过时断言**：账号/内容扩充后若干旧脚本写死计数已漂移，本次同步为现值——`_e2e_skill_machine_ui.js` 技能机 10→12、`_e2e_newcontent.js` 图鉴 27→30、`_visual_fairy_ui.js` 图鉴 27→30 / 副本 6→7。`_e2e_portrait.js` 仍有 3 项基于「标题页选性别」旧流程的断言失效（账号改造后性别改在角色创建页），立绘资源/名片等 4 项正常，非本次改动引入，后续单独更新。
 
-2. **运维收尾：MySQL 备份与回滚预案**
-   - 当前迁移脚本是「一次性导入 + 跳过已有」，后续可补 `mysqldump` 定时备份与 local → mysql / mysql → local 双向回滚脚本；切换前仍建议先确认 3001 无残留 node 进程占用。
+## 场地系统（2026-11-30）
 
-3. **BOSS 内容扩展**：在雷霆道馆之外再补 1-2 个道馆 BOSS（不同属性 / 阶段机制），把 BOSS 首通奖励接入成就系统形成长期目标。
+> 按「后续开工建议（2026-12-01）」第 1 项完成场地，与特性/天气共同构成三层战斗环境修正。
 
-> 若临时想先做运维，可跳过第 1 项直接做第 2 项；其余项按序号顺延。
+- **8 种场地（`shared/gamedata.ts` `TERRAINS`）**：平原（无修正）+ 草野 / 浅滩 / 岩窟 / 霜原 / 熔岩 / 花海 / 雷纹台。每种场地给主题属性增伤 ×1.15（花海 ×1.12）并按属性修正先手速度（如岩窟岩系 ×1.12、风系 ×0.9；熔岩焰系 ×1.12、潮系 ×0.9；雷纹台雷系 ×1.15）。**场地按副本固定**（不同于天气按种子随机），映射 `DUNGEON_TERRAIN` 覆盖 7 副本，同时写入 `DungeonDef.terrain` 字段；`terrainForDungeon()` 缺省回退 plain。
+- **规则层**：`terrainBoost` / `terrainSpeed` 加入 `shared/rules.ts`，`fullMultiplier` 扩展为「属性相克 × 同属性 1.3 × 攻击方特性 × 天气 × **场地** × 防守方减伤」，`calcDamage` 与 `typeMultiplier` 同步透传 terrain（仍是 UI 提示与实际伤害同源）。`isFaster` 纳入场地属性先手修正；服务端仍按结果+种子发奖、不重算伤害，故不改校验和/结算 DTO。
+- **链路**：`startBattle(species, level, bossId?, dungeonId?)` 新增副本参数，`BattleView.terrain` 由 `terrainForDungeon(dungeonId)` 设定；App 的 `pendingBattle` 记录 `currentDungeon.current`，探索命中后透传到战斗——BOSS 战（道馆）自动用雷纹台场地。
+- **UI**：天气条与场地条并列堆叠在战斗场景右上（`.env-chip-stack`），各自主题色 + 悬浮效果说明；技能卡倍率提示纳入场地，保留两位小数。移动端缩小双条并确认不与敌方信息框相交。截图 `docs/_terrain_{grass,dojo,mobile}.png`。
+- **验证**：内容检查 173→**189/189 PASS**；新增场地逻辑 E2E `docs/_e2e_terrain.js` **22/22 PASS**、视觉 `docs/_visual_terrain.js` **13/13 PASS**。全量回归全绿（球种12/成就21/技能机13/状态16/探索19/剧情12/BOSS24/MySQL21/pp_items17/team13/switch11/capture_retry9/achievement_ui15/skill_machine_ui12/newcontent6/audio10/status_ui7/暂停15/BOSS视觉10/特性天气25+12/妖精UI12/跨设备61/移动端17）；`tsc --noEmit`、`vite build`、`nest build` 通过。
+- **顺带修正**：特性/天气/BOSS/场地签名演进后，`_content_check.js` 中 4 条写死旧函数签名的断言（BOSS startBattle / 探索传 bossId / calcDamage 共用 / 引擎演出）与 1 条 4 参技能倍率断言同步更新为现值。
+
+## 第五世代 + 熔火道馆（方向A，2026-11-30）
+
+> 用户明确的「下一阶段页面升级 + 内容扩充」三方向 A/B/C 中的 **A 已完成**：第五世代精灵 + 新地图 + 第二道馆 BOSS。B（主界面 / 战斗场景升级）与 C（养成玩法扩充）已完成，见最新「后续开工建议」。
+
+- **新一代精灵（3 只 / 1 条进化链）**：`shared/gamedata.ts` 新增 31 火苗灵（焰）→ Lv.28 → 32 烈羽兽（焰）→ Lv.42 → 33 焚天炎帝（焰，熔火道馆首领）。灵兽种、灵兽球对症。新增 2 个高阶焰系技能 `solarflare`（烈日 威力120 中毒40%）/ `fireblade`（炎刃 威力95 中毒20%）与技能机 `tm_solarflare`（稀有，BOSS 首通掉落 + 商店 620）/ `tm_fireblade`（商店 380）。图集 `spirits_flame.png` 为 sheet4 = 3×1 横排，`SPIRIT_CELL` 31/32/33 映射三格；新增 `ART.sceneFlame`。
+- **两个新副本（`shared/dungeons.ts`）**：`ember` 熔火深渊（Lv.41-50，`story:dojo_triumph:read` 解锁，掉落高级球/大活力草）、`flame` 熔火道馆（Lv.46-54，`story:ember_call:read` 解锁，`bossId: 'flame_dojo'`，`bossRate: 0.35`），场地均为熔岩。`DUNGEON_TERRAIN` 补 ember/flame → magma。
+- **BOSS 配置 `shared/bosses.ts`**：`flame_dojo`（焚天炎帝 Lv.50、血量倍率 3.4、半血阈值 0.5、一阶段 `[fireblade,inferno,gust]` → 二阶段 `[solarflare×2,fireblade,inferno]`、首通奖励 900 灵石 + 烈日技能机 + 顶级灵兽球×3）。服务端通过 `isBossId()` 白名单自动支持，无需硬编码；探索按 `bossRate` 触发，物种/等级由配置下发。
+- **剧情续章（`shared/story.ts`）**：主线 8→10 章，第九章「南境的火光」（读完雷霆之证解锁，顶级球×2）与终章「焚天之证」（`boss:flame_dojo:cleared` 解锁，顶级球×5）。
+- **素材（Agnes 双线真实生成）**：`spirits_flame.png`（三只火凤进化链，纯白底 3 列）、`scene_flame.png`（熔火道馆 / 岩浆瀑布 / 火光，无人物无文字），生成脚本 `docs/_gen_flame.js`，双站点并行生成并人工验收。
+- **验证**：内容检查 189→**199/199 PASS**；`docs/_e2e_boss.js` 扩至 **46/46 PASS**（新增熔火首通奖励/防重复/校验和漏签/身份校验/探索触发/剧情 9-10 章解锁 22 项）、`docs/_visual_boss.js` 扩至 **22/22 PASS**（熔火登场横幅/1163 高血量/熔岩场地条/半血焚天形态/二阶段烈日技能池）。**顺带修正旧脚本写死计数**：`_e2e_story.js` 8→10 章、`_e2e_explore.js` 7→9 副本、`_e2e_newcontent.js` 图鉴 30→33、`_e2e_skill_machine_ui.js` 技能机 12→14、`_visual_fairy_ui.js` 图鉴 30→33 / 副本 7→9。截图 `docs/_flame_boss_{intro,phase1,phase2}.png`。
+
+## 战斗场景升级（方向B，2026-11-30）
+
+> 用户确认的 A/B/C 三方向中 **B 的战斗场景部分已完成**：强化技能特效、伤害数字动画、镜头震动、属性克制演出。均为客户端演出，**不改存档结构、不改结算 DTO / 校验和、不碰服务端**。
+
+- **伤害飘字（`engine.ts` `damageFx`）**：`BattleView` 新增 `damageFx: { seq, amount, side, kind, eff, startAt }` 与 `shakeFx: { seq, power, startAt }`；命中/治疗/敌方伤害三处统一走 `spawnHitFx()`，`eff` 按 `mult>=2 → super / <=0.5 → weak / 其余 normal` 判定，`seq` 递增让 React 每次重挂载重播动画。`BattleUI` 新增 `DamageFloat` 组件：`dmg-enemy/dmg-ally` 定位在受击方旁，`dmg-super` 红色 40px 放大 + 「效果拔群！」徽章，`dmg-weak` 灰字 + 「效果不佳…」徽章，治疗显示绿色 `+N`。
+- **镜头震动（`App.tsx` 画布）**：`shakeFx` 由拔群(`power=1`)或高威力伤害(`>=60`, `power=0.5`)触发；渲染循环按 `el/dur` 线性衰减算 `shakeX/Y`，`ctx.translate()` 整体位移，360ms 内衰减到 0，不影响 UI 命中区。
+- **技能特效按倍率强化（`battleFx.ts`）**：`SkillFx` 新增 `mult`（由 `spawnSkillFx` 用 `monsterTypeMultiplier()` 透传，与技能卡提示同源）；`drawImpact` 拔群时白色闪光/冲击环放大 1.45×、粒子 16→26、加金色星芒十字，不佳时缩到 0.8×。
+- **主题与移动端**：飘字沿用靛蓝青绿语义（伤害深蓝灰、拔群暖红、治疗绿、不佳灰），移动端飘字限定在 `.battle-scene` 内、字号 24/32px 缩小，不与信息框重叠。截图 `docs/_battle_fx_{super,heal,mobile}.png`。
+- **验证**：内容检查 199→**208/208 PASS**；新增 `docs/_visual_battle_fx.js` **13/13 PASS**（拔群飘字+徽章/强震动/技能 mult 透传/不佳灰字/治疗绿字/移动端布局/零错误）。全量回归全绿：`_e2e_{ability25,terrain22,ball_matrix12,achievement21,skill_machine13,status16,boss46,story12,explore19,newcontent6,quest,team13,switch11,capture_retry17,settle,battle,achievement_ui15,skill_machine_ui12,status_ui7,characters14,pp_items17,mysql21}` + 视觉 `{terrain13,fairy12,mobile17,pause15,boss22,ability12}`；`npm run build` 通过。
+- **踩坑**：视觉 E2E ① 敌方速度更快会抢先出手覆盖 `skillFx`，倍率需在 `useSkill` 同步调用后立即读取；② 本作属性表水系打水系是 ×1 而非 ×0.5，「效果不佳」要用岩系精灵带水系技能打木系（×0.5）。
+
+## 主界面场景升级（方向B，2026-11-30）
+
+> B 方向的主界面部分已完成。此前用户明确「删除顶部栏 / 场景信息 chip，让画面成为视觉焦点」，故本次**不堆信息**，改为让静态村庄图"活起来"+ 地标精修。
+
+- **氛围层（`SceneAmbience.tsx`）**：在 `.home-scene` 上叠一层纯装饰氛围——12 个漂浮光点（`ambFloat`，固定数组定位不用 `Math.random`，每帧稳定）+ 2 片缓慢漂移云影（`ambCloudA/B`）+ 斜向柔和光束（`ambBeam`）+ 青绿微光（`ambShimmer`）。整层 `pointer-events:none` + `aria-hidden`，完全不吞热点点击、不进无障碍树。
+- **地标精修**：6 个热点补 `data-key`（shop/story/quest/team/dex/explore，便于 E2E 与埋点定位），按序 0.09s 错峰入场（`spotEnter` 淡入+缩放），保持精灵球风格与悬停说明。
+- **不复活已删元素**：E2E 显式断言 `.scene-status` / `.scene-greeting` 不存在；顺手删掉 CSS 里遗留的 `.scene-{status,greeting,hi,line,lead}` 桌面与移动端死样式（此前只删了 JSX，样式残留）。
+- **移动端**：光束收窄、云影降模糊、光点从 12 减到 8（`:nth-of-type(n+13)` 隐藏），地标仍在场景内。截图 `docs/_home_scene_{ambience,mobile}.png`。
+- **验证**：内容检查 208→**213/213 PASS**；新增 `docs/_visual_home_scene.js` **13/13 PASS**（氛围层渲染/不吃点击/data-key/入场动画/已删元素未复活/热点可点/移动端光点减少/零错误）。全量回归全绿（HTTP 7 组 + UI 21 组 + 视觉 8 组）；`npm run build` 通过。
+
+## 养成玩法扩充（方向C，2026-12-02）
+
+> 用户确认四项全做：羁绊度、个体洗练、特性胶囊、技能遗忘/回忆。A/B/C 三方向至此全部完成。
+
+- **数据模型与旧档兼容**：`Monster` 新增可选 `bond`（0-100）与 `abilityOverride`（8 种特性之一或 null）。服务端 `store.ts` 的 `ensureSaveShape()` 与前端 `migrateSave()` 读取旧档时补齐 `bond=0` / `abilityOverride=null`，非法值裁剪或回退；新增精灵 `makeMonster()` 默认带这两个字段。新增 DTO：`GrowthRerollDto/Result`、`GrowthAbilityDto/Result`、`GrowthResetDto/Result`。
+- **羁绊度**：战斗胜利时服务端按权威存档给出战且存活的精灵 `+8`（上限 100）。`shared/rules.ts` 新增 `bondOf/bondTier/bondAttackMult/bondGuardMult/bondBonusText/gainBond`；满级伤害 ×1.1、受到伤害 ×0.92。`fullMultiplier()` 末尾新增可选 `attacker/defender` 参数，`calcDamage()` 与 `monsterTypeMultiplier()` 同时传实例；只传物种 id 的旧调用保持原公式，旧 E2E 零改动兼容。`isFaster()` 同时纳入特性速度（疾风之翼 ×1.15，支持个体覆盖）。
+- **特性胶囊**：`ability_capsule` 消耗 1 枚，把个体 `abilityOverride` 切到指定 id；`monsterAbility()` 优先覆盖、否则回退 `speciesAbility(species)`。异常免疫、属性增伤、减伤、先手全部走个体有效特性；重复切换为当前特性或物种固有特性直接拒绝，避免浪费道具。
+- **个体洗练**：`reroll_stone` 消耗 1 枚，客户端只上报 `monsterId/lock/seed/clientChecksum`；服务端复算校验和后用 `rerollIv(seed, lock, iv)` 重算未锁定项（0-15，同种子确定、至少一项变化），锁定项保持不变，随后按新 IV 重算 `maxHp` 并同步当前 HP。lock 仅接受 0-3 且不可全锁，假精灵/无库存/校验和篡改均拒绝。
+- **技能遗忘/回忆**：`forget_stone` 消耗 1 枚，服务端把技能重置为物种当前形态默认池并补满全部 PP，技能机自定义技能可一键还原。
+- **道具与商店**：`gamedata.ts` 新增洗练石（◈180）/ 特性胶囊（◈260）/ 遗忘石（◈160），`maps.ts` 上架，背包新增「养成成长」分组。
+- **UI**：精灵详情顶部显示羁绊心形（每 20 一颗，共 5 颗）+ 数值 + 实际加成文案；特性行显示有效特性与「胶囊」标记，展开可切换 8 种特性（含恢复物种默认）；IV 每项带锁定勾选框与洗练按钮；技能区带遗忘石回忆按钮，技能机学习保留。移动端能力选择改单列、触摸目标 ≥40px。截图 `docs/_growth_expansion_{detail,reroll,shop}.png`。
+- **验证**：内容检查 213→**229/229 PASS**；新增 `docs/_e2e_growth_expansion.js` **34/34 PASS**（纯逻辑 + HTTP：覆盖优先级/羁绊公式/洗练确定性/校验和/库存/白名单/羁绊结算/旧档兼容）与 `docs/_visual_growth_expansion.js` **17/17 PASS**（详情展示/三项交互实时刷新/背包商店分组/零错误）。全量回归全绿：能力 25、场地 22、成长 34、技能机 13、BOSS 46、剧情 12、探索 19、新内容 6；视觉能力 12、场地 13、战斗演出 13、主界面 13、技能机 UI 12、妖精 UI 12、BOSS 22、异常状态 UI 7、队伍截图均通过；`npm run build` 通过。
+- **顺带修正**：`_content_check.js` 中因函数签名演进过时的 6 条断言（PP 迁移、状态免疫、技能倍率、terrain 透传、spawnSkillFx、战斗 UI 倍率）同步为现值；`docs/_visual_team.js` 背包截图原来会点到库存为 0 的 `herb_small`（按钮 disabled），改为取第一个可用道具按钮。
+
+## 对战界面 3.0 优化（2026-12-02）
+
+> 用户要求：优化对战界面，包括对战动画、技能表、右侧指令栏；指令栏与技能表等高；四个按钮换紧凑展示方式但仍能理解作用。
+
+- **布局重构**：`BattleUI.tsx` 把原来「场景 + 消息 + 左下技能表 + 右侧通高竖栏」改为「场景 + 消息 + 底部 `.battle-controls`」。技能表 `.battle-skillbar` 与指令栏 `<aside className="battle-rail">` 放进同一个 CSS grid（`grid-template-columns:minmax(0,1fr) 132px` + `align-items:stretch`），两者共享同一行高度，实测 116px / 116px 严格等高；桌面不再出现右侧大片空白。
+- **指令栏 2×2**：右侧四键由整行大按钮改为 `repeat(2,1fr) × repeat(2,1fr)` 紧凑宫格，每键保留 `rail-ico` 图标 + `rail-label` 全称 + `rail-count` 角标（可战数 / 球数 / 道具数 / 逃跑率），配色区分换精灵（蓝）、精灵球（靛）、道具（绿）、逃跑（灰）；`title` 提供完整说明。删除旧 `rail-cap` / `rail-foot`。
+- **技能表**：技能键保持 4 列属性色卡，显示威力 / PP / 倍率徽章，PP 归零置灰禁用；新增施法态 `skill-casting` 描边动画，与当前技能 id 绑定。
+- **动画**：新增 `sceneCastPulse`（场景内描边脉冲）与 `skillCastGlow`（技能键描边辉光）两组 CSS 动画，复用 `battle.skillFx` 状态，不参与服务端结算；与既有伤害飘字、镜头震动、技能横幅、Canvas 粒子并存。
+- **响应式**：桌面 / 平板并列等高；≤560px 移动端改为技能 2×2 + 底部四键横排，触摸目标实测 82×54 / 169×61，无横向溢出；矮屏横屏清理两条失效的 flex 规则，改为有效的 grid / 间距调整。
+- **验证**：内容检查 229→**234/234 PASS**；新增 `docs/_visual_battle_ui3.js` **18/18 PASS**（等高、2×2、图标文案角标、施法脉冲与高亮、移动端横排与触摸目标、零 JS 错误），截图 `docs/_battle_ui3_{desktop,casting,mobile}.png`。回归全绿：战斗演出 13/13、移动端 17/17、跨设备 61/61、成长 34/34、特性 25/25、场地 22/22、BOSS 46/46、技能机 13/13、剧情 12/12、探索 19/19、新内容 6/6、PP/道具 17/17、换精灵 11/11、捕捉重试 9/9；`npm run build` 通过。
+- **顺带修正**：`docs/_e2e_capture_retry.js` 原来靠随机捕获率，首球一旦成功就跳过「失败后重试」断言；改为固定 `battleSeed=829` 保证首球挣脱（roll≈0.90 > 捕获率 ≤0.30），回归稳定 9/9。
+
+## 对战按钮质感与技能演出精修（2026-12-02）
+
+> 用户要求：按当前布局继续优化对战页面所有内容样式与技能表现效果，重点重做不好看的按钮样式。布局、DOM 类名与技能文案结构保持不变，不影响服务端结算。
+
+- **技能键**：属性徽标从纯色圆点改为带属性字（焰/潮/木/雷/岩/风/常）的立体方块；按键左侧加属性色脊、底部加 PP 进度细条（`--pp-pct` 渲染时夹紧到 0-100%），威力改为属性色胶囊，效果拔群 / 不佳改为彩色小徽章；PP 耗尽统一灰阶态。加入 hover 抬升、active 下压与施法描边辉光。
+- **指令键**：2×2 四键保留图标 + 全称 + 角标，新增斜向玻璃高光层、亮边、立体下沿与胶囊角标；配色更鲜明（蓝 / 靛 / 绿 / 灰），hover 抬升发光、按下回弹，锁定态降饱和。
+- **技能表现**：技能横幅换属性色渐变 + 白色内高光 + 右上角「属性系」角标（`data-type`）；场景施法脉冲由固定靛蓝改为随技能属性色变化（`--cast-light`）；伤害数字加白色描边，拔群额外放大、冲击缩放与暖色外发光。Canvas 蓄力 → 飞行 → 爆裂与镜头震动链路保持不变。
+- **信息卡**：敌我信息框改白→淡蓝渐变 + 亮边 + 属性色顶条，与底部控制区风格统一。
+- **验证**：内容检查 234→**235/235 PASS**；`docs/_visual_battle_ui3.js` 18→**22/22 PASS**（新增属性徽标文字、PP 进度变量与进度条、指令键高光层、横幅属性角标断言），截图 `docs/_battle_ui3_{desktop,casting,mobile}.png`。全量回归全绿：战斗演出 13/13、移动端 17/17、跨设备 61/61、PP/道具 17/17、换精灵 11/11、捕捉重试 9/9、BOSS 46/46、战斗 E2E 通过；`npm run build` 通过。
+- **顺带修正**：技能 PP 百分比在异常存档（PP > 上限）下会算出 400%，渲染侧夹紧到 100%，视觉脚本同步收紧断言。
+
+## 登录注册页视觉升级（2026-12-02）
+
+> 用户要求：登录注册页占位大、样式难看，用符合精灵物语项目的图片做背景，让第一眼就有继续游玩的感觉；并指定用项目自有模型生成。
+
+- **背景图**：用 `docs/_agnes_dual.js` 调用用户自己的 Agnes 模型 `agnes-image-2.5-flash`（国际站线路，凭证读 `server/.env`），生成 1536×1024 原创奇幻世界 `web/public/art/title_bg.png`：青空、湖泊、藤蔓石拱、浮空岛、草甸与晶花，靛蓝 / 青绿 / 米白配色与游戏主界面一致，中央留出放卡片的空间，无文字水印。
+- **沉浸布局**：`.stage.title-stage` 让入口画框铺满可用视口并居中，隐藏入口阶段的「玩法说明」与页脚介绍，减少无关占位；`.frame.title-frame` 取消固定宽高比、加大圆角与阴影。背景图 `cover` 铺底并叠一层渐变保证文字可读。
+- **卡片与按钮**：标题卡改半透明玻璃（blur 12px）+ 亮边 + 更柔和的深投影，首页卡高 311px、账号页 400px（改造前约 350px 且浮在空白画框中）；标题/副标题收紧字号与间距，输入框加聚焦光圈，主按钮加内高光、立体下沿与悬浮提亮，返回/切换等次级按钮统一质感。移动端卡片高 282px、背景取景左移保留石拱与湖面，按钮 260×44。
+- **验证**：内容检查 235→**238/238 PASS**；新增 `docs/_visual_title.js` **16/16 PASS**（背景图与 cover、沉浸布局、卡片紧凑、登录/注册切换、输入框、创建角色入口、移动端无溢出与触摸目标、零错误），截图 `docs/_title_visual_{intro,account,create,mobile}.png`。全量回归全绿：角色 14/14、立绘 7/7、MySQL 21/21、战斗 UI 22/22、战斗演出 13/13、移动端 17/17、跨设备 61/61、BOSS 46/46 等；`npm run build` 通过。
+- **顺带修正**：① `_e2e_portrait.js` 三条旧「标题选性别」断言改为新建角色页流程（预览区 `.preview-halo img` + `.gender-opt`），兼容入口补按所选性别纠正服务端预建存档，7/7 通过；② `_e2e_mysql.js` 夹具方向 C 后未补 `bond` / `abilityOverride`，导致「冲突后权威存档未被旧设备覆盖」误报，补齐后 21/21；③ `_visual_battle_ui3.js` 施法高亮断言受敌方抢先出手干扰，改为新开一场战斗后验证，稳定 22/22。
+
+## 后续开工建议（2026-12-02 用户确认方向）
+
+> 用户明确：下一步「大改造」**不是**服务端权威战斗 / 上线 / 防作弊，而是**游戏页面进入下一阶段升级 + 增加内容**。按 A/B/C 三方向推进，D 剧情与世界观扩充本次延后。**A、B、C 均已完成。**
+
+1. **方向D · 剧情与世界观扩充**：默认下一步，C 完成后再排期。
+2. **非阻塞技术债**：命中率系统（技能 `acc` 未参与判定）与 MySQL 备份回滚预案可作为穿插项。`_e2e_portrait.js` 的旧标题选性别断言已于 2026-12-02 改为新建角色页流程，7/7 通过。
+
+> 命中率系统 / 运维收尾保留为可选穿插项，不再作为默认下一步；其余按 A→B→C→D 顺序推进。
 
 ## 说明
 

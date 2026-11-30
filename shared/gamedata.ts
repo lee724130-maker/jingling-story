@@ -24,6 +24,108 @@ export const TYPE_CHART: Record<string, Record<string, number>> = {
   normal:  {}
 };
 
+/* ---- 特性（战斗系统深化 2026-11-30；方向C 2026-12-02 起支持个体覆盖）----
+ * 物种有固定特性（同种族值/属性，随进化改变）；特性胶囊可为单个精灵写入 abilityOverride，
+ * 覆盖物种特性。旧存档缺省无覆盖，读取时补齐为 null。
+ * 效果为纯数值修正：属性增伤 / 全伤害加成 / 受到伤害减免 / 速度加成 / 免疫异常。 */
+export type AbilityId = 'blaze' | 'torrent' | 'verdant' | 'thunder' | 'sturdy' | 'swift' | 'clarity' | 'resonance';
+export interface Ability {
+  id: AbilityId; name: string; icon: string; color: string; desc: string;
+  boostType?: ElementType;  // 该属性技能增伤
+  boostMult?: number;       // 增伤倍率
+  allMult?: number;         // 全技能伤害倍率
+  guard?: number;           // 受到伤害倍率（<1 减伤）
+  speed?: number;           // 先手速度倍率
+  immuneStatus?: boolean;   // 免疫异常状态
+}
+export const ABILITIES: Record<AbilityId, Ability> = {
+  blaze:     { id: 'blaze',     name: '烈焰之心', icon: '焰', color: '#e8663c', desc: '焰系技能威力 ×1.25', boostType: 'fire',    boostMult: 1.25 },
+  torrent:   { id: 'torrent',   name: '潮汐之息', icon: '潮', color: '#3c8ce8', desc: '潮系技能威力 ×1.25', boostType: 'water',   boostMult: 1.25 },
+  verdant:   { id: 'verdant',   name: '森野之灵', icon: '森', color: '#4fb05a', desc: '木系技能威力 ×1.25', boostType: 'wood',    boostMult: 1.25 },
+  thunder:   { id: 'thunder',   name: '雷霆之怒', icon: '雷', color: '#d1a32b', desc: '雷系技能威力 ×1.25', boostType: 'thunder', boostMult: 1.25 },
+  sturdy:    { id: 'sturdy',    name: '磐石之躯', icon: '岩', color: '#a08963', desc: '受到伤害 ×0.85', guard: 0.85 },
+  swift:     { id: 'swift',     name: '疾风之翼', icon: '疾', color: '#63b6b0', desc: '速度 ×1.15，更容易先手', speed: 1.15 },
+  clarity:   { id: 'clarity',   name: '澄明之心', icon: '净', color: '#b5478f', desc: '免疫异常状态', immuneStatus: true },
+  resonance: { id: 'resonance', name: '共鸣之律', icon: '律', color: '#7d6cc9', desc: '全技能威力 ×1.1', allMult: 1.1 }
+};
+export const ABILITY_IDS = Object.keys(ABILITIES) as AbilityId[];
+export function isAbilityId(v: unknown): v is AbilityId {
+  return typeof v === 'string' && Object.prototype.hasOwnProperty.call(ABILITIES, v);
+}
+/** 物种→特性映射（按物种固定，覆盖全部 33 只；缺省回退 resonance） */
+export const SPECIES_ABILITIES: Record<number, AbilityId> = {
+  1: 'blaze', 2: 'blaze', 3: 'torrent', 4: 'torrent', 5: 'verdant', 6: 'verdant',
+  7: 'thunder', 8: 'swift', 9: 'sturdy', 10: 'sturdy', 11: 'swift', 12: 'swift',
+  13: 'blaze', 14: 'blaze', 15: 'torrent', 16: 'sturdy', 17: 'verdant', 18: 'verdant',
+  19: 'verdant', 20: 'verdant', 21: 'clarity', 22: 'torrent', 23: 'torrent', 24: 'resonance',
+  25: 'thunder', 26: 'swift', 27: 'clarity', 28: 'sturdy', 29: 'sturdy', 30: 'sturdy',
+  31: 'blaze', 32: 'blaze', 33: 'blaze'
+};
+export function speciesAbility(species: number): AbilityId {
+  return SPECIES_ABILITIES[species] || 'resonance';
+}
+
+/* ---- 个体养成参数（方向C，前后端共用）----
+ * 羁绊度：战斗胜利后出战精灵获得，满级 100；提供最多 +10% 伤害 / -8% 受伤。
+ * 洗练石：服务端按种子重算 4 项 IV，锁定项保持不变；上限 15。 */
+export const GROWTH_CONFIG = {
+  bondMax: 100,
+  bondWinGain: 8,
+  bondAttackMax: 0.10,
+  bondGuardMax: 0.08,
+  ivMax: 15
+} as const;
+
+/* ---- 天气（战斗系统深化 2026-11-30）----
+ * 每场战斗开始时按种子确定性选一种天气，双方技能与 UI 提示共用同一倍率表。 */
+export type WeatherId = 'clear' | 'sun' | 'rain' | 'storm' | 'sand' | 'wind';
+export interface Weather {
+  id: WeatherId; name: string; icon: string; color: string; light: string; desc: string;
+  boost?: Partial<Record<ElementType, number>>;
+}
+export const WEATHERS: Record<WeatherId, Weather> = {
+  clear: { id: 'clear', name: '晴朗', icon: '○', color: '#7d8aa0', light: '#eef1f5', desc: '无天气修正' },
+  sun:   { id: 'sun',   name: '烈日', icon: '☀', color: '#e8663c', light: '#fff0e4', desc: '焰系 ×1.3 / 潮系 ×0.7', boost: { fire: 1.3, water: 0.7 } },
+  rain:  { id: 'rain',  name: '阴雨', icon: '☂', color: '#3c8ce8', light: '#e8f2ff', desc: '潮系 ×1.3 / 焰系 ×0.7', boost: { water: 1.3, fire: 0.7 } },
+  storm: { id: 'storm', name: '雷暴', icon: 'ϟ', color: '#d1a32b', light: '#fff8dc', desc: '雷系 ×1.3 / 岩系 ×0.7', boost: { thunder: 1.3, rock: 0.7 } },
+  sand:  { id: 'sand',  name: '沙暴', icon: '≋', color: '#a08963', light: '#f6f1e7', desc: '岩系 ×1.3 / 风系 ×0.7', boost: { rock: 1.3, wind: 0.7 } },
+  wind:  { id: 'wind',  name: '劲风', icon: '≈', color: '#63b6b0', light: '#e8f8f6', desc: '风系 ×1.3 / 木系 ×0.7', boost: { wind: 1.3, wood: 0.7 } }
+};
+export const WEATHER_IDS = Object.keys(WEATHERS) as WeatherId[];
+
+/* ---- 场地（战斗系统深化 2026-12-01）----
+ * 场地按副本固定（每个副本一种地形），与随机天气互补：
+ *  - 天气影响属性伤害倍率（增/减伤）
+ *  - 场地影响「先手速度」与「命中率」，并给该副本主题属性小幅增伤
+ * 服务端仍按结果+种子发奖、不重算伤害，故场地只作用于客户端演出/提示。 */
+export type TerrainId = 'plain' | 'grass' | 'shore' | 'cave' | 'frost' | 'magma' | 'bloom' | 'dojo';
+export interface Terrain {
+  id: TerrainId; name: string; icon: string; color: string; light: string; desc: string;
+  /** 主题属性增伤（与天气叠加） */
+  boost?: Partial<Record<ElementType, number>>;
+  /** 先手速度修正（按出战精灵属性）：克制属性抢先、迟钝属性让先 */
+  speed?: Partial<Record<ElementType, number>>;
+}
+export const TERRAINS: Record<TerrainId, Terrain> = {
+  plain: { id: 'plain', name: '平原', icon: '▤', color: '#7d8aa0', light: '#eef1f5', desc: '开阔平地 · 无场地修正' },
+  grass: { id: 'grass', name: '草野', icon: '❋', color: '#4fb05a', light: '#e8f7e9', desc: '木系 ×1.15 · 木/风系先手 +10%', boost: { wood: 1.15 }, speed: { wood: 1.1, wind: 1.1 } },
+  shore: { id: 'shore', name: '浅滩', icon: '≈', color: '#3c8ce8', light: '#e8f2ff', desc: '潮系 ×1.15 · 潮系先手 +10%', boost: { water: 1.15 }, speed: { water: 1.1 } },
+  cave:  { id: 'cave',  name: '岩窟', icon: '▦', color: '#a08963', light: '#f6f1e7', desc: '岩系 ×1.15 · 岩系先手 +12%，风系 -10%', boost: { rock: 1.15 }, speed: { rock: 1.12, wind: 0.9 } },
+  frost: { id: 'frost', name: '霜原', icon: '❄', color: '#7dd8f5', light: '#eafaff', desc: '潮系 ×1.15 · 风系先手 -12%', boost: { water: 1.15 }, speed: { wind: 0.88 } },
+  magma: { id: 'magma', name: '熔岩', icon: '▲', color: '#e8663c', light: '#ffefe6', desc: '焰系 ×1.15 · 焰系先手 +12%，潮系 -10%', boost: { fire: 1.15 }, speed: { fire: 1.12, water: 0.9 } },
+  bloom: { id: 'bloom', name: '花海', icon: '✿', color: '#c79bff', light: '#f5edff', desc: '妖精场地 · 木系 ×1.12，木/妖精系先手 +8%', boost: { wood: 1.12 }, speed: { wood: 1.08 } },
+  dojo:  { id: 'dojo',  name: '雷纹台', icon: 'ϟ', color: '#d1a32b', light: '#fff8dc', desc: '道馆试炼 · 雷系 ×1.15，雷系先手 +15%', boost: { thunder: 1.15 }, speed: { thunder: 1.15 } }
+};
+export const TERRAIN_IDS = Object.keys(TERRAINS) as TerrainId[];
+/** 副本 id → 场地（固定映射；缺省回退 plain） */
+export const DUNGEON_TERRAIN: Record<string, TerrainId> = {
+  meadow: 'grass', stream: 'shore', cavern: 'cave', glacier: 'frost',
+  volcano: 'magma', fairy: 'bloom', dojo: 'dojo', ember: 'magma', flame: 'magma'
+};
+export function terrainForDungeon(dungeonId: string | undefined): TerrainId {
+  return (dungeonId && DUNGEON_TERRAIN[dungeonId]) || 'plain';
+}
+
 import type { StatusId } from './types';
 
 /** 异常状态定义：中毒每回合扣血、麻痹降速且可能无法行动、睡眠无法行动。
@@ -64,7 +166,10 @@ export const SKILLS: Record<string, Skill> = {
   heal:     { name: '回春', type: 'normal',  power: 0,  acc: 100, pp: 10, kind: 'heal', value: 0.5 },
   // 道馆 BOSS 专属高阶技能（雷霆试炼）
   thunderstorm:{ name:'雷暴', type:'thunder', power: 120, acc: 75, pp: 5, kind:'dmg', status:'paralysis', statusRate: 0.40 },
-  quake:    { name:'地动', type:'rock',     power: 95, acc: 85, pp: 5,  kind:'dmg', status:'paralysis', statusRate: 0.20 }
+  quake:    { name:'地动', type:'rock',     power: 95, acc: 85, pp: 5,  kind:'dmg', status:'paralysis', statusRate: 0.20 },
+  // 熔火道馆专属高阶技能（第五世代 · 炎凤链）
+  solarflare:{ name:'烈日', type:'fire',   power: 120, acc: 75, pp: 5, kind:'dmg', status:'poison', statusRate: 0.40 },
+  fireblade: { name:'炎刃', type:'fire',   power: 95, acc: 85, pp: 5, kind:'dmg', status:'poison', statusRate: 0.20 }
 };
 
 export interface Species {
@@ -106,7 +211,11 @@ export const MONSTERS: Record<number, Species> = {
   // —— 第四世代（道馆主题：岩雷守护者三形态，灵兽种；最终形态为雷霆道馆 BOSS）——
   28: { id: 28, name: '磐石童', type: 'rock',    base: { hp: 56, atk: 52, def: 68, spd: 38 }, skills: ['tackle','rockfall'],                 evolve: { lv: 28, to: 29 }, shape: 'rock',    desc: '把小石块当作蛋抱着睡，梦里都在练习翻滚。' },
   29: { id: 29, name: '岩雷卫', type: 'rock',    base: { hp: 78, atk: 78, def: 96, spd: 58 }, skills: ['rockfall','quake','spark','tackle'],   evolve: { lv: 42, to: 30 }, shape: 'rock',    desc: '岩甲缝隙间流淌着淡蓝的电纹，越愤怒越亮。' },
-  30: { id: 30, name: '霆岳王', type: 'thunder', base: { hp: 118, atk: 108, def: 104, spd: 92 }, skills: ['thunderstorm','bolt','quake','avalanche'], evolve: null, shape: 'rock', desc: '雷霆道馆的守护神，半血时雷云缠身进入狂暴形态。' }
+  30: { id: 30, name: '霆岳王', type: 'thunder', base: { hp: 118, atk: 108, def: 104, spd: 92 }, skills: ['thunderstorm','bolt','quake','avalanche'], evolve: null, shape: 'rock', desc: '雷霆道馆的守护神，半血时雷云缠身进入狂暴形态。' },
+  // —— 第五世代（熔火主题：炎凤三形态，灵兽种；最终形态为熔火道馆 BOSS）——
+  31: { id: 31, name: '火苗灵', type: 'fire', base: { hp: 54, atk: 58, def: 42, spd: 64 }, skills: ['tackle','ember'], evolve: { lv: 28, to: 32 }, shape: 'flame', desc: '头顶的火苗会随着心情摇曳，开心时窜得老高。' },
+  32: { id: 32, name: '烈羽兽', type: 'fire', base: { hp: 78, atk: 86, def: 62, spd: 96 }, skills: ['ember','fireblade','gust','tackle'], evolve: { lv: 42, to: 33 }, shape: 'flame', desc: '展开双翼时，层叠的焰羽会拖出一道炽热的弧光。' },
+  33: { id: 33, name: '焚天炎帝', type: 'fire', base: { hp: 116, atk: 112, def: 100, spd: 104 }, skills: ['solarflare','fireblade','inferno','gust'], evolve: null, shape: 'flame', desc: '熔火道馆的守护神，展翼时如烈焰遮蔽半空，半血时进入焚天形态。' }
 };
 
 /** 物种种族：省略 race 的默认为灵兽种（现有 18 只），妖精族显式标注 fairy */
@@ -119,7 +228,8 @@ export const SPIRIT_LAYOUT: { cols: number; rows: number }[] = [
   { cols: 3, rows: 2 }, // sheet 0
   { cols: 3, rows: 2 }, // sheet 1
   { cols: 3, rows: 3 }, // sheet 2 妖精族
-  { cols: 3, rows: 1 }  // sheet 3 道馆世代（3 只一横排）
+  { cols: 3, rows: 1 }, // sheet 3 道馆世代（3 只一横排）
+  { cols: 3, rows: 1 }  // sheet 4 熔火世代（3 只一横排）
 ];
 
 /** 6 种球：灵兽球系抓灵兽种对症，妖精球系抓妖精种对症；错配按 0.6 系数衰减 */
@@ -151,7 +261,9 @@ export const SKILL_MACHINES: Record<string, { id: string; name: string; skill: s
   tm_bolt:      { id: 'tm_bolt',      name: '技能机·雷击',   skill: 'bolt',      tier: 2, desc: '教会雷系高阶「雷击」' },
   tm_heal:      { id: 'tm_heal',      name: '技能机·回春',   skill: 'heal',      tier: 3, desc: '教会回复技能「回春」' },
   tm_thunderstorm:{ id:'tm_thunderstorm', name:'技能机·雷暴', skill:'thunderstorm', tier:3, desc:'教会雷系秘传「雷暴」（BOSS 稀有掉落）' },
-  tm_quake:     { id: 'tm_quake',     name: '技能机·地动',   skill: 'quake',     tier: 3, desc: '教会岩系秘传「地动」' }
+  tm_quake:     { id: 'tm_quake',     name: '技能机·地动',   skill: 'quake',     tier: 3, desc: '教会岩系秘传「地动」' },
+  tm_solarflare:{ id: 'tm_solarflare', name: '技能机·烈日', skill: 'solarflare', tier: 3, desc: '教会焰系秘传「烈日」（BOSS 稀有掉落）' },
+  tm_fireblade: { id: 'tm_fireblade',  name: '技能机·炎刃', skill: 'fireblade',  tier: 3, desc: '教会焰系秘传「炎刃」' }
 };
 export type SkillMachineId = keyof typeof SKILL_MACHINES;
 export function isSkillMachineId(v: string): v is SkillMachineId { return Object.prototype.hasOwnProperty.call(SKILL_MACHINES, v); }
@@ -186,8 +298,20 @@ export const ITEMS = {
   tm_bolt: { id: 'tm_bolt', name: '技能机·雷击', desc: '让精灵学会雷击' },
   tm_heal: { id: 'tm_heal', name: '技能机·回春', desc: '让精灵学会回春' },
   tm_thunderstorm: { id: 'tm_thunderstorm', name: '技能机·雷暴', desc: '让精灵学会雷暴（稀有）' },
-  tm_quake: { id: 'tm_quake', name: '技能机·地动', desc: '让精灵学会地动' }
+  tm_quake: { id: 'tm_quake', name: '技能机·地动', desc: '让精灵学会地动' },
+  tm_solarflare: { id: 'tm_solarflare', name: '技能机·烈日', desc: '让精灵学会烈日（稀有）' },
+  tm_fireblade: { id: 'tm_fireblade', name: '技能机·炎刃', desc: '让精灵学会炎刃' },
+  reroll_stone: { id: 'reroll_stone', name: '洗练石', desc: '重算个体值 IV，可锁定不想改变的项目' },
+  ability_capsule: { id: 'ability_capsule', name: '特性胶囊', desc: '把精灵特性切换为指定的 8 种特性之一' },
+  forget_stone: { id: 'forget_stone', name: '遗忘石', desc: '遗忘所学技能，回忆物种初始技能并补满 PP' }
 };
+
+/** 方向C 成长道具白名单（服务端权威消费，前端背包/商店分组） */
+export const GROWTH_ITEM_IDS = ['reroll_stone', 'ability_capsule', 'forget_stone'] as const;
+export type GrowthItemId = typeof GROWTH_ITEM_IDS[number];
+export function isGrowthItem(id: string): id is GrowthItemId {
+  return (GROWTH_ITEM_IDS as readonly string[]).includes(id);
+}
 
 /** 治疗类道具的固定回血量（旧 herb 为按 50% 比例，单独处理） */
 export const HEAL_ITEMS: Record<string, number> = {
@@ -275,12 +399,13 @@ export const ART = {
   sceneGlacier: '/art/scene_glacier.png',
   sceneVolcano: '/art/scene_volcano.png',
   sceneFairy: '/art/scene_fairy.png',
-  sceneDojo: '/art/scene_dojo.png'
+  sceneDojo: '/art/scene_dojo.png',
+  sceneFlame: '/art/scene_flame.png'
 };
 /** 精灵群像图集：sheet 0 = 初代 12 只(3×2)，sheet 1 = 第二世代 6 只(3×2)，
  *  sheet 2 = 妖精族 9 只(3×3)，sheet 3 = 道馆世代 3 只(3×1)。
  *  布局差异见 SPIRIT_LAYOUT，AGNES 生成后覆盖同名文件即可。 */
-export const SPIRIT_SHEETS = [ART.spirits, '/art/spirits2.png', '/art/spirits_fairy.png', '/art/spirits_dojo.png'];
+export const SPIRIT_SHEETS = [ART.spirits, '/art/spirits2.png', '/art/spirits_fairy.png', '/art/spirits_dojo.png', '/art/spirits_flame.png'];
 /** [col, row, sheet]  sheet 省略默认 0（兼容旧写法） */
 export const SPIRIT_CELL: Record<number, [number, number, number?]> = {
   1: [0,0,0], 2: [0,0,0],
@@ -297,7 +422,9 @@ export const SPIRIT_CELL: Record<number, [number, number, number?]> = {
   22: [1,0,2], 23: [1,1,2], 24: [1,2,2],
   25: [2,0,2], 26: [2,1,2], 27: [2,2,2],
   // 道馆世代：spirits_dojo.png 的 3×1 格（磐石童 / 岩雷卫 / 霆岳王）
-  28: [0,0,3], 29: [1,0,3], 30: [2,0,3]
+  28: [0,0,3], 29: [1,0,3], 30: [2,0,3],
+  // 熔火世代：spirits_flame.png 的 3×1 格（火苗灵 / 烈羽兽 / 焚天炎帝）
+  31: [0,0,4], 32: [1,0,4], 33: [2,0,4]
 };
 
 export const TILE = 32;

@@ -82,7 +82,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   const dexSections = await page.$$eval('.dex-section-title', els => els.map(e => e.textContent));
   check('图鉴分灵兽/妖精两区', dexSections.length === 2 && dexSections.some(t => t.includes('妖精族')) && dexSections.some(t => t.includes('灵兽族')), { dexSections });
   const dexCards = await page.$$eval('.dex-card', els => els.length);
-  check('图鉴渲染 27 张卡（18 灵兽 + 9 妖精）', dexCards === 27, { dexCards });
+  check('图鉴渲染 33 张卡（18 灵兽 + 9 妖精 + 3 道馆世代 + 3 熔火世代）', dexCards === 33, { dexCards });
   const fairyBg = await page.evaluate(() => {
     const arts = [...document.querySelectorAll('.dex-card .spirit-art')];
     const fairy = arts.find(a => (a.getAttribute('style')||'').includes('spirits_fairy'));
@@ -97,7 +97,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   await sleep(500);
   const dungeonNames = await page.$$eval('.ds-card h3', els => els.map(e => e.textContent));
   check('副本选择含妖精秘境卡片', dungeonNames.some(n => n.includes('妖精秘境')), { dungeonNames });
-  check('副本卡片数 6 个', dungeonNames.length === 6, { count: dungeonNames.length });
+  check('副本卡片数 9 个（含熔火深渊/熔火道馆）', dungeonNames.length === 9, { count: dungeonNames.length });
   await page.screenshot({ path: 'docs/_verify_fairy_dungeon.png' });
 
   check('零页面错误', errors.length === 0, errors.slice(0, 4));

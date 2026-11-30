@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import type { SaveData, Monster, BallId, Race } from '@shared/types';
 import type { BattleView } from '../game/engine';
-import { MONSTERS, TYPES, SKILLS, BALLS, ITEMS, HEAL_ITEMS, ENERGY_ITEMS, STATUS_DEFS, CURE_ITEMS, isStatusId, speciesRace } from '../game/config';
-import { captureRate, typeMultiplier, multiplierText } from '@shared/rules';
+import { MONSTERS, TYPES, SKILLS, BALLS, ITEMS, HEAL_ITEMS, ENERGY_ITEMS, STATUS_DEFS, CURE_ITEMS, isStatusId, speciesRace, ABILITIES, WEATHERS, TERRAINS } from '../game/config';
+import { captureRate, monsterTypeMultiplier, monsterAbility, multiplierText } from '@shared/rules';
 import SpiritArt from './SpiritArt';
 
 const hpPct = (m: Monster) => Math.max(0, m.hp / m.maxHp * 100);
@@ -18,6 +18,7 @@ const owned = (save: SaveData, ids: string[]) => ids.reduce((n, id) => n + (save
 function InfoBox({ m, side, boss }: { m: Monster; side: 'enemy' | 'ally'; boss?: BattleView['boss'] }) {
   const def = MONSTERS[m.species];
   const type = TYPES[def.type];
+  const ability = ABILITIES[monsterAbility(m)];
   const hp = hpPct(m);
   return <div className={'battle-info ' + (side === 'enemy' ? 'enemy-info' : 'ally-info') + (boss ? ' is-boss' : '') + (boss?.phase === 2 ? ' boss-rage' : '')}
     style={{ ['--type-color' as any]: type.color }}>
@@ -34,6 +35,9 @@ function InfoBox({ m, side, boss }: { m: Monster; side: 'enemy' | 'ally'; boss?:
         title={`${STATUS_DEFS[m.status].name} · ${STATUS_DEFS[m.status].desc} · 剩余 ${m.statusTurns || 0} 回合`}>
         {STATUS_DEFS[m.status].icon} {STATUS_DEFS[m.status].name} {m.statusTurns || 0}
       </span>}
+    </div>
+    <div className="ability-line" title={`特性 · ${ability.name}：${ability.desc}`}>
+      <span className="ability-tag">特性</span><b style={{ color: ability.color }}>{ability.icon} {ability.name}</b>
     </div>
   </div>;
 }
@@ -229,6 +233,22 @@ function ItemPick({ id, save, battle, desc, kind, onUse }: {
 }
 const pendingDisabled = (b: BattleView) => !!b.locked || b.ballFx !== null;
 
+/** 伤害/治疗飘字：命中时在受击方精灵旁弹出数字，拔群附「效果拔群！」徽章。
+ *  由 damageFx.seq 作 key，每次命中重新挂载以重播动画；纯演出不影响结算。 */
+function DamageFloat({ battle }: { battle: BattleView }) {
+  const fx = battle.damageFx;
+  if (!fx) return null;
+  const superHit = fx.eff === 'super';
+  const weakHit = fx.eff === 'weak';
+  return <div key={fx.seq}
+    className={'dmg-float dmg-' + fx.side + ' dmg-' + fx.kind +
+      (superHit ? ' dmg-super' : weakHit ? ' dmg-weak' : '')}>
+    <span className="dmg-num">{fx.kind === 'heal' ? '+' : '−'}{fx.amount}</span>
+    {superHit && <span className="dmg-eff dmg-eff-super">效果拔群！</span>}
+    {weakHit && <span className="dmg-eff dmg-eff-weak">效果不佳…</span>}
+  </div>;
+}
+
 export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }: {
   battle: BattleView;
   onAction: (a: any, idx?: number, ballId?: BallId) => void;
@@ -245,22 +265,35 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
     return () => clearTimeout(t);
   }, [battle.boss?.id]);
   const bannerType = battle.skillFx ? TYPES[battle.skillFx.type] : null;
+  const weather = WEATHERS[battle.weather] || WEATHERS.clear;
+  const terrain = TERRAINS[battle.terrain] || TERRAINS.plain;
   const aliveCount = save.team.filter(m => m.hp > 0).length;
-  const lockCls = battle.locked || battle.ballFx ? ' battle-locked' : '';
+  const ballTotal = owned(save, BALL_ORDER);
+  const itemTotal = owned(save, [...HEAL_ORDER, ...ENERGY_ORDER, ...CURE_ORDER]);
+  const railDisabled = !!battle.locked || !!battle.ballFx;
+  const lockCls = railDisabled ? ' battle-locked' : '';
   return (
     <div className="overlay battle">
       <div className="battle-layout">
         <div className="battle-left">
-          <div className="battle-scene">
+          <div className={'battle-scene' + (battle.skillFx ? ' scene-casting' : '')}
+            style={battle.skillFx ? { ['--cast-light' as any]: TYPES[battle.skillFx.type].light } : undefined}>
+            <div className="env-chip-stack">
+              <div className={'weather-chip' + (battle.weather === 'clear' ? '' : ' weather-active')}
+                style={{ ['--weather-color' as any]: weather.color, ['--weather-light' as any]: weather.light }}
+                title={`当前天气 · ${weather.desc}`}><span className="weather-icon">{weather.icon}</span>{weather.name}</div>
+              <div className={'terrain-chip' + (battle.terrain === 'plain' ? '' : ' terrain-active')}
+                style={{ ['--terrain-color' as any]: terrain.color, ['--terrain-light' as any]: terrain.light }}
+                title={`当前场地 · ${terrain.desc}`}><span className="terrain-icon">{terrain.icon}</span>{terrain.name}</div>
+            </div>
             {showBossIntro && battle.boss && <div className="boss-intro">⚡ {battle.boss.name} ⚡<br />道馆首领战 · 击败可获稀有奖励</div>}
             {battle.skillFx && battle.skillName && bannerType && (
-              <div key={battle.skillFx.seq} className="skill-banner" style={{
-                borderColor: bannerType.color,
-                color: bannerType.color,
-                background: bannerType.light + 'e8',
-                textShadow: '0 1px 0 rgba(255,255,255,.9)'
+              <div key={battle.skillFx.seq} className="skill-banner" data-type={bannerType.name} style={{
+                ['--type-color' as any]: bannerType.color,
+                ['--type-light' as any]: bannerType.light
               }}>{battle.skillName}</div>
             )}
+            <DamageFloat battle={battle} />
             <InfoBox m={enemy} side="enemy" boss={battle.boss} />
             <InfoBox m={ally} side="ally" />
           </div>
@@ -268,7 +301,9 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
             <span className="msg-avatar"><SpiritArt species={ally.species} size={44} /></span>
             <span className="msg-text">{battle.message}</span>
           </div>
-          {/* 技能直接展示在主面板：显示威力与剩余次数，PP=0 置灰 */}
+        </div>
+        {/* 技能表与指令栏共用同一条控制区：等高对齐，右侧改为 2×2 紧凑指令键 */}
+        <div className="battle-controls">
           <div className={'battle-skillbar battle-actions' + lockCls}>
             <div className="skillbar-head">
               <span className="skillbar-title">技能</span>
@@ -282,43 +317,51 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
                 const max = sk.pp || 20;
                 const cur = ally.pp?.[i] ?? max;
                 const empty = cur <= 0;
-                const mult = typeMultiplier(sk.type, ally.species, enemy.species);
+                const casting = battle.skillFx?.skillId === sid;
+                const mult = monsterTypeMultiplier(sk.type, ally, enemy, battle.weather, battle.terrain);
                 const eff = multiplierText(mult);
                 const effCls = mult >= 2 ? ' eff-super' : mult <= 0.5 ? ' eff-weak' : '';
                 const statusTag = sk.status ? STATUS_DEFS[sk.status].icon : '';
-                return <button key={i} className={'actbtn skill-btn' + (empty ? ' pp-empty' : '')}
-                  style={{ ['--type-color' as any]: t.color, ['--type-light' as any]: t.light }}
+                return <button key={i} className={'actbtn skill-btn' + (empty ? ' pp-empty' : '') + (casting ? ' skill-casting' : '')}
+                  style={{ ['--type-color' as any]: t.color, ['--type-light' as any]: t.light,
+                    ['--pp-pct' as any]: Math.round(Math.max(0, Math.min(1, cur / max)) * 100) + '%' }}
                   disabled={empty} title={empty ? `${sk.name} 次数已用尽，使用精力草补充` :
                     `${sk.name}：威力 ${sk.power || '-'}，剩余 ${cur}/${max}${eff ? `，对 ${MONSTERS[enemy.species].name} ${eff}` : ''}${sk.status ? `，${Math.round((sk.statusRate || 0) * 100)}% 概率造成${STATUS_DEFS[sk.status].name}` : ''}`}
                   onClick={() => onAction('skill', i)}>
-                  <span className="skill-main"><span className="skill-type-dot" />{sk.name}{statusTag && <i className="skill-status-tag">{statusTag}</i>}</span>
+                  <span className="skill-main"><span className="skill-type-dot" data-type={t.name} />{sk.name}{statusTag && <i className="skill-status-tag">{statusTag}</i>}</span>
                   <span className="skill-nums"><b>{sk.kind === 'heal' ? '回复' : sk.power}</b><em>PP {cur}/{max}</em></span>
-                  {eff && <span className={'skill-eff' + effCls}>{eff} ×{mult}</span>}
+                  {eff && <span className={'skill-eff' + effCls}>{eff} ×{Number(mult.toFixed(2))}</span>}
                 </button>;
               })}
             </div>
           </div>
+          <aside className={'battle-rail' + lockCls} aria-label="战斗指令">
+            <button className="actbtn rail-btn rail-switch" disabled={railDisabled}
+              title={`换精灵 · ${aliveCount}/${save.team.length} 只可战`} onClick={() => onAction('switch')}>
+              <span className="rail-ico">⇄</span>
+              <span className="rail-label"><b>换精灵</b></span>
+              <em className="rail-count">{aliveCount}</em>
+            </button>
+            <button className="actbtn rail-btn rail-ball" disabled={railDisabled}
+              title={`精灵球 · 持有 ${ballTotal} 个`} onClick={() => onAction('ball')}>
+              <span className="rail-ico mb-ball" />
+              <span className="rail-label"><b>精灵球</b></span>
+              <em className="rail-count">×{ballTotal}</em>
+            </button>
+            <button className="actbtn rail-btn rail-item" disabled={railDisabled}
+              title={`道具 · 持有 ${itemTotal} 个`} onClick={() => onAction('item')}>
+              <span className="rail-ico">✿</span>
+              <span className="rail-label"><b>道具</b></span>
+              <em className="rail-count">×{itemTotal}</em>
+            </button>
+            <button className="actbtn rail-btn rail-run" disabled={railDisabled}
+              title="逃跑 · 离开战斗" onClick={() => onAction('run')}>
+              <span className="rail-ico">↩</span>
+              <span className="rail-label"><b>逃跑</b></span>
+              <em className="rail-count rail-count-dim">70%</em>
+            </button>
+          </aside>
         </div>
-        <aside className={'battle-rail' + lockCls}>
-          <div className="rail-cap"><span className="rail-cap-ball" /><b>指令</b></div>
-          <button className="actbtn rail-btn rail-switch" onClick={() => onAction('switch')}>
-            <span className="rail-ico">⇄</span>
-            <span className="rail-label"><b>换精灵</b><small>{aliveCount}/{save.team.length} 可战</small></span>
-          </button>
-          <button className="actbtn rail-btn rail-ball" onClick={() => onAction('ball')}>
-            <span className="rail-ico mb-ball" />
-            <span className="rail-label"><b>精灵球</b><small>×{owned(save, BALL_ORDER)} 选择球种</small></span>
-          </button>
-          <button className="actbtn rail-btn rail-item" onClick={() => onAction('item')}>
-            <span className="rail-ico">✿</span>
-            <span className="rail-label"><b>道具</b><small>×{owned(save, [...HEAL_ORDER, ...ENERGY_ORDER])} 草</small></span>
-          </button>
-          <button className="actbtn rail-btn rail-run" onClick={() => onAction('run')}>
-            <span className="rail-ico">↩</span>
-            <span className="rail-label"><b>逃跑</b><small>离开战斗</small></span>
-          </button>
-          <div className="rail-foot">BATTLE<br />COMMANDS</div>
-        </aside>
       </div>
       {/* 换精灵：独立弹窗覆盖战斗画面（宝可梦式队伍选择） */}
       {battle.mode === 'switch' && <SwitchScreen battle={battle} save={save}

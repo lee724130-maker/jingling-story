@@ -57,7 +57,8 @@ const OUT = path.join(__dirname, '..', 'web', 'public', 'art');
   // 关闭 → 背包 → 点使用 → 选精灵态
   await page.click('.panel-head .iconbtn'); await sleep(250);
   await openPanel('bag');
-  const useBtn = await page.$('.bag-use');
+  // 旧写法会点到库存为 0 的 herb_small（按钮 disabled）；改为取第一个可用道具
+  const useBtn = await page.$('.bag-use:not(:disabled)');
   if (useBtn) { await useBtn.click(); await sleep(350); panel = await page.$('.panel-box');
     if (panel) { await panel.screenshot({ path: path.join(OUT, '_verify_bag_herb.png') }); console.log('saved _verify_bag_herb.png'); } }
 

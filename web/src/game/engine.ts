@@ -1,9 +1,12 @@
 /* 精灵物语 · 游戏引擎：地图探索（可见野怪）+ 投球出战动画 + 回合战斗，纯逻辑，通过 onUpdate 通知 React */
 import type { Monster, SaveData, BattleSettleDto, CaptureSettleDto, SettleResult, BallId, Race, StatusId } from '@shared/types';
-import { TILE, SKILLS, TYPES, TYPE_CHART, MONSTERS, ENCOUNTERS, BALLS, STATUS_DEFS, STATUS_IDS, isStatusId, isBallId, speciesRace } from './config';
+import { TILE, SKILLS, TYPES, MONSTERS, ENCOUNTERS, BALLS, STATUS_DEFS, STATUS_IDS, isStatusId, isBallId, speciesRace } from './config';
 import { isWalkable } from './sprites';
 import { rnd, newMonster, maxHpFor } from './model';
-import { checksum, seededRandom, captureRate, grantExp, effectiveStats, isFaster, ppMax, refillPp, typeMultiplier, applyStatus, clearStatus, tickStatus as tickStatusInternal, statusBlocksAction } from '@shared/rules';
+import { checksum, seededRandom, captureRate, grantExp, isFaster, ppMax, refillPp, monsterTypeMultiplier, applyStatus, clearStatus, tickStatus as tickStatusInternal, statusBlocksAction, calcDamage, weatherForSeed, isStatusImmune } from '@shared/rules';
+import type { WeatherId, TerrainId } from '@shared/gamedata';
+import { terrainForDungeon } from '@shared/gamedata';
+import type { DungeonId } from '@shared/dungeons';
 import { MAPS, MAPS as MAP_DEF, type MapId, type NpcDef } from '@shared/maps';
 import { BOSSES, isBossId } from '@shared/bosses';
 import { api } from '../api/client';
@@ -48,9 +51,18 @@ export interface BattleView {
   ballFx: { t: number; caught: boolean } | null;
   skillFx: SkillFx | null;
   skillName: string;   // 当前施放的技能名，用于战斗 UI 横幅提示
+  /** 命中/治疗飘字演出：序号变化时 UI 重播动画，eff 决定配色与克制徽章 */
+  damageFx: { seq: number; amount: number; side: 'enemy' | 'ally'; kind: 'damage' | 'heal';
+    eff: 'super' | 'weak' | 'normal'; startAt: number } | null;
+  /** 镜头震动：序号变化触发一次，power=1 为拔群强震；startAt 供画布按时间衰减 */
+  shakeFx: { seq: number; power: number; startAt: number } | null;
   locked?: boolean;    // 敌方抢先出手动画期间锁定玩家操作（速度先手）
   /** 道馆 BOSS 战状态（普通战斗为 undefined） */
   boss?: { id: string; name: string; phase: 1 | 2; phase2At: number };
+  /** 本场天气（按战斗种子确定性选取，双方技能倍率与 UI 提示共用） */
+  weather: WeatherId;
+  /** 本场场地（按副本固定，影响先手与主题属性增伤） */
+  terrain: TerrainId;
 }
 
 /** 战斗场景里两只精灵的站位（与 App.tsx Canvas 绘制一致），用于技能特效起止点 */
@@ -98,6 +110,8 @@ export class GameEngine {
   private activeBossId = '';   // 本场 BOSS id（普通战斗为空）
   private captureSeq = 0;   // 每次投球独立计数，生成唯一 captureId 与 seed，避免服务端幂等键冲突
   private rounds = 0;
+  private dmgFxSeq = 0;   // 伤害/治疗飘字序号，UI 据此重播动画
+  private shakeSeq = 0;   // 镜头震动序号
   private herbsUsed = 0;
   private ppUsed: number[] = [];   // 本场各技能槽释放次数，结算时服务端权威扣减 PP
   /** 最近一次服务端权威 PP 快照：战斗中的本地扣减只用于展示，不能随自动存档回写，否则结算会二次扣除 */
@@ -454,14 +468,17 @@ export class GameEngine {
     this.state.battle = {
       enemy, ally: this.save.team[this.allyIndex], message: `野生的 ${base.name} 出现了！`,
       options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
-      allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: ''
+      allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: '',
+      damageFx: null, shakeFx: null,
+      weather: weatherForSeed(this.battleSeed), terrain: terrainForDungeon(undefined)
     };
     this.maybeEnemyFirst();
   }
 
   /** 保留：直接进战斗（调试/特殊事件用），正常地图遭遇走上面的过场。
-   *  bossId 存在时为道馆 BOSS 战：血量按倍率放大、技能池用一阶段配置、半血切换到狂暴形态。 */
-  startBattle(speciesId: number, level: number, bossId?: string) {
+   *  bossId 存在时为道馆 BOSS 战：血量按倍率放大、技能池用一阶段配置、半血切换到狂暴形态。
+   *  dungeonId 决定场地（固定地形，影响先手与属性增伤）。 */
+  startBattle(speciesId: number, level: number, bossId?: string, dungeonId?: DungeonId) {
     this.snapshotPp();
     this.resetBattleContext();
     const boss = bossId && isBossId(bossId) ? BOSSES[bossId] : null;
@@ -480,7 +497,10 @@ export class GameEngine {
       enemy, ally: this.save.team[this.allyIndex], message: boss ? boss.intro : `野生的 ${base.name} 出现了！`,
       options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: '',
-      boss: boss ? { id: boss.id, name: boss.name, phase: 1, phase2At: boss.phase2At } : undefined
+      damageFx: null, shakeFx: null,
+      boss: boss ? { id: boss.id, name: boss.name, phase: 1, phase2At: boss.phase2At } : undefined,
+      weather: weatherForSeed(this.battleSeed),
+      terrain: terrainForDungeon(dungeonId)
     };
     if (!this.save.pokedex.seen.includes(speciesId)) this.save.pokedex.seen.push(speciesId);
     this.maybeEnemyFirst();
@@ -502,15 +522,11 @@ export class GameEngine {
   }
 
   // ---------- 战斗 ----------
+  /** 伤害演出：统一走 shared/rules 的 calcDamage（属性 + 特性 + 天气 + 减伤），
+   *  与技能卡倍率提示同源；客户端演出不影响服务端结算（服务端按结果+种子发奖）。 */
   private damage(attacker: Monster, defender: Monster, skillId: string) {
-    const sk = SKILLS[skillId];
-    const atk = effectiveStats(attacker).atk;
-    const def = effectiveStats(defender).def;
-    let dmg = Math.floor(((2 * attacker.level / 5 + 2) * sk.power * (atk / def)) / 50 + 2);
-    let mult = (TYPE_CHART[sk.type]?.[MONSTERS[defender.species].type]) || 1;
-    if (sk.type === MONSTERS[attacker.species].type) mult *= 1.3;
-    dmg = Math.floor(dmg * mult * (0.85 + Math.random() * 0.3));
-    return { dmg: Math.max(1, dmg), mult };
+    const b = this.state.battle;
+    return calcDamage(attacker, defender, skillId, Math.random, b?.weather, b?.terrain);
   }
 
   private setBattleMsg(msg: string) { if (this.state.battle) this.state.battle.message = msg; }
@@ -519,11 +535,16 @@ export class GameEngine {
   private tryInflictStatus(target: Monster, skillId: string, side: 'enemy' | 'ally'): StatusId | null {
     const sk = SKILLS[skillId];
     if (!sk?.status || !sk.statusRate || target.hp <= 0 || target.status) return null;
+    const name = MONSTERS[target.species].name;
+    const who = side === 'enemy' ? '野生 ' : '';
+    // 特性「澄明之心」：免疫异常状态，播报特性生效并拒绝施加
+    if (isStatusImmune(target)) {
+      this.setBattleMsg(`${who}${name} 的澄明之心挡下了${STATUS_DEFS[sk.status].name}！`);
+      return null;
+    }
     if (Math.random() >= sk.statusRate) return null;
     const status = sk.status;
     applyStatus(target, status);
-    const name = MONSTERS[target.species].name;
-    const who = side === 'enemy' ? '野生 ' : '';
     this.setBattleMsg(`${who}${name} 陷入了${STATUS_DEFS[status].name}状态！`);
     return status;
   }
@@ -557,11 +578,26 @@ export class GameEngine {
     this.onSfx(sk.kind === 'heal' ? 'heal' : 'skill');
     const from = caster === 'ally' ? BATTLE_POS.ally : BATTLE_POS.enemy;
     const to = caster === 'ally' ? BATTLE_POS.enemy : BATTLE_POS.ally;
+    const attacker = caster === 'ally' ? b.ally : b.enemy;
+    const defender = caster === 'ally' ? b.enemy : b.ally;
+    const mult = sk.kind === 'dmg' ? monsterTypeMultiplier(sk.type, attacker, defender, b.weather, b.terrain) : 1;
     b.skillFx = {
       skillId, type: sk.type, kind: sk.kind, power: sk.power,
       fromX: from.x, fromY: from.y, toX: to.x, toY: to.y,
-      t: 0, duration: SKILL_FX_DUR, seq: ++this.fxSeq, startAt: performance.now()
+      t: 0, duration: SKILL_FX_DUR, seq: ++this.fxSeq, startAt: performance.now(), mult
     };
+  }
+
+  /** 命中/治疗飘字 + 镜头震动：仅客户端演出，不参与服务端结算。
+   *  eff 由属性倍率决定（拔群/不佳/普通），拔群或高威力命中触发强/弱震动。 */
+  private spawnHitFx(side: 'ally' | 'enemy', amount: number, kind: 'damage' | 'heal', mult = 1) {
+    const b = this.state.battle; if (!b || amount <= 0) return;
+    const eff: 'super' | 'weak' | 'normal' = mult >= 2 ? 'super' : mult <= 0.5 ? 'weak' : 'normal';
+    const now = performance.now();
+    b.damageFx = { seq: ++this.dmgFxSeq, amount, side, kind, eff, startAt: now };
+    if (kind === 'damage' && (mult >= 2 || amount >= 60)) {
+      b.shakeFx = { seq: ++this.shakeSeq, power: mult >= 2 ? 1 : 0.5, startAt: now };
+    }
   }
 
   battleAction(action: 'fight' | 'ball' | 'throw_ball' | 'herb' | 'run' | 'back' | 'skill' | 'switch' | 'item', skillIdx?: number, ballId?: BallId) {
@@ -600,12 +636,14 @@ export class GameEngine {
         const heal = Math.floor(b.ally.maxHp * (sk.value || 0.5));
         b.ally.hp = Math.min(b.ally.maxHp, b.ally.hp + heal);
         b.allyFx = 'heal';
+        this.spawnHitFx('ally', heal, 'heal');
         this.setBattleMsg(`${MONSTERS[b.ally.species].name} 回复了生命！`);
         setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; this.enemyTurn(); }, 500);
       } else {
         const res = this.damage(b.ally, b.enemy, sid);
         b.enemy.hp -= res.dmg;
         b.enemyFx = 'hurt';
+        this.spawnHitFx('enemy', res.dmg, 'damage', res.mult);
         this.onSfx('hit');
         let msg = `造成 ${res.dmg} 点伤害`;
         if (res.mult >= 2) msg += '，效果拔群！'; else if (res.mult <= 0.5) msg += '，效果不佳…'; else msg += '。';
@@ -651,6 +689,7 @@ export class GameEngine {
       const res = this.damage(b.enemy, b.ally, sid);
       b.ally.hp -= res.dmg;
       b.allyFx = 'hurt';
+      this.spawnHitFx('ally', res.dmg, 'damage', res.mult);
       this.onSfx('hit');
       let msg = `受到 ${res.dmg} 点伤害`;
       if (res.mult >= 2) msg += '，效果拔群！'; else if (res.mult <= 0.5) msg += '，效果不佳…'; else msg += '。';
@@ -669,7 +708,7 @@ export class GameEngine {
   /** 速度先手：敌方有效速度更高时，开场抢先出手一次（期间锁定玩家操作）。 */
   private maybeEnemyFirst() {
     const b = this.state.battle; if (!b) return;
-    if (isFaster(b.enemy, b.ally)) {
+    if (isFaster(b.enemy, b.ally, b.terrain)) {
       b.locked = true;
       setTimeout(() => { if (this.state.battle && !this.settled && b.enemy.hp > 0) this.enemyTurn(true); }, 650);
     }

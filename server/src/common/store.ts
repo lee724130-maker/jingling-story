@@ -3,10 +3,11 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { config } from './config';
 import { SaveData } from '../../../shared/types';
-import { SKILLS } from '../../../shared/gamedata';
+import { SKILLS, GROWTH_CONFIG, isAbilityId } from '../../../shared/gamedata';
 
-/** 存档读取时补齐精灵技能 PP（老存档兼容），不写库，仅保证内存对象结构完整 */
-function ensurePp(data: SaveData): SaveData {
+/** 存档读取时补齐精灵派生字段（老存档兼容），不写库，仅保证内存对象结构完整。
+ *  方向C 新增：羁绊度 bond、个体特性覆盖 abilityOverride。 */
+function ensureSaveShape(data: SaveData): SaveData {
   const flags = data.progress?.flags;
   const rebalance = Array.isArray(flags) && !flags.includes('balance:pp_v2');
   for (const m of [...(data.team || []), ...(data.storage || [])]) {
@@ -16,8 +17,15 @@ function ensurePp(data: SaveData): SaveData {
     // 异常状态字段补齐（旧存档缺省视为无状态）
     if (m.status === undefined) m.status = null;
     if (typeof m.statusTurns !== 'number') m.statusTurns = 0;
+    // 羁绊度：旧档/非法值归零，超上限裁剪
+    const bond = Number(m.bond);
+    m.bond = Number.isFinite(bond)
+      ? Math.max(0, Math.min(GROWTH_CONFIG.bondMax, Math.floor(bond)))
+      : 0;
+    // 特性覆盖：旧档补齐为 null，非法 id 也回退到物种固定特性
+    m.abilityOverride = isAbilityId(m.abilityOverride) ? m.abilityOverride : null;
   }
-  if (rebalance) flags.push('balance:pp_v2');
+  if (rebalance && flags) flags.push('balance:pp_v2');
   return data;
 }
 
@@ -92,7 +100,7 @@ class LocalStore implements Store {
     this.flush();
     return true;
   }
-  async getSave(uid: number) { const row = this.db.saves.find(x => x.uid === uid); return row ? { ...row, data: ensurePp(row.data) } : null; }
+  async getSave(uid: number) { const row = this.db.saves.find(x => x.uid === uid); return row ? { ...row, data: ensureSaveShape(row.data) } : null; }
   async putSave(uid: number, version: number, data: SaveData) {
     let row = this.db.saves.find(x => x.uid === uid);
     if (!row) { row = { uid, version, data, updatedAt: Date.now() }; this.db.saves.push(row); }
@@ -188,7 +196,7 @@ class MysqlStore implements Store {
     const [r]: any = await this.pool.execute('SELECT * FROM saves WHERE uid=?', [uid]);
     if (!r[0]) return null;
     const data = typeof r[0].data === 'string' ? JSON.parse(r[0].data) : r[0].data;
-    return { uid: r[0].uid, version: Number(r[0].version), data: ensurePp(data), updatedAt: Number(r[0].updated_at) };
+    return { uid: r[0].uid, version: Number(r[0].version), data: ensureSaveShape(data), updatedAt: Number(r[0].updated_at) };
   }
   async putSave(uid: number, version: number, data: SaveData) {
     await this.pool.execute(

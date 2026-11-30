@@ -1,7 +1,7 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../common/auth.guard';
 import { GameService } from './game.service';
-import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, AchievementClaimDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, SkillLearnDto } from '../../../shared/types';
+import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, AchievementClaimDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, SkillLearnDto, GrowthRerollDto, GrowthAbilityDto, GrowthResetDto } from '../../../shared/types';
 
 /* 服务端权威结算：战斗/捕获奖励由服务端按共享规则重算，客户端只上报上下文 */
 @Controller('api/game')
@@ -84,6 +84,24 @@ export class GameController {
   @Post('skill/learn')
   async learnSkill(@Req() req: any, @Body() dto: SkillLearnDto): Promise<ApiResponse<any>> {
     const r = await this.game.learnSkill(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('growth/reroll')
+  async rerollGrowth(@Req() req: any, @Body() dto: GrowthRerollDto): Promise<ApiResponse<any>> {
+    const r = await this.game.rerollGrowth(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('growth/ability')
+  async setGrowthAbility(@Req() req: any, @Body() dto: GrowthAbilityDto): Promise<ApiResponse<any>> {
+    const r = await this.game.setGrowthAbility(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('growth/reset')
+  async resetGrowthSkills(@Req() req: any, @Body() dto: GrowthResetDto): Promise<ApiResponse<any>> {
+    const r = await this.game.resetGrowthSkills(req.user.uid, dto);
     return { code: r.code, message: r.message, data: r.data };
   }
 }

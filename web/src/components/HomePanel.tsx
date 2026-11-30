@@ -3,6 +3,7 @@ import type { SaveData } from '@shared/types';
 import { claimableCount } from '@shared/quests';
 import { nextStoryChapter, storyReadCount, STORY_CHAPTERS } from '@shared/story';
 import { MONSTERS, ART } from '../game/config';
+import SceneAmbience from './SceneAmbience';
 
 /** 场景化主面板：整张村庄场景图铺满，在对应物件上放可点击热点替代按钮列表 */
 export default function HomePanel({ save, onExplore, onNavigate, claimable }: {
@@ -27,13 +28,14 @@ export default function HomePanel({ save, onExplore, onNavigate, claimable }: {
 
   return <div className="home-scene" style={{ backgroundImage: `url(${ART.sceneVillage})` }}>
     <div className="scene-sky-fade" />
+    <SceneAmbience />
     <div className="scene-ground-fade" />
 
-    {/* 可点击热点 */}
-    {spots.map(s => (
-      <button key={s.key}
+    {/* 可点击热点：data-key 便于测试/埋点定位，入场按序错峰浮现 */}
+    {spots.map((s, i) => (
+      <button key={s.key} data-key={s.key}
         className={'scene-spot' + (s.key === 'quest' ? ' hud-quest' : '') + (s.primary ? ' primary' : '') + (active === s.key ? ' active' : '')}
-        style={{ left: s.x + '%', top: s.y + '%' }}
+        style={{ left: s.x + '%', top: s.y + '%', animationDelay: (i * 0.09) + 's' }}
         onMouseEnter={() => setActive(s.key)} onMouseLeave={() => setActive(null)}
         onFocus={() => setActive(s.key)} onBlur={() => setActive(null)}
         onClick={s.action} title={`${s.label} · ${s.sub}`}>

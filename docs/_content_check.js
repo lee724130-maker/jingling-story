@@ -16,8 +16,8 @@ const qs = read('shared/quests.ts');
 
 // 1) 物种：30 只（灵兽 18 + 妖精 9 + 道馆世代 3），id 连续
 const speciesIds = [...gd.matchAll(/^\s*(\d+):\s*\{\s*id:\s*\d+/gm)].map(m => Number(m[1]));
-check('物种定义 30 只', speciesIds.length === 30, { count: speciesIds.length });
-check('物种 id 为 1-30 连续', speciesIds.every((v, i) => v === i + 1));
+check('物种定义 33 只', speciesIds.length === 33, { count: speciesIds.length });
+check('物种 id 为 1-33 连续', speciesIds.every((v, i) => v === i + 1));
 
 // 2) 技能引用：所有 species 的 skills 都在 SKILLS 中定义
 const skillDefs = new Set([...gd.matchAll(/^\s*(\w+):\s*\{\s*name:/gm)].map(m => m[1]));
@@ -37,27 +37,31 @@ const cells = [...gd.matchAll(/\b(\d+):\s*\[(\d+),\s*(\d+)(?:,\s*(\d+))?\]/g)].m
 }));
 const missingCells = speciesIds.filter(id => !cells.some(c => c.id === id));
 check('图集映射覆盖全部物种', missingCells.length === 0, { missingCells });
-const badCell = cells.filter(c => c.col > 2 || c.row > (c.sheet === 2 ? 2 : c.sheet === 3 ? 0 : 1) || c.sheet > 3);
-check('图集格子在各自布局范围内（sheet0/1=3x2，sheet2=3x3，sheet3=3x1）', badCell.length === 0, { badCell });
-check('四张图集均有物种使用', [0, 1, 2, 3].every(s => cells.some(c => c.sheet === s)));
+const badCell = cells.filter(c => c.col > 2 || c.row > (c.sheet === 2 ? 2 : (c.sheet === 3 || c.sheet === 4) ? 0 : 1) || c.sheet > 4);
+check('图集格子在各自布局范围内（sheet0/1=3x2，sheet2=3x3，sheet3/4=3x1）', badCell.length === 0, { badCell });
+check('五张图集均有物种使用', [0, 1, 2, 3, 4].every(s => cells.some(c => c.sheet === s)));
 const sheet1Cells = cells.filter(c => c.sheet === 1);
 const sheet1Keys = sheet1Cells.map(c => c.col + ',' + c.row);
 check('第二世代 6 只各占独立格子', sheet1Cells.length === 6 && new Set(sheet1Keys).size === 6, { sheet1Keys });
 const sheet2Cells = cells.filter(c => c.sheet === 2);
 const sheet2Keys = sheet2Cells.map(c => c.col + ',' + c.row);
 check('妖精族 9 只各占独立格子（3x3）', sheet2Cells.length === 9 && new Set(sheet2Keys).size === 9, { sheet2Keys });
-check('SPIRIT_LAYOUT 含 4 张且第三张为 3x3、第四张为 3x1', /\{\s*cols:\s*3,\s*rows:\s*3\s*\}/.test(gd) && /\{\s*cols:\s*3,\s*rows:\s*1\s*\}/.test(gd) && (gd.match(/\{ cols: 3, rows: 2 \}/g) || []).length >= 2);
+check('SPIRIT_LAYOUT 含 5 张且第三张为 3x3、第四/五张为 3x1', /\{\s*cols:\s*3,\s*rows:\s*3\s*\}/.test(gd) && (gd.match(/\{ cols: 3, rows: 1 \}/g) || []).length >= 2 && (gd.match(/\{ cols: 3, rows: 2 \}/g) || []).length >= 2);
+check('第五世代图集 3 只各占独立格（sheet4 3x1）', (() => {
+  const s4 = cells.filter(c => c.sheet === 4);
+  return s4.length === 3 && new Set(s4.map(c => c.col + ',' + c.row)).size === 3;
+})());
 
-// 5) 副本：7 个（含妖精秘境、雷霆道馆），id 唯一，概率和为 1，遭遇物种存在，解锁标记引用真实任务
+// 5) 副本：9 个（含妖精秘境、雷霆道馆、熔火深渊/熔火道馆），id 唯一，概率和为 1，遭遇物种存在，解锁标记引用真实任务
 const dungeonIds = [...dg.matchAll(/^\s{2}(\w+):\s*\{\s*id:\s*'\1'/gm)].map(m => m[1]);
-check('副本数量 7 个', dungeonIds.length === 7, { dungeonIds, count: dungeonIds.length });
+check('副本数量 9 个', dungeonIds.length === 9, { dungeonIds, count: dungeonIds.length });
 check('副本 id 唯一', new Set(dungeonIds).size === dungeonIds.length);
 const encSpecies = [...dg.matchAll(/\{\s*species:\s*(\d+),\s*w:\s*\d+\s*\}/g)].map(m => Number(m[1]));
 const badEnc = [...new Set(encSpecies.filter(s => !speciesIds.includes(s)))];
 check('副本遭遇物种均存在', badEnc.length === 0, { badEnc });
 const rates = [...dg.matchAll(/rates:\s*\{\s*monster:\s*([\d.]+),\s*item:\s*([\d.]+),\s*nothing:\s*([\d.]+)\s*\}/g)]
   .map(m => Number(m[1]) + Number(m[2]) + Number(m[3]));
-check('全部副本概率和为 1', rates.length === 7 && rates.every(r => Math.abs(r - 1) < 1e-9), { rates });
+check('全部副本概率和为 1', rates.length === 9 && rates.every(r => Math.abs(r - 1) < 1e-9), { rates });
 // 解锁标记必须指向 quests.ts 中存在的任务 id
 const questIds = [...qs.matchAll(/id:\s*'([^']+)',\s*stage:/g)].map(m => m[1]);
 const unlockFlags = [...dg.matchAll(/unlockFlag:\s*'quest:([^:]+):claimed'/g)].map(m => m[1]);
@@ -71,12 +75,12 @@ check('图鉴大师目标提升到 12', /id: 'collector'[\s\S]*?goal: 12/.test(q
 // 7) 主线剧情：8 章，id/stage 唯一连续，每章有多段台词、奖励、解锁条件，服务端接口接通
 const st = read('shared/story.ts');
 const chapterIds = [...st.matchAll(/id:\s*'([^']+)',\s*stage:\s*(\d+)/g)].map(m => ({ id: m[1], stage: Number(m[2]) }));
-check('主线章节 8 章', chapterIds.length === 8, { count: chapterIds.length, ids: chapterIds.map(c => c.id) });
+check('主线章节 10 章', chapterIds.length === 10, { count: chapterIds.length, ids: chapterIds.map(c => c.id) });
 check('章节 id 唯一', new Set(chapterIds.map(c => c.id)).size === chapterIds.length);
-check('章节 stage 为 1-8 连续', chapterIds.map(c => c.stage).sort((a,b)=>a-b).every((v, i) => v === i + 1));
+check('章节 stage 为 1-10 连续', chapterIds.map(c => c.stage).sort((a,b)=>a-b).every((v, i) => v === i + 1));
 const lineCounts = [...st.matchAll(/lines:\s*\[([\s\S]*?)\],\s*\n\s*require:/g)].map(m => (m[1].match(/'/g) || []).length / 2);
-check('每章至少 3 段对话台词', lineCounts.length === 8 && lineCounts.every(n => n >= 3), { lineCounts });
-check('每章都有解锁条件与奖励', (st.match(/require:\s*\{/g) || []).length === 8 && (st.match(/reward:\s*\{/g) || []).length === 8);
+check('每章至少 3 段对话台词', lineCounts.length === 10 && lineCounts.every(n => n >= 3), { lineCounts });
+check('每章都有解锁条件与奖励', (st.match(/require:\s*\{/g) || []).length === 10 && (st.match(/reward:\s*\{/g) || []).length === 10);
 check('剧情已读标记格式为 story:<id>:read', /story:\$\{id\}:read/.test(st));
 const svc = read('server/src/game/game.service.ts');
 const ctrl = read('server/src/game/game.controller.ts');
@@ -162,8 +166,8 @@ check('effectiveStats 全 IV+性格生效', /effectiveStats\(/.test(growthRules)
 check('伤害用有效攻防', /effectiveStats\(attacker\)\.atk/.test(growthRules) && /effectiveStats\(defender\)\.def/.test(growthRules));
 check('速度先手判定存在', /isFaster/.test(growthRules) && /maybeEnemyFirst/.test(growthEngine) && /enemyTurn\(true\)/.test(growthEngine));
 check('升级 maxHp 带 IV/性格', /maxHpFor\(m\.species, m\.level, m\.iv, m\.nature\)/.test(growthRules));
-check('技能机定义 12 种且教会技能', /SKILL_MACHINES/.test(gd) && /isSkillMachineId/.test(gd) && (gd.match(/skill:\s*'(ember|bubble|vine|spark|rockfall|gust|blaze|surge|bolt|heal|thunderstorm|quake)'/g) || []).length === 12);
-check('技能机商店上架', (maps.match(/tm_\w+:\s*\{\s*name:\s*'技能机/g) || []).length === 12);
+check('技能机定义 14 种且教会技能', /SKILL_MACHINES/.test(gd) && /isSkillMachineId/.test(gd) && (gd.match(/skill:\s*'(ember|bubble|vine|spark|rockfall|gust|blaze|surge|bolt|heal|thunderstorm|quake|solarflare|fireblade)'/g) || []).length === 14);
+check('技能机商店上架', (maps.match(/tm_\w+:\s*\{\s*name:\s*'技能机/g) || []).length === 14);
 check('服务端技能机学习接口+防作弊', /skill\/learn/.test(achCtrl) && /learnSkill/.test(svc) && /isSkillMachineId\(dto\.tmId\)/.test(svc) && /dto\.slot >= m\.skills\.length/.test(svc));
 check('详情面板显示有效属性+技能机学习', /effective-stats/.test(growthPanel) && /tm-toggle/.test(growthPanel) && /onLearnSkill\?\.\(m\.id/.test(growthPanel));
 
@@ -183,7 +187,7 @@ check('PP 工具函数 ppMax/refillPp/restorePp', ['ppMax(', 'refillPp(', 'resto
 check('6 种新道具定义（活力草/精力草各三档）', ['herb_small','herb_medium','herb_large','energy_small','energy_medium','energy_large'].every(id => gd.includes(id + ': { id:')));
 check('回复/补充数值 50/100/200 与 5/10/20', /HEAL_ITEMS[\s\S]*?herb_small: 50[\s\S]*?herb_medium: 100[\s\S]*?herb_large: 200/.test(gd) && /ENERGY_ITEMS[\s\S]*?energy_small: 5[\s\S]*?energy_medium: 10[\s\S]*?energy_large: 20/.test(gd));
 check('商店上架 6 种新道具', ['herb_small','herb_medium','herb_large','energy_small','energy_medium','energy_large'].every(id => maps.includes(id + ': { name:')));
-check('前后端存档迁移补齐 PP', /refillPp\(m\)/.test(itemModel) && /ensurePp\(/.test(itemStore));
+check('前后端存档迁移补齐 PP', /refillPp\(m\)/.test(itemModel) && /ensureSaveShape\(/.test(itemStore));
 check('服务端结算权威扣 PP（校验和含 ppUsed）', /dto\.ppUsed\[i\]/.test(itemSvc) && /\(d\.ppUsed \|\| \[\]\)\.join/.test(itemSvc));
 check('服务端 useItem 支持新活力草/精力草', /isHealItem\(item\)/.test(itemSvc) && /isEnergyItem\(item\)/.test(itemSvc) && /restorePp\(/.test(itemSvc));
 check('技能机学习后补满该槽 PP', /m\.pp\[dto\.slot\] = ppMax\(tm\.skill\)/.test(itemSvc));
@@ -259,7 +263,7 @@ check('服务端权威写状态 + 解除道具', /applyStatus|isStatusId\(dto\.a
 check('引擎技能附加状态/回合结算/行动阻断', /tryInflictStatus\(/.test(statusEngine)
   && /tickStatus\(b\.enemy/.test(statusEngine) && /blockedByStatus\(/.test(statusEngine));
 check('战斗 UI 状态徽章 + 技能倍率提示', /status-badge/.test(statusUI) && /skill-eff/.test(statusUI)
-  && /typeMultiplier\(sk\.type/.test(statusUI) && /CURE_ORDER/.test(statusUI));
+  && /monsterTypeMultiplier\(sk\.type/.test(statusUI) && /CURE_ORDER/.test(statusUI));
 check('状态样式落地', ['.status-badge', '.skill-eff', 'status-paralysis'].every(k => statusStyles.includes(k)));
 
 // ---- 道馆 BOSS 战（第四世代精灵 + 半血阶段切换 + 服务端权威首通奖励）----
@@ -293,11 +297,11 @@ check('服务端探索按 bossRate 触发 BOSS 遭遇且物种由配置决定', 
   && /rng\(\) < \(def\.bossRate/.test(bossSvc) && /bossDef \? \{ species: bossDef\.species \}/.test(bossSvc));
 check('结算校验和仅 BOSS 战附加字段（兼容旧 E2E）', /d\.bossId \? base \+ '\|boss:'/.test(bossSvc)
   && /dto\.bossId \? base \+ '\|boss:'/.test(bossEngine));
-check('引擎建立 BOSS 血量倍率与一阶段技能池', /startBattle\(speciesId: number, level: number, bossId\?: string\)/.test(bossEngine)
+check('引擎建立 BOSS 血量倍率与一阶段技能池', /startBattle\(speciesId: number, level: number, bossId\?: string, dungeonId\?: DungeonId\)/.test(bossEngine)
   && /normalHp \* boss\.hpMult/.test(bossEngine) && /boss\.phase1Skills/.test(bossEngine));
 check('引擎半血切换二阶段技能池且仅触发一次', /maybeBossPhase2\(/.test(bossEngine)
   && /boss\.phase !== 1/.test(bossEngine) && /enemy\.skills = \[\.\.\.boss\.phase2Skills\]/.test(bossEngine));
-check('前后端探索→战斗传递 bossId', /bossId: res\.encounter\.bossId/.test(bossApp) && /startBattle\(enc\.species, enc\.level, enc\.bossId\)/.test(bossApp));
+check('前后端探索→战斗传递 bossId', /bossId: res\.encounter\.bossId/.test(bossApp) && /startBattle\(enc\.species, enc\.level, enc\.bossId, enc\.dungeonId\)/.test(bossApp));
 check('战斗 UI 显示 BOSS 徽章/阶段与登场横幅', /boss-phase-tag/.test(bossUI) && /boss-intro/.test(bossUI) && /InfoBox m=\{enemy\} side="enemy" boss=/.test(bossUI));
 check('BOSS 视觉样式落地', ['.battle-info.is-boss', '.boss-rage', '.boss-phase-tag', '.boss-intro'].every(k => bossStyles.includes(k)));
 check('道馆图集映射 3 只独立格（sheet3 3x1）', (() => {
@@ -394,6 +398,231 @@ check('账号/角色入口视觉层次落地', /account-head/.test(titleSrc) && 
   && /select-head/.test(titleSrc) && /char-order/.test(titleSrc)
   && /\.account-mode/.test(appStyles) && /\.role-create-grid/.test(appStyles)
   && /\.char-card/.test(appStyles));
+
+// ---- 战斗系统深化：特性 / 天气（2026-11-30）----
+const abilityGd = read('shared/gamedata.ts');
+const abilityRules = read('shared/rules.ts');
+const abilityEngine = read('web/src/game/engine.ts');
+const abilityUI = read('web/src/components/BattleUI.tsx');
+const abilityStyles = read('web/src/styles.css');
+const abilityIds = [...abilityGd.matchAll(/^\s*(blaze|torrent|verdant|thunder|sturdy|swift|clarity|resonance):\s*\{\s*id:\s*'\1'/gm)].map(m => m[1]);
+check('特性定义 8 种', abilityIds.length === 8, { count: abilityIds.length, ids: abilityIds });
+const spAbBlock = (abilityGd.match(/SPECIES_ABILITIES[^=]*=\s*\{([\s\S]*?)\};/) || [])[1] || '';
+const speciesAbilityLines = [...spAbBlock.matchAll(/\d+:\s*'(blaze|torrent|verdant|thunder|sturdy|swift|clarity|resonance)'/g)].map(m => m[1]);
+check('SPECIES_ABILITIES 覆盖全部 33 只物种', speciesAbilityLines.length === 33, { count: speciesAbilityLines.length });
+check('物种特性值均在 8 种定义内', speciesAbilityLines.every(a => abilityIds.includes(a)));
+check('speciesAbility 缺省回退 resonance', /speciesAbility\(species[\s\S]{0,100}\|\|\s*'resonance'/.test(abilityGd));
+const weatherIds = [...abilityGd.matchAll(/^\s*(clear|sun|rain|storm|sand|wind):\s*\{\s*id:\s*'\1'/gm)].map(m => m[1]);
+check('天气定义 6 种（晴朗 + 5 修正）', weatherIds.length === 6, { count: weatherIds.length, ids: weatherIds });
+check('天气增/减伤表存在（sun/rain/storm/sand/wind）',
+  ['fire: 1.3', 'water: 1.3', 'thunder: 1.3', 'rock: 1.3', 'wind: 1.3'].every(s => abilityGd.includes(s)));
+check('规则层有特性/天气倍率与种子选天气',
+  /export function abilityBoost\(/.test(abilityRules) && /export function weatherBoost\(/.test(abilityRules)
+  && /export function weatherForSeed\(/.test(abilityRules) && /export function guardMult\(/.test(abilityRules)
+  && /export function fullMultiplier\(/.test(abilityRules));
+check('calcDamage 与 typeMultiplier 共用 fullMultiplier',
+  /fullMultiplier\(sk\.type, attacker\.species, defender\.species, weather/.test(abilityRules)
+  && /export function typeMultiplier[\s\S]{0,200}fullMultiplier\(/.test(abilityRules));
+check('澄明之心免疫异常状态', /isStatusImmune/.test(abilityRules) && /immuneStatus/.test(abilityGd)
+  && /isStatusImmune\(target\)/.test(abilityEngine));
+check('引擎演出统一走共享 calcDamage', /calcDamage\(attacker, defender, skillId, Math\.random, b\?\.weather, b\?\.terrain\)/.test(abilityEngine)
+  && !/const atk = effectiveStats\(attacker\)\.atk/.test(abilityEngine));
+check('战斗视图带 weather 且两处入口按种子设置', /weather: WeatherId/.test(abilityEngine)
+  && (abilityEngine.match(/weather: weatherForSeed\(this\.battleSeed\)/g) || []).length === 2);
+check('UI 显示特性行与天气条', /ability-line/.test(abilityUI) && /monsterAbility\(m\)/.test(abilityUI)
+  && /weather-chip/.test(abilityUI) && /WEATHERS\[battle\.weather\]/.test(abilityUI));
+check('技能卡倍率提示传入天气', /monsterTypeMultiplier\(sk\.type, ally, enemy, battle\.weather(, battle\.terrain)?\)/.test(abilityUI));
+check('特性/天气样式落地（靛蓝青绿主题）', /\.ability-line/.test(abilityStyles) && /\.weather-chip/.test(abilityStyles)
+  && /\.weather-chip\.weather-active/.test(abilityStyles));
+const abAbTest = read('docs/_e2e_ability.js');
+const abVisTest = read('docs/_visual_ability.js');
+check('特性天气专项 E2E 与视觉脚本存在', /ABILITY WEATHER E2E/.test(abAbTest) && /ABILITY WEATHER VISUAL/.test(abVisTest));
+
+// ---- 场地系统（2026-12-01）----
+const terrainGd = read('shared/gamedata.ts');
+const terrainRules = read('shared/rules.ts');
+const terrainEngine = read('web/src/game/engine.ts');
+const terrainUI = read('web/src/components/BattleUI.tsx');
+const terrainDg = read('shared/dungeons.ts');
+const terrainApp = read('web/src/App.tsx');
+const terrainStyles = read('web/src/styles.css');
+const terrainDefs = [...terrainGd.matchAll(/^\s*(plain|grass|shore|cave|frost|magma|bloom|dojo):\s*\{\s*id:\s*'\1'/gm)].map(m => m[1]);
+check('场地定义 8 种', terrainDefs.length === 8, { count: terrainDefs.length, ids: terrainDefs });
+const dungeonTerrainBlock = (terrainGd.match(/DUNGEON_TERRAIN[^=]*=\s*\{([\s\S]*?)\};/) || [])[1] || '';
+const dungeonTerrainPairs = [...dungeonTerrainBlock.matchAll(/(\w+):\s*'(plain|grass|shore|cave|frost|magma|bloom|dojo)'/g)].map(m => m[1]);
+check('9 副本场地映射', dungeonTerrainPairs.length === 9, { count: dungeonTerrainPairs.length, pairs: dungeonTerrainPairs });
+check('terrainForDungeon 回退 plain', /terrainForDungeon[\s\S]{0,120}\|\|\s*'plain'/.test(terrainGd));
+check('副本定义含 terrain 字段且 9 个都填', /terrain:\s*import\('\.\/gamedata'\)\.TerrainId/.test(terrainDg)
+  && (terrainDg.match(/terrain:\s*'(plain|grass|shore|cave|frost|magma|bloom|dojo)'/g) || []).length === 9);
+check('规则层场地增伤与先手函数', /export function terrainBoost\(/.test(terrainRules) && /export function terrainSpeed\(/.test(terrainRules));
+check('fullMultiplier 含场地因子', /terrainBoost\(terrain, skillType\)/.test(terrainRules));
+check('calcDamage/typeMultiplier 透传 terrain',
+  /fullMultiplier\(sk\.type, attacker\.species, defender\.species, weather, terrain, attacker, defender\)/.test(terrainRules)
+  && /export function typeMultiplier[\s\S]{0,400}attacker\?: Monster, defender\?: Monster/.test(terrainRules));
+check('isFaster 纳入场地先手', /export function isFaster[\s\S]{0,240}terrainSpeed\(terrain, a\.species\)/.test(terrainRules));
+check('战斗视图带 terrain 且两处入口设置', /terrain: TerrainId/.test(terrainEngine)
+  && (terrainEngine.match(/terrain: terrainForDungeon\(/g) || []).length === 2);
+check('引擎伤害与先手传入场地', /b\?\.weather, b\?\.terrain\)/.test(terrainEngine) && /isFaster\(b\.enemy, b\.ally, b\.terrain\)/.test(terrainEngine));
+check('startBattle 接 dungeonId', /startBattle\(speciesId: number, level: number, bossId\?: string, dungeonId\?: DungeonId\)/.test(terrainEngine));
+check('App 探索传 dungeonId 到战斗', /dungeonId: currentDungeon\.current/.test(terrainApp) && /enc\.dungeonId\)/.test(terrainApp));
+check('UI 显示场地条', /terrain-chip/.test(terrainUI) && /TERRAINS\[battle\.terrain\]/.test(terrainUI));
+check('技能卡倍率提示传入场地', /monsterTypeMultiplier\(sk\.type, ally, enemy, battle\.weather, battle\.terrain\)/.test(terrainUI));
+check('场地样式落地（靛蓝青绿主题）', /\.env-chip-stack/.test(terrainStyles) && /\.terrain-chip\.terrain-active/.test(terrainStyles));
+const terrainE2e = read('docs/_e2e_terrain.js');
+const terrainVis = read('docs/_visual_terrain.js');
+check('场地专项 E2E 与视觉脚本存在', /TERRAIN E2E/.test(terrainE2e) && /TERRAIN VISUAL/.test(terrainVis));
+
+// ---- 第五世代 + 熔火道馆（方向A，2026-11-30）----
+const flameBosses = read('shared/bosses.ts');
+const flameMaps = read('shared/maps.ts');
+check('第五世代 3 只物种定义（31-33 炎凤链）', /31:\s*\{[^}]*name: '火苗灵'/.test(gd)
+  && /32:\s*\{[^}]*name: '烈羽兽'/.test(gd) && /33:\s*\{[^}]*name: '焚天炎帝'/.test(gd));
+check('第五世代进化链闭合（28→Lv28→29→Lv42→30 之外新链）',
+  /31:[\s\S]{0,200}evolve: \{ lv: 28, to: 32 \}/.test(gd) && /32:[\s\S]{0,220}evolve: \{ lv: 42, to: 33 \}/.test(gd));
+check('焰系高阶技能 solarflare/fireblade 已定义', /solarflare:\s*\{[^}]*power: 120/.test(gd) && /fireblade:\s*\{[^}]*power: 95/.test(gd));
+check('第五世代技能机 2 种并上架商店',
+  /tm_solarflare:\s*\{[^}]*skill: 'solarflare'/.test(gd) && /tm_fireblade:\s*\{[^}]*skill: 'fireblade'/.test(gd)
+  && /tm_solarflare:\s*\{ name: '技能机·烈日/.test(flameMaps) && /tm_fireblade:\s*\{ name: '技能机·炎刃/.test(flameMaps));
+check('第五世代图集 sheet4 + 场景图接入',
+  /\/art\/spirits_flame\.png/.test(gd) && /sceneFlame:\s*'\/art\/scene_flame\.png'/.test(gd)
+  && /31: \[0,0,4\], 32: \[1,0,4\], 33: \[2,0,4\]/.test(gd));
+check('熔火道馆 BOSS 配置（Lv50/血3.4/半血换池/首通奖励）',
+  /flame_dojo:\s*\{/.test(flameBosses) && /species: 33,\s*level: 50/.test(flameBosses)
+  && /hpMult: 3\.4/.test(flameBosses) && /phase2At: 0\.5/.test(flameBosses)
+  && /tm_solarflare/.test(flameBosses) && /ball: 'ball_best'/.test(flameBosses));
+check('2 个新副本 ember/flame 存在，flame 挂 BOSS',
+  /id: 'ember'/.test(dg) && /id: 'flame'/.test(dg) && /bossId: 'flame_dojo'/.test(dg));
+check('剧情续章 ember_call/flame_triumph（stage 9/10）',
+  /id: 'ember_call', stage: 9/.test(st) && /id: 'flame_triumph', stage: 10/.test(st)
+  && /boss:flame_dojo:cleared/.test(st));
+check('熔火素材生成脚本存在', /spirits_flame\.png/.test(read('docs/_gen_flame.js'))
+  && /scene_flame\.png/.test(read('docs/_gen_flame.js')));
+
+// ---- 方向B 战斗场景升级：伤害飘字 / 克制演出 / 镜头震动（2026-11-30）----
+const engFx = read('web/src/game/engine.ts');
+const fxFx = read('web/src/game/battleFx.ts');
+const uiFx = read('web/src/components/BattleUI.tsx');
+const appFx = read('web/src/App.tsx');
+const cssFx = read('web/src/styles.css');
+const visFx = read('docs/_visual_battle_fx.js');
+check('BattleView 带 damageFx/shakeFx 字段', /damageFx:\s*\{[^}]*side:[^}]*kind:[^}]*eff:/.test(engFx)
+  && /shakeFx:\s*\{[^}]*power:/.test(engFx));
+check('引擎 spawnHitFx 按倍率判 eff 并触发震动', /const eff[^=]*= mult >= 2 \? 'super' : mult <= 0\.5 \? 'weak' : 'normal'/.test(engFx)
+  && /mult >= 2 \? 1 : 0\.5/.test(engFx));
+check('命中/治疗/敌方伤害三处均接入飘字', (engFx.match(/spawnHitFx\(/g) || []).length >= 4);
+check('SkillFx 携带 mult 且拔群强化爆裂', /mult:\s*number/.test(fxFx) && /superHit = mult >= 2/.test(fxFx)
+  && /const n = superHit \? 26 : 16/.test(fxFx));
+check('spawnSkillFx 透传 monsterTypeMultiplier 结果', /monsterTypeMultiplier\(sk\.type, attacker, defender, b\.weather, b\.terrain\)/.test(engFx));
+check('画布按 shakeFx 时间衰减做镜头震动', /b\.shakeFx/.test(appFx) && /const damp = \(1 - el \/ dur\)/.test(appFx)
+  && /ctx\.translate\(shakeX, shakeY\)/.test(appFx));
+check('BattleUI 渲染飘字与拔群/不佳徽章', /function DamageFloat/.test(uiFx) && /dmg-eff-super/.test(uiFx)
+  && /dmg-eff-weak/.test(uiFx) && /<DamageFloat battle=\{battle\} \/>/.test(uiFx));
+check('飘字样式落地（含移动端缩小）', /@keyframes dmgFloat/.test(cssFx) && /\.dmg-super \.dmg-num\{ font-size:40px/.test(cssFx)
+  && /\.dmg-num\{ font-size:24px/.test(cssFx));
+check('战斗演出视觉 E2E 脚本存在', /BATTLE FX VISUAL/.test(visFx));
+
+// ---- 方向B 主界面场景升级：氛围层 + 地标精修（2026-11-30）----
+const homeFx = read('web/src/components/HomePanel.tsx');
+const ambFx = read('web/src/components/SceneAmbience.tsx');
+const visHome = read('docs/_visual_home_scene.js');
+check('SceneAmbience 组件存在且不吞点击', /aria-hidden="true"/.test(ambFx) && /const MOTES = \[/.test(ambFx)
+  && /amb-sunbeam/.test(ambFx) && /amb-cloud/.test(ambFx) && /amb-mote/.test(ambFx));
+check('HomePanel 接入氛围层且地标带 data-key', /import SceneAmbience/.test(homeFx) && /<SceneAmbience \/>/.test(homeFx)
+  && /data-key=\{s\.key\}/.test(homeFx) && /animationDelay/.test(homeFx));
+check('氛围动画与地标入场样式落地', /@keyframes ambFloat/.test(cssFx) && /@keyframes ambBeam/.test(cssFx)
+  && /@keyframes ambCloudA/.test(cssFx) && /@keyframes spotEnter/.test(cssFx)
+  && /\.scene-ambience\{[^}]*pointer-events:none/.test(cssFx));
+check('已删顶部/底部信息组件未复活', !/\.scene-status\{/.test(cssFx) && !/\.scene-greeting\{/.test(cssFx)
+  && !/scene-status|scene-greeting/.test(homeFx));
+check('主界面场景视觉 E2E 脚本存在', /HOME SCENE VISUAL/.test(visHome));
+
+// ---- 方向C 养成玩法扩充：羁绊 / 洗练 / 特性胶囊 / 技能回忆（2026-12-02）----
+const cTypes = read('shared/types.ts');
+const cRules = read('shared/rules.ts');
+const cGd = read('shared/gamedata.ts');
+const cMaps = read('shared/maps.ts');
+const cStore = read('server/src/common/store.ts');
+const cService = read('server/src/game/game.service.ts');
+const cController = read('server/src/game/game.controller.ts');
+const cApi = read('web/src/api/client.ts');
+const cPanel = read('web/src/components/Panel.tsx');
+const cApp = read('web/src/App.tsx');
+const cModel = read('web/src/game/model.ts');
+const cE2e = read('docs/_e2e_growth_expansion.js');
+const cVis = read('docs/_visual_growth_expansion.js');
+check('Monster 新增 bond / abilityOverride 字段', /bond\?: number/.test(cTypes)
+  && /abilityOverride\?: import\('\.\/gamedata'\)\.AbilityId \| null/.test(cTypes));
+check('方向C 三个权威 DTO 已定义', ['GrowthRerollDto','GrowthRerollResult','GrowthAbilityDto','GrowthAbilityResult','GrowthResetDto','GrowthResetResult']
+  .every(t => new RegExp('interface ' + t).test(cTypes)));
+check('成长道具与参数在共享数据层定义', ['reroll_stone','ability_capsule','forget_stone'].every(id => cGd.includes(id + ': { id:'))
+  && /GROWTH_CONFIG = \{/.test(cGd) && /bondWinGain: 8/.test(cGd) && /export function isAbilityId/.test(cGd));
+check('成长道具上架商店（服务端权威定价）', ['reroll_stone','ability_capsule','forget_stone']
+  .every(id => new RegExp(id + ': \\{ name:').test(cMaps)));
+check('规则层支持个体特性覆盖与羁绊加成', /export function monsterAbility/.test(cRules)
+  && /export function bondAttackMult/.test(cRules) && /export function bondGuardMult/.test(cRules)
+  && /export function gainBond/.test(cRules) && /export function rerollIv/.test(cRules)
+  && /attacker\?: Monster, defender\?: Monster/.test(cRules));
+check('先手判定纳入特性速度，异常免疫支持覆盖', /abilitySpeed\(a\)/.test(cRules)
+  && /isStatusImmune\(m\)/.test(cRules));
+check('存档读取兼容层补齐新字段', /function ensureSaveShape/.test(cStore)
+  && /m\.abilityOverride = isAbilityId/.test(cStore) && /m\.bond = Number\.isFinite/.test(cStore)
+  && /ensureSaveShape\(row\.data\)/.test(cStore));
+check('前端 migrateSave 同步补齐新字段', /GROWTH_CONFIG, isAbilityId/.test(cModel)
+  && /m\.abilityOverride = isAbilityId/.test(cModel));
+check('服务端三大成长接口与战斗羁绊增长落地', /async rerollGrowth/.test(cService)
+  && /async setGrowthAbility/.test(cService) && /async resetGrowthSkills/.test(cService)
+  && /gainBond\(ally\)/.test(cService));
+check('成长接口防篡改：洗练校验和 + 道具白名单扣除', /rerollPayload/.test(cService)
+  && /checksum\(this\.rerollPayload\(dto\)\)/.test(cService)
+  && (cService.match(/save\.bag\.(reroll_stone|ability_capsule|forget_stone) =/g) || []).length === 3);
+check('控制器暴露 growth/reroll|ability|reset', ['growth/reroll','growth/ability','growth/reset']
+  .every(route => cController.includes("@Post('" + route + "')")));
+check('API 客户端接入三个成长请求', ['rerollGrowth(dto','setGrowthAbility(dto','resetGrowthSkills(dto']
+  .every(s => cApi.includes(s)));
+check('详情面板展示羁绊、特性、洗练锁定与技能回忆', /bond-row/.test(cPanel) && /bond-hearts/.test(cPanel)
+  && /ability-override-badge/.test(cPanel) && /iv-lock/.test(cPanel)
+  && /growth-btn/.test(cPanel) && /onResetSkills\?\.\(m\.id\)/.test(cPanel));
+check('App 生成洗练种子与校验和并同步权威存档', /handleRerollGrowth/.test(cApp)
+  && /checksum\(\[dto\.monsterId, lock\.join\(','\), dto\.seed\]\.join\('\|'\)\)/.test(cApp)
+  && /onSetAbility=\{handleSetAbility\}/.test(cApp));
+check('成长面板样式落地（含移动端触摸目标）', /\.bond-row\{/.test(cssFx) && /\.growth-btn\{/.test(cssFx)
+  && /\.ability-pick-grid\{/.test(cssFx) && /\.iv-lock input\{/.test(cssFx)
+  && /\.growth-btn\{ min-height:40px/.test(cssFx));
+check('方向C 专项 E2E 与视觉脚本存在', /GROWTH EXPANSION E2E/.test(cE2e)
+  && /GROWTH EXPANSION VISUAL/.test(cVis));
+
+/* ===== 对战界面 3.0：技能表 / 2×2 指令栏 / 施法动画 ===== */
+const ui3UI = read('web/src/components/BattleUI.tsx');
+const ui3Css = read('web/src/styles.css');
+const ui3Vis = read('docs/_visual_battle_ui3.js');
+check('对战布局3.0：技能表与指令栏共用等高控制区', /className="battle-controls"/.test(ui3UI)
+  && /battle-skillbar battle-actions/.test(ui3UI) && /<aside className={'battle-rail'/.test(ui3UI)
+  && /\.battle-controls\{ flex:none; display:grid;/.test(ui3Css) && /align-items:stretch/.test(ui3Css));
+check('指令栏改为 2×2 紧凑键且保留图标/全称/角标', /grid-template-columns:repeat\(2,minmax\(0,1fr\)\); grid-template-rows:repeat\(2,minmax\(0,1fr\)\)/.test(ui3Css)
+  && /battle-rail \.rail-btn/.test(ui3Css) && /rail-ico/.test(ui3UI) && /rail-label/.test(ui3UI) && /rail-count/.test(ui3UI)
+  && ['rail-switch', 'rail-ball', 'rail-item', 'rail-run'].every(c => ui3UI.includes(c)));
+check('施法动画：场景脉冲 + 技能键描边高亮', /scene-casting/.test(ui3UI) && /skill-casting/.test(ui3UI)
+  && /@keyframes sceneCastPulse/.test(ui3Css) && /@keyframes skillCastGlow/.test(ui3Css));
+check('移动端指令栏四键横排且触摸目标达标', /grid-template-columns:repeat\(4,1fr\)/.test(ui3Css)
+  && /min-height:54px/.test(ui3Css));
+check('按钮质感升级：属性徽标/PP条/高光层/描边爆字', /data-type=\{t\.name\}/.test(ui3UI)
+  && /--pp-pct/.test(ui3UI) && /data-type=\{bannerType\.name\}/.test(ui3UI)
+  && /\.skill-nums::after/.test(ui3Css) && /battle-rail \.rail-btn::before/.test(ui3Css)
+  && /skill-banner::after/.test(ui3Css) && /@keyframes dmgCrit/.test(ui3Css));
+check('对战界面3.0专项视觉E2E已落地', /BATTLE UI 3.0 VISUAL/.test(ui3Vis)
+  && /属性徽标文字/.test(ui3Vis) && /PP 进度变量/.test(ui3Vis)
+  && /玻璃高光层/.test(ui3Vis) && /属性角标/.test(ui3Vis));
+
+/* ===== 入口页：Agnes 背景 + 沉浸布局 ===== */
+const titleUI = read('web/src/App.tsx');
+const titleCss = read('web/src/styles.css');
+const titleVis = read('docs/_visual_title.js');
+check('入口页沉浸布局与 Agnes 背景图落地', /title-stage/.test(titleUI) && /title-frame/.test(titleUI)
+  && /url\('\/art\/title_bg\.png'\)/.test(titleCss) && /\.frame\.title-frame/.test(titleCss)
+  && /\.stage\.title-stage \.controls-help/.test(titleCss));
+check('登录注册卡片与按钮样式精修', /backdrop-filter:blur\(12px\)/.test(titleCss)
+  && /\.login-input:focus/.test(titleCss) && /\.bigbtn\.primary:hover/.test(titleCss));
+check('入口页专项视觉 E2E 已落地', /TITLE VISUAL/.test(titleVis));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

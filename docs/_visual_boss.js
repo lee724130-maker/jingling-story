@@ -1,6 +1,7 @@
-/* 雷霆道馆 BOSS 战视觉验收（浏览器 UI）
+/* 道馆 BOSS 战视觉验收（浏览器 UI）
  * 验证：BOSS 登场横幅 / 首领徽章 / 高血量 / 半血切换狂暴形态 /
- *       二阶段技能池含雷暴 / 道馆图集与场景图加载 200 / 零 JS 错误。
+ *       二阶段技能池 / 道馆图集与场景图加载 200 / 零 JS 错误。
+ * 覆盖两场：thunder_dojo（雷暴）/ flame_dojo（烈日，方向A）。
  * 运行：node docs/_visual_boss.js （需 5180 + 3001 在跑）
  */
 const { chromium } = require('../tools/playwright-core');
@@ -97,6 +98,55 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   const skills2 = await page.evaluate(() => window.__game.state.battle.enemy.skills);
   check('二阶段技能池切换为雷暴', skills2.includes('thunderstorm'), skills2);
   await page.screenshot({ path: 'docs/_boss_phase2.png' });
+
+  // ============ 熔火道馆 BOSS（flame_dojo）============
+  // 熔火图集与场景图加载检查
+  const flameAssets = await page.evaluate(async () => {
+    const r = await Promise.all(['/art/spirits_flame.png', '/art/scene_flame.png'].map(p => fetch(p).then(x => x.status)));
+    return r;
+  });
+  check('熔火图集与场景图 HTTP 200', flameAssets.every(s => s === 200), flameAssets);
+
+  // 触发熔火 BOSS 战（species 33 / Lv50 / flame_dojo / 熔岩场地）
+  await page.evaluate(() => window.__game.startBattle(33, 50, 'flame_dojo', 'flame'));
+  await sleep(600);
+  const flameIntro = await page.$('.boss-intro');
+  check('熔火 BOSS 登场横幅显示', !!flameIntro);
+  const introText = flameIntro ? await flameIntro.textContent() : '';
+  check('熔火登场横幅含焚天炎帝', /焚天炎帝/.test(introText), introText);
+  await page.screenshot({ path: 'docs/_flame_boss_intro.png' });
+
+  await sleep(1600);
+  const flameBox = await page.$('.battle-info.is-boss');
+  check('熔火敌方信息框显示 BOSS 态', !!flameBox);
+  const flamePhaseTag = await page.$eval('.battle-info.is-boss .boss-phase-tag', e => e.textContent).catch(() => '');
+  check('熔火一阶段显示「首领」徽章', /首领/.test(flamePhaseTag), flamePhaseTag);
+  const flameHp = await page.$eval('.enemy-info .hptext', e => e.textContent).catch(() => '');
+  check('熔火 BOSS 高血量（>600）', parseInt(flameHp) > 600, flameHp);
+  const flameName = await page.$eval('.enemy-info .bname', e => e.textContent).catch(() => '');
+  check('熔火 BOSS 名称显示焚天炎帝', /焚天炎帝/.test(flameName), flameName);
+  // 场地条：熔岩场地
+  const terrainChip = await page.$eval('.terrain-chip', e => e.getAttribute('title') || e.textContent).catch(() => '');
+  check('熔火 BOSS 使用熔岩场地', /熔岩|焰/.test(terrainChip), terrainChip);
+  await page.screenshot({ path: 'docs/_flame_boss_phase1.png' });
+
+  // 打到半血触发焚天形态
+  await page.evaluate(() => {
+    const b = window.__game.state.battle;
+    b.enemy.hp = Math.ceil(b.enemy.maxHp * 0.5) + 5;
+    b.locked = false;
+  });
+  await page.evaluate(() => window.__game.useSkill(0));
+  await sleep(1600);
+  const flameRage = await page.$('.battle-info.is-boss.boss-rage');
+  check('熔火半血进入焚天形态（boss-rage）', !!flameRage);
+  const flamePhaseTag2 = await page.$eval('.battle-info.is-boss .boss-phase-tag', e => e.textContent).catch(() => '');
+  check('熔火二阶段显示「狂暴」徽章', /狂暴/.test(flamePhaseTag2), flamePhaseTag2);
+  const flamePhase = await page.evaluate(() => window.__game.state.battle.boss && window.__game.state.battle.boss.phase);
+  check('熔火引擎阶段字段为 2', flamePhase === 2, { phase: flamePhase });
+  const flameSkills2 = await page.evaluate(() => window.__game.state.battle.enemy.skills);
+  check('熔火二阶段技能池切换为烈日', flameSkills2.includes('solarflare'), flameSkills2);
+  await page.screenshot({ path: 'docs/_flame_boss_phase2.png' });
 
   check('零 JS 错误', errors.length === 0, errors.slice(0, 5));
 

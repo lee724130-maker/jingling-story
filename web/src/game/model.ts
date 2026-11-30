@@ -1,6 +1,6 @@
 /* 精灵物语 · 数据模型：复用 shared 规则，保证前后端一致 */
 import type { Monster, SaveData, Gender } from '@shared/types';
-import { START_PARTNER, START_BALLS, START_FAIRY_BALLS, START_HERBS } from './config';
+import { START_PARTNER, START_BALLS, START_FAIRY_BALLS, START_HERBS, GROWTH_CONFIG, isAbilityId } from './config';
 import { makeMonster, maxHpFor, refillPp } from '@shared/rules';
 
 export { maxHpFor } from '@shared/rules';
@@ -40,6 +40,12 @@ export function migrateSave(save: SaveData): SaveData {
     // 异常状态字段补齐（旧存档缺省视为无状态）
     if (m.status === undefined) m.status = null;
     if (typeof m.statusTurns !== 'number') m.statusTurns = 0;
+    // 方向C：羁绊度与个体特性覆盖（旧档缺省 0 / null）
+    const bond = Number(m.bond);
+    m.bond = Number.isFinite(bond)
+      ? Math.max(0, Math.min(GROWTH_CONFIG.bondMax, Math.floor(bond)))
+      : 0;
+    m.abilityOverride = isAbilityId(m.abilityOverride) ? m.abilityOverride : null;
   }
   // PP 数值再平衡（40 威力 45 次 / 95 威力 5 次）只回填一次，之后尊重玩家的消耗
   if (!save.progress.flags.includes('balance:pp_v2')) {

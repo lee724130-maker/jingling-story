@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import type { SaveData, Monster } from '@shared/types';
-import { MONSTERS, TYPES, ITEMS, SKILLS, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS, speciesRace, natureDesc, SKILL_MACHINES, TM_ORDER } from '../game/config';
-import { effectiveStats } from '@shared/rules';
+import type { AbilityId } from '@shared/gamedata';
+import { MONSTERS, TYPES, ITEMS, SKILLS, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS, speciesRace, natureDesc, SKILL_MACHINES, TM_ORDER, ABILITIES, ABILITY_IDS, speciesAbility, GROWTH_ITEM_IDS } from '../game/config';
+import { effectiveStats, monsterAbility, bondOf, bondTier, bondBonusText } from '@shared/rules';
 import SpiritArt from './SpiritArt';
 import TrainerPortrait from './TrainerPortrait';
 
@@ -21,13 +22,20 @@ interface PanelProps {
   onUseItem?: (item: string, monsterId: string) => void;
   /** 技能机学习：指定精灵 + 技能机 + 替换槽位，服务端权威执行 */
   onLearnSkill?: (monsterId: string, tmId: string, slot: number) => void;
+  /** 方向C 成长：个体洗练 / 特性胶囊 / 技能遗忘回忆，服务端权威执行 */
+  onRerollGrowth?: (monsterId: string, lock: number[]) => void;
+  onSetAbility?: (monsterId: string, ability: AbilityId) => void;
+  onResetSkills?: (monsterId: string) => void;
   busy?: boolean;
 }
 
-export default function Panel({ name, save, onClose, onNavigate, onReorder, onStore, onRelease, onUseItem, onLearnSkill, busy }: PanelProps) {
+export default function Panel({ name, save, onClose, onNavigate, onReorder, onStore, onRelease, onUseItem, onLearnSkill,
+  onRerollGrowth, onSetAbility, onResetSkills, busy }: PanelProps) {
   const [detail, setDetail] = useState<Monster | null>(null);
   const [useItemMode, setUseItemMode] = useState<string | null>(null); // 背包道具：选精灵后服务端权威使用
   const [learnTm, setLearnTm] = useState<string | null>(null); // 技能机学习：当前选中的技能机 id
+  const [growthLocks, setGrowthLocks] = useState<boolean[]>([false, false, false, false]); // 洗练锁定槽位
+  const [abilityPick, setAbilityPick] = useState(false); // 特性胶囊选择展开
 
   // 服务端权威操作后存档对象会整体替换，按 id 找回最新精灵让详情实时刷新
   useEffect(() => {
@@ -38,15 +46,24 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
 
   const titles: Record<string,string> = { menu:'菜单', profile:'训练师名片', team:'队伍与仓库', bag:'背包', dex:'精灵图鉴', save:'存档管理', help:'玩法说明' };
 
-  // 精灵详情子视图：技能 / 个体值 / 有效属性 / 经验 / 性格 / 技能机学习
+  // 精灵详情子视图：技能 / 个体值 / 有效属性 / 经验 / 性格 / 技能机学习 / 方向C 成长
   const detailView = (m: Monster) => {
     const def = MONSTERS[m.species];
     const ivNames = ['生命','攻击','防御','速度'];
     const expNext = (m.level + 1) * 20;
     const st = effectiveStats(m);
     const ownedTms = TM_ORDER.filter(id => (save.bag[id] || 0) > 0);
+    const bond = bondOf(m), tier = bondTier(m);
+    const ability = ABILITIES[monsterAbility(m)];
+    const baseAbility = speciesAbility(m.species);
+    const overridden = !!m.abilityOverride && m.abilityOverride !== baseAbility;
+    const abilityOptions: { id: AbilityId; label: string }[] = [
+      { id: baseAbility, label: `物种默认 · ${ABILITIES[baseAbility].name}` },
+      ...ABILITY_IDS.filter(id => id !== baseAbility).map(id => ({ id, label: `${ABILITIES[id].icon} ${ABILITIES[id].name}` }))
+    ];
+    const lockedCount = growthLocks.filter(Boolean).length;
     return <div className="mon-detail" style={{ ['--mon-color' as any]: TYPES[def.type].color }}>
-      <button className="btn-back" onClick={() => { setDetail(null); setLearnTm(null); }}>← 返回</button>
+      <button className="btn-back" onClick={() => { setDetail(null); setLearnTm(null); setAbilityPick(false); setGrowthLocks([false,false,false,false]); }}>← 返回</button>
       <div className="mon-detail-head">
         <div className="mon-detail-ball"><MonThumb species={m.species} size={96} /></div>
         <div>
@@ -54,8 +71,33 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
           <div className="sb">Lv.{m.level} · {m.gender==='male'?'♂':'♀'} · 性格 {m.nature}<span className="nature-mod">{natureDesc(m.nature)}</span></div>
           <div className="sb">HP {Math.max(0,m.hp)}/{m.maxHp} · 经验 {m.exp}/{expNext}</div>
           {m.status && <div className="sb"><span className={'status-badge status-' + m.status}>{STATUS_DEFS[m.status].icon} {STATUS_DEFS[m.status].name} · 剩 {m.statusTurns||0} 回合</span></div>}
+          <div className="bond-row">
+            <span className="bond-label">羁绊 Lv.{tier}</span>
+            <span className="bond-hearts">{'♥'.repeat(tier)}<span className="bond-off">{'♡'.repeat(5 - tier)}</span></span>
+            <b>{bond}/100</b>
+            <small>{bondBonusText(m)}</small>
+          </div>
         </div>
       </div>
+      <div className="detail-ability-line" title={`特性 · ${ability.name}：${ability.desc}`}>
+        <span className="ability-tag">特性</span>
+        <b style={{ color: ability.color }}>{ability.icon} {ability.name}</b>
+        {overridden && <span className="ability-override-badge">胶囊</span>}
+        <small>{ability.desc}</small>
+      </div>
+      <div className="growth-inline">
+        <button className="growth-btn" disabled={busy || (save.bag.ability_capsule || 0) < 1}
+          onClick={() => setAbilityPick(!abilityPick)}>
+          {abilityPick ? '✕ 收起特性胶囊' : `✧ 特性胶囊（×${save.bag.ability_capsule || 0}）`}
+        </button>
+      </div>
+      {abilityPick && <div className="ability-pick">
+        <div className="tm-hint">消耗 1 枚特性胶囊，把「{def.name}」的特性切换为：</div>
+        <div className="ability-pick-grid">{abilityOptions.map(o => <button key={o.id} className="ability-option"
+          disabled={busy || o.id === monsterAbility(m)} onClick={() => { onSetAbility?.(m.id, o.id); setAbilityPick(false); }}>
+          {o.label}{o.id === monsterAbility(m) && <small>当前</small>}
+        </button>)}</div>
+      </div>}
       <div className="mon-detail-sec">有效属性（种族 + 等级 + 个体值 + 性格）</div>
       <div className="effective-stats">
         <div><span>HP</span><b>{st.hp}</b></div>
@@ -71,6 +113,12 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
           <small>{t?.name || ''}属性 · 威力 {SKILLS[sid]?.power || '-'}</small>
         </div>;
       })}</div>
+      <div className="growth-inline">
+        <button className="growth-btn" disabled={busy || (save.bag.forget_stone || 0) < 1}
+          onClick={() => onResetSkills?.(m.id)}>
+          ✦ 遗忘/回忆初始技能（遗忘石 ×{save.bag.forget_stone || 0}）
+        </button>
+      </div>
       {/* 技能机学习：打破物种技能池，让个体可定制 */}
       <div className="tm-learn">
         <button className="tm-toggle" disabled={busy} onClick={() => setLearnTm(learnTm ? null : '__pick__')}>
@@ -96,10 +144,21 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
           </div>
         )}
       </div>
-      <div className="mon-detail-sec">个体值（IV）</div>
+      <div className="mon-detail-sec">个体值（IV）· 勾选锁定项后洗练</div>
       <div className="mon-detail-ivs">{m.iv.map((v,i) =>
-        <div key={i}><span>{ivNames[i]}</span><div className="ivbar"><i style={{width:(v/15*100)+'%'}} /></div><b>{v}</b></div>
+        <div key={i}><span>{ivNames[i]}</span><div className="ivbar"><i style={{width:(v/15*100)+'%'}} /></div><b>{v}</b>
+          <label className="iv-lock"><input type="checkbox" checked={!!growthLocks[i]}
+            disabled={busy || (!growthLocks[i] && lockedCount >= 3)}
+            onChange={() => setGrowthLocks(ls => ls.map((x, j) => j === i ? !x : x))} />锁</label>
+        </div>
       )}</div>
+      <div className="growth-inline">
+        <button className="growth-btn" disabled={busy || (save.bag.reroll_stone || 0) < 1 || lockedCount >= 4}
+          onClick={() => onRerollGrowth?.(m.id, growthLocks.map((v, i) => v ? i : -1).filter(i => i >= 0))}>
+          ✧ 洗练个体值（洗练石 ×{save.bag.reroll_stone || 0}）
+        </button>
+        <small className="growth-note">锁定 {lockedCount}/4 项 · 未锁定项由服务端按随机种子重算</small>
+      </div>
     </div>;
   };
 
@@ -239,6 +298,8 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
           <div className="bag-group-title">✦ 技能机（在精灵详情中使用）</div>
           {ownedTmsBag().map(id => <div className="bag-row" key={id}><span className="bag-ball-icon">✦</span> {SKILL_MACHINES[id].name} — {SKILL_MACHINES[id].desc} <span className="bag-count">×{save.bag[id]||0}</span></div>)}
         </>}
+        <div className="bag-group-title">✧ 养成成长（在精灵详情中使用）</div>
+        {GROWTH_ITEM_IDS.map(id => <div className="bag-row" key={id}><span className="bag-ball-icon">✧</span> {ITEMS[id].name} — {ITEMS[id].desc} <span className="bag-count">×{save.bag[id]||0}</span></div>)}
         <div className="bag-group-title">其他</div>
         {useRow('herb')}
         <div className="bag-row">◈ 灵石 <span className="bag-count">{save.resources.coins}</span></div>
@@ -294,6 +355,7 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
       <p>9. 「任务」是一次性引导，「成就」是收集/战斗/养成/探索/剧情/球种六类长期目标；完成后点<b>领取</b>拿奖励，有红点提示。</p>
       <p>10. 技能有<b>威力与独立使用次数（PP）</b>：低威力次数多、高威力次数少（如冲撞 40 威力 45 次）。PP 用尽不会自动恢复，只能用其他技能，或用<b>精力草</b>补充；<b>活力草</b>分小/中/大档回复 50/100/200 HP，均已在商店上架、背包分组显示。</p>
       <p>11. 部分技能命中后会附加<b>异常状态</b>：中毒每回合扣 1/8 生命、麻痹降速且可能无法行动、睡眠无法行动；技能卡直接显示对当前敌人的<b>效果倍率</b>。用<b>解毒草 / 舒筋草 / 醒神草</b>可战斗内外解除，状态战斗后保留直至解除或战败全队恢复。</p>
+      <p>12. 精灵详情可培养<b>羁绊度</b>（出战获胜积累，满级伤害 +10% / 减伤 8%），用<b>洗练石</b>重算 IV（可锁定项目）、<b>特性胶囊</b>切换 8 种特性、<b>遗忘石</b>回忆初始技能并补满 PP；道具均在商店出售。</p>
     </div>;
     return null;
   };

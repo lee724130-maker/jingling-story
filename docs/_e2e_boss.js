@@ -1,7 +1,8 @@
 /* 道馆 BOSS 战 E2E（服务端权威，纯 HTTP）
  * 验证：首通稀有奖励 / 二次击败不重复发奖 / 校验和篡改拒绝 /
  *       BOSS 白名单与物种等级校验 / 探索按 bossRate 触发 BOSS 遭遇 /
- *       首通标记写入权威存档 / 剧情第七章解锁条件从存档推导。
+ *       首通标记写入权威存档 / 剧情章节解锁条件从存档推导。
+ * 覆盖两场 BOSS：thunder_dojo（雷霆道馆）/ flame_dojo（熔火道馆）。
  * 运行：node docs/_e2e_boss.js （需服务端 3001 已用最新代码启动）
  */
 const http = require('http');
@@ -172,6 +173,92 @@ async function explore(token, opts) {
     check('击败 BOSS 后终章可阅读并领奖（顶级球3）',
       read8.code === 0 && read8.data.reward.ball_best === 3,
       { code: read8.code, reward: read8.data && read8.data.reward });
+  }
+
+  // ============ 熔火道馆 BOSS（flame_dojo，方向A 第五世代）============
+
+  // 7) 熔火 BOSS 首通：烈日技能机 + 顶级灵兽球×3 + 900 灵石 + 首通标记
+  {
+    const token = await accountWith();
+    const { r } = await settle(token, { bossId: 'flame_dojo', enemySpecies: 33, enemyLevel: 50, seed: 777777 });
+    check('熔火 BOSS 首次击败结算成功', r.code === 0 && !!r.data, { code: r.code, msg: r.message });
+    const save = r.data && r.data.data;
+    check('发放烈日技能机', !!save && save.bag.tm_solarflare === 1, { tm: save && save.bag.tm_solarflare });
+    check('发放顶级灵兽球×3', !!save && save.bag.ball_best === 3, { ball: save && save.bag.ball_best });
+    check('发放灵石含熔火首通 900', !!save && save.resources.coins >= 900, { coins: save && save.resources.coins });
+    check('写入首通标记 boss:flame_dojo:cleared', !!save && save.progress.flags.includes('boss:flame_dojo:cleared'));
+    check('返回熔火 bossReward 供 UI 播报', !!r.data.bossReward && r.data.bossReward.tm === 'tm_solarflare', r.data && r.data.bossReward);
+    check('熔火结算事件含首通文本', r.data.events.some(e => e.type === 'boss' && e.text.includes('首次击败')));
+  }
+
+  // 8) 熔火 BOSS 二次击败：不重复发稀有奖励
+  {
+    const token = await accountWith();
+    const first = await settle(token, { bossId: 'flame_dojo', enemySpecies: 33, enemyLevel: 50 });
+    const coinsAfterFirst = first.r.data.data.resources.coins;
+    const second = await settle(token, { bossId: 'flame_dojo', enemySpecies: 33, enemyLevel: 50 });
+    check('熔火 BOSS 二次击败结算成功', second.r.code === 0 && !!second.r.data, { code: second.r.code });
+    const save = second.r.data.data;
+    check('熔火二次击败不重复发技能机', save.bag.tm_solarflare === 1, { tm: save.bag.tm_solarflare });
+    check('熔火二次击败不重复发顶级球', save.bag.ball_best === 3, { ball: save.bag.ball_best });
+    check('熔火二次击败无 bossReward 播报', !second.r.data.bossReward);
+    check('熔火二次击败仍有基础灵石奖励', save.resources.coins > coinsAfterFirst, { before: coinsAfterFirst, after: save.resources.coins });
+  }
+
+  // 9) 熔火 BOSS 校验和漏签 + 身份白名单校验
+  {
+    const token = await accountWith();
+    const d = {
+      battleId: 'flame_bad_' + Date.now(), result: 'win',
+      enemySpecies: 33, enemyLevel: 50, allyIndex: 0, rounds: 1, herbsUsed: 0,
+      ppUsed: [], allyStatus: null, allyStatusTurns: 0,
+      bossId: 'flame_dojo', seed: 1, clientChecksum: ''
+    };
+    const legacy = [d.battleId, d.result, d.enemySpecies, d.enemyLevel, d.allyIndex, d.rounds, d.herbsUsed,
+      '', 'none', 0, d.seed].join('|');
+    d.clientChecksum = checksum(legacy);
+    const r = await post('/api/game/battle/settle', d, token);
+    check('熔火 BOSS 校验和漏签被拒绝', r.code === 3002, { code: r.code, msg: r.message });
+
+    const badSpecies = await settle(token, { bossId: 'flame_dojo', enemySpecies: 30, enemyLevel: 50 });
+    check('熔火 BOSS 物种与配置不符被拒绝（33）', badSpecies.r.code === 3001, { code: badSpecies.r.code });
+    const badLevel = await settle(token, { bossId: 'flame_dojo', enemySpecies: 33, enemyLevel: 42 });
+    check('熔火 BOSS 等级与配置不符被拒绝（50）', badLevel.r.code === 3001, { code: badLevel.r.code });
+  }
+
+  // 10) 探索：熔火道馆副本触发焚天炎帝 BOSS（需解锁 story:ember_call:read）
+  {
+    const token = await accountWith({ progress: { map: 'qingya', flags: ['story:growth:read', 'balance:pp_v2', 'story:dojo_triumph:read', 'story:ember_call:read'] } });
+    let bossSeen = false, bossInfo = null, bossText = '';
+    for (let i = 0; i < 80 && !bossSeen; i++) {
+      const r = await explore(token, { dungeonId: 'flame', seed: 3000 + i });
+      if (r.code === 0 && r.data && r.data.kind === 'monster' && r.data.encounter && r.data.encounter.bossId === 'flame_dojo') {
+        bossSeen = true; bossInfo = r.data.encounter; bossText = r.data.text;
+      }
+    }
+    check('熔火道馆探索可触发 BOSS 遭遇', bossSeen, bossInfo);
+    check('熔火 BOSS 遭遇物种/等级由服务端配置', !!bossInfo && bossInfo.species === 33 && bossInfo.level === 50, bossInfo);
+    check('熔火 BOSS 遭遇文本为登场台词', /焚天炎帝/.test(bossText) && /烈翼/.test(bossText), bossText);
+
+    const lock = await explore(token, { dungeonId: 'flame', seed: 4000 });
+    const dup = await explore(token, { dungeonId: 'flame', exploreId: lock.data && lock.data.exploreId, seed: 4000 });
+    check('熔火道馆探索幂等键防重复', lock.code === 0 && dup.code === 3003, { code: dup.code });
+  }
+
+  // 11) 剧情续章：第九章需读完雷霆之证，终章需击败熔火 BOSS
+  {
+    const token = await accountWith({ progress: { map: 'qingya', flags: ['story:growth:read', 'balance:pp_v2', 'story:dojo_triumph:read'] } });
+    const locked9 = await post('/api/game/story/advance', { chapterId: 'ember_call' }, token);
+    check('第九章在读完雷霆之证后可开启', locked9.code === 0 && locked9.data.reward.ball_best === 2,
+      { code: locked9.code, reward: locked9.data && locked9.data.reward });
+    const locked10 = await post('/api/game/story/advance', { chapterId: 'flame_triumph' }, token);
+    check('未击败熔火 BOSS 前终章不可阅读', locked10.code === 3001, { code: locked10.code });
+
+    await settle(token, { bossId: 'flame_dojo', enemySpecies: 33, enemyLevel: 50 });
+    const read10 = await post('/api/game/story/advance', { chapterId: 'flame_triumph' }, token);
+    check('击败熔火 BOSS 后终章可阅读并领奖（顶级球5）',
+      read10.code === 0 && read10.data.reward.ball_best === 5,
+      { code: read10.code, reward: read10.data && read10.data.reward });
   }
 
   const pass = R.filter(x => x.pass).length;

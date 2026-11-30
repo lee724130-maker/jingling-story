@@ -78,7 +78,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     });
     return { total: cards.length, rows };
   });
-  check('图鉴总数 27（18 灵兽 + 9 妖精）', dex.total === 27, { total: dex.total });
+  check('图鉴总数 33（18 灵兽 + 9 妖精 + 3 道馆世代 + 3 熔火世代）', dex.total === 33, { total: dex.total });
   const newNames = ['焰尾兽', '烈焰狮', '冰晶兽', '冰川兽', '影叶兽', '古树兽'];
   const nameCells = dex.rows.filter(r => newNames.includes(r.name));
   check('6 只新精灵在图鉴中显示名称', nameCells.length === 6, { names: nameCells.map(r => r.name) });

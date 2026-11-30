@@ -50,6 +50,8 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     g.save.team[0].level = 30; g.save.team[0].hp = g.save.team[0].maxHp;
     g.save.bag.ball = 8;
     g.startBattle(3, 5);
+    // 固定种子：首球判定 roll≈0.90 > 捕获率(≤0.30)，稳定制造一次"挣脱"，避免随机成功跳过重试分支
+    g.battleSeed = 829;
   });
   await sleep(700);
 

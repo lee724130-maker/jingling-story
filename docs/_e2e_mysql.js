@@ -103,6 +103,9 @@ const get = (route, token) => request('GET', route, undefined, token);
       if (!Array.isArray(m.pp) || m.pp.length !== m.skills.length) m.pp = m.skills.map(() => 20);
       if (m.status === undefined) m.status = null;
       if (typeof m.statusTurns !== 'number') m.statusTurns = 0;
+      // 方向C 后 ensureSaveShape 会补齐羁绊/个体特性，夹具同步避免内容比对差异
+      if (m.bond === undefined) m.bond = 0;
+      if (m.abilityOverride === undefined) m.abilityOverride = null;
     }
     data.progress = { ...(data.progress || {}), flags: [...new Set([...(data.progress?.flags || []), 'balance:pp_v2', 'mysql:e2e'])] };
     const first = await post('/api/player/save', { version: 0, data }, token);

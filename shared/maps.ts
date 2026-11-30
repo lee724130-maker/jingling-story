@@ -103,7 +103,7 @@ export const STARTER_CHOICES: { species: number; name: string; type: ElementType
   { species: 5, name: '木芽兽', type: 'wood', desc: '头顶的嫩芽晒足阳光会舒展。木系初始伙伴。' }
 ];
 
-/** 商店商品（服务端权威定价）：6 种球 + 活力草 */
+/** 商店商品（服务端权威定价）：6 种球 + 回复/精力/状态道具 + 技能机 + 方向C 成长道具 */
 export const SHOP_ITEMS: Record<string, { name: string; price: number }> = {
   ball: { name: '普通灵兽球', price: 20 },
   ball_good: { name: '高级灵兽球', price: 45 },
@@ -132,7 +132,12 @@ export const SHOP_ITEMS: Record<string, { name: string; price: number }> = {
   tm_bolt: { name: '技能机·雷击', price: 260 },
   tm_heal: { name: '技能机·回春', price: 300 },
   tm_thunderstorm: { name: '技能机·雷暴（稀有）', price: 520 },
-  tm_quake: { name: '技能机·地动', price: 380 }
+  tm_quake: { name: '技能机·地动', price: 380 },
+  tm_solarflare: { name: '技能机·烈日（稀有）', price: 620 },
+  tm_fireblade: { name: '技能机·炎刃', price: 380 },
+  reroll_stone: { name: '洗练石（重算 IV）', price: 180 },
+  ability_capsule: { name: '特性胶囊（切换特性）', price: 260 },
+  forget_stone: { name: '遗忘石（回忆初始技能）', price: 160 }
 };
 
 export function isMapId(v: string): v is MapId { return v === 'qingya' || v === 'grassland'; }

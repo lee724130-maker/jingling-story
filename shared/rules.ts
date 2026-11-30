@@ -2,7 +2,10 @@
  * 权威原则：伤害/捕获率/经验/升级/进化公式只在此定义一份，前后端共用，
  * 服务端结算时按这些规则从权威存档重算，客户端的本地模拟仅用于动画流畅。 */
 import type { Monster, StatusId, ElementType } from './types';
-import { MONSTERS, TYPE_CHART, SKILLS, NATURES, NATURE_MODS, BALLS, MISMATCH_FACTOR, STATUS_DEFS, isBallId, speciesRace, isStatusId } from './gamedata';
+import { MONSTERS, TYPE_CHART, SKILLS, NATURES, NATURE_MODS, BALLS, MISMATCH_FACTOR, STATUS_DEFS, isBallId, speciesRace, isStatusId,
+  ABILITIES, ABILITY_IDS, SPECIES_ABILITIES, speciesAbility, isAbilityId, type AbilityId, GROWTH_CONFIG,
+  WEATHERS, WEATHER_IDS, type WeatherId,
+  TERRAINS, TERRAIN_IDS, terrainForDungeon, type TerrainId } from './gamedata';
 
 /** 个体有效属性：基础值 + 等级 + IV + 性格修正。
  *  - HP = base.hp*2 + level*2 + 10 + iv[0]，性格 hp 修正
@@ -35,34 +38,171 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
+/* ---------- 方向C：个体特性覆盖 / 羁绊度 ---------- */
+
+/** 特性来源：旧调用传物种 id（按物种固定）；成长胶囊后传精灵实例，优先用 abilityOverride。 */
+type AbilityTarget = number | Pick<Monster, 'species' | 'abilityOverride'>;
+
+function abilityOf(target: AbilityTarget): AbilityId {
+  if (typeof target === 'number') return speciesAbility(target);
+  return target.abilityOverride && isAbilityId(target.abilityOverride)
+    ? target.abilityOverride
+    : speciesAbility(target.species);
+}
+
+/** 个体有效特性：未设置 abilityOverride 时回退物种固定特性（旧档兼容）。 */
+export function monsterAbility(m: Pick<Monster, 'species' | 'abilityOverride'>): AbilityId {
+  return abilityOf(m);
+}
+
+/** 羁绊度取值：裁剪到 0-100，旧档缺省/非法值按 0 处理。 */
+export function bondOf(source: number | Partial<Pick<Monster, 'bond'>>): number {
+  const raw = typeof source === 'number' ? source : source?.bond;
+  const v = Number(raw);
+  return Number.isFinite(v) ? Math.max(0, Math.min(GROWTH_CONFIG.bondMax, Math.floor(v))) : 0;
+}
+/** 羁绊层级 0-5（每 20 一颗心，UI 展示用） */
+export function bondTier(source: number | Partial<Pick<Monster, 'bond'>>): number {
+  return Math.min(5, Math.floor(bondOf(source) / 20));
+}
+/** 羁绊伤害加成：满级 +10% */
+export function bondAttackMult(m: Pick<Monster, 'bond'>): number {
+  return 1 + bondOf(m) / GROWTH_CONFIG.bondMax * GROWTH_CONFIG.bondAttackMax;
+}
+/** 羁绊减伤倍率：满级受到伤害 ×0.92 */
+export function bondGuardMult(m: Pick<Monster, 'bond'>): number {
+  return 1 - bondOf(m) / GROWTH_CONFIG.bondMax * GROWTH_CONFIG.bondGuardMax;
+}
+/** 羁绊奖励文案：详情面板直接展示实际加成 */
+export function bondBonusText(m: Partial<Pick<Monster, 'bond'>>): string {
+  const v = bondOf(m);
+  if (!v) return '出战获胜可培养羁绊';
+  return `伤害 +${(v / GROWTH_CONFIG.bondMax * GROWTH_CONFIG.bondAttackMax * 100).toFixed(1)}% · 减伤 ${(v / GROWTH_CONFIG.bondMax * GROWTH_CONFIG.bondGuardMax * 100).toFixed(1)}%`;
+}
+/** 战斗胜利后增长羁绊（服务端权威执行），返回实际增长量 */
+export function gainBond(m: Monster, amount = GROWTH_CONFIG.bondWinGain): number {
+  const before = bondOf(m);
+  m.bond = Math.min(GROWTH_CONFIG.bondMax, before + Math.max(0, Math.floor(amount)));
+  return m.bond - before;
+}
+
+/** 洗练 IV：按种子重算未锁定项，锁定项保持原值；至少保留一项未锁定。 */
+export function rerollIv(seed: number, lock: number[], before: [number, number, number, number]): [number, number, number, number] {
+  const locked = new Set((lock || []).filter(i => Number.isInteger(i) && i >= 0 && i <= 3));
+  const rng = seededRandom((Number(seed) >>> 0) + 0x5eed);
+  const after = [...before] as [number, number, number, number];
+  for (let i = 0; i < 4; i++) {
+    if (!locked.has(i)) after[i] = Math.floor(rng() * (GROWTH_CONFIG.ivMax + 1));
+  }
+  // 极端情况下全同：强制让首个未锁定项变化，避免玩家花钱却毫无变化
+  if (after.every((v, i) => v === before[i])) {
+    const i = [0, 1, 2, 3].find(x => !locked.has(x));
+    if (i !== undefined) after[i] = (before[i] + 1 + Math.floor(rng() * GROWTH_CONFIG.ivMax)) % (GROWTH_CONFIG.ivMax + 1);
+  }
+  return after;
+}
+
+/** 特性增伤倍率：属性型特性仅增伤对应属性技能，全增伤型（共鸣）作用于所有技能。 */
+export function abilityBoost(target: AbilityTarget, skillType: ElementType): number {
+  const ab = ABILITIES[abilityOf(target)];
+  let mult = 1;
+  if (ab?.boostType && ab.boostType === skillType) mult *= ab.boostMult || 1;
+  if (ab?.allMult) mult *= ab.allMult;
+  return mult;
+}
+
+/** 天气修正倍率：按天气表对技能属性做增伤/减伤，无天气或该属性无修正返回 1。 */
+export function weatherBoost(weather: WeatherId | undefined, skillType: ElementType): number {
+  const w = weather && WEATHERS[weather];
+  return (w?.boost?.[skillType] as number) || 1;
+}
+
+/** 按战斗种子确定性选天气：晴朗占 30%，其余 5 种各 14%（种子可复算，前后端一致）。
+ *  用 Murmur3 终 mixing 打散种子——LCG 首输出对相邻种子近似线性（0.38~0.53 区间聚集），
+ *  直接取会导致连续种子落在同一天气，故改用雪崩混合保证任意种子均匀分布。 */
+export function weatherForSeed(seed: number): WeatherId {
+  let h = (seed ^ 0x9e3779b9) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  const r = h / 4294967296;
+  if (r < 0.3) return 'clear';
+  return WEATHER_IDS[1 + Math.min(WEATHER_IDS.length - 2, Math.floor((r - 0.3) / 0.7 * (WEATHER_IDS.length - 1)))];
+}
+
+/** 受到伤害倍率：防御型特性（磐石之躯）减伤。 */
+export function guardMult(target: AbilityTarget): number {
+  return ABILITIES[abilityOf(target)]?.guard || 1;
+}
+
+/** 先手速度倍率：疾风之翼 +15%（支持个体覆盖）。 */
+export function abilitySpeed(target: AbilityTarget): number {
+  return ABILITIES[abilityOf(target)]?.speed || 1;
+}
+
+/** 场地增伤倍率：按副本固定地形对主题属性小幅增伤（与天气叠加），无修正返回 1。 */
+export function terrainBoost(terrain: TerrainId | undefined, skillType: ElementType): number {
+  const t = terrain && TERRAINS[terrain];
+  return (t?.boost?.[skillType] as number) || 1;
+}
+
+/** 完整伤害倍率：属性相克 × 同属性 1.3 × 攻击方特性 × 天气 × 场地 × 防守方特性减伤 × 双方羁绊。
+ *  UI 技能卡提示与 calcDamage 演出共用此函数，避免"显示拔群实际不佳"。
+ *  末尾两个 Monster 参数为可选：旧调用只传物种 id 时羁绊按 0、特性按物种固定，完全向后兼容。 */
+export function fullMultiplier(
+  skillType: ElementType, attackerSpecies: number, defenderSpecies: number,
+  weather?: WeatherId, terrain?: TerrainId, attacker?: Monster, defender?: Monster
+): number {
+  let mult = (TYPE_CHART[skillType]?.[MONSTERS[defenderSpecies].type]) || 1;
+  if (skillType === MONSTERS[attackerSpecies].type) mult *= 1.3;
+  mult *= abilityBoost(attacker || attackerSpecies, skillType);
+  mult *= weatherBoost(weather, skillType);
+  mult *= terrainBoost(terrain, skillType);
+  mult *= guardMult(defender || defenderSpecies);
+  if (attacker) mult *= bondAttackMult(attacker);
+  if (defender) mult *= bondGuardMult(defender);
+  return mult;
+}
+
 /** 伤害计算：rng 为随机源（客户端 Math.random / 服务端按种子复算）
- *  攻防取双方有效属性（含 IV + 性格修正），同技能同等级下个体差异真正影响伤害。 */
-export function calcDamage(attacker: Monster, defender: Monster, skillId: string, rng: () => number) {
+ *  攻防取双方有效属性（含 IV + 性格修正），同技能同等级下个体差异真正影响伤害。
+ *  倍率统一走 fullMultiplier（属性 + 特性 + 天气 + 减伤），与 UI 提示同源。 */
+export function calcDamage(attacker: Monster, defender: Monster, skillId: string, rng: () => number, weather?: WeatherId, terrain?: TerrainId) {
   const sk = SKILLS[skillId];
   const atk = effectiveStats(attacker).atk;
   const def = effectiveStats(defender).def;
   let dmg = Math.floor(((2 * attacker.level / 5 + 2) * sk.power * (atk / def)) / 50 + 2);
-  let mult = (TYPE_CHART[sk.type]?.[MONSTERS[defender.species].type]) || 1;
-  if (sk.type === MONSTERS[attacker.species].type) mult *= 1.3;
+  const mult = fullMultiplier(sk.type, attacker.species, defender.species, weather, terrain, attacker, defender);
   dmg = Math.floor(dmg * mult * (0.85 + rng() * 0.3));
   return { dmg: Math.max(1, dmg), mult };
 }
 
-/** 属性相克倍率（含同属性 1.3 加成），用于技能卡对当前敌人的效果提示。
+/** 属性/特性/天气综合倍率（含同属性 1.3 加成），用于技能卡对当前敌人的效果提示。
  *  与 calcDamage 内部倍率保持同一公式，避免"显示拔群实际不佳"。 */
-export function typeMultiplier(skillType: ElementType, attackerSpecies: number, defenderSpecies: number): number {
-  let mult = (TYPE_CHART[skillType]?.[MONSTERS[defenderSpecies].type]) || 1;
-  if (skillType === MONSTERS[attackerSpecies].type) mult *= 1.3;
-  return mult;
+export function typeMultiplier(
+  skillType: ElementType, attackerSpecies: number, defenderSpecies: number,
+  weather?: WeatherId, terrain?: TerrainId, attacker?: Monster, defender?: Monster
+): number {
+  return fullMultiplier(skillType, attackerSpecies, defenderSpecies, weather, terrain, attacker, defender);
+}
+
+/** 精灵实例版倍率：个体特性覆盖与羁绊加成也计入展示，供战斗 UI / 特效使用。 */
+export function monsterTypeMultiplier(skillType: ElementType, attacker: Monster, defender: Monster, weather?: WeatherId, terrain?: TerrainId): number {
+  return typeMultiplier(skillType, attacker.species, defender.species, weather, terrain, attacker, defender);
 }
 /** 倍率语义：拔群 / 不佳 / 普通 */
 export function multiplierText(mult: number): string {
   return mult >= 2 ? '效果拔群' : mult <= 0.5 ? '效果不佳' : '';
 }
 
+/** 特性「澄明之心」免疫异常状态：传物种 id 走物种固定特性，传精灵实例走个体覆盖特性。 */
+export function isStatusImmune(target: AbilityTarget): boolean {
+  return !!ABILITIES[abilityOf(target)]?.immuneStatus;
+}
+
 /** 施加异常状态：同状态取较长持续回合并刷新；不同状态直接覆盖。返回是否实际生效。 */
 export function applyStatus(m: Monster, status: StatusId): boolean {
-  if (!isStatusId(status)) return false;
+  if (!isStatusId(status) || isStatusImmune(m)) return false;
   const turns = STATUS_DEFS[status].turns;
   if (m.status === status) {
     m.statusTurns = Math.max(Number(m.statusTurns) || 0, turns);
@@ -106,9 +246,18 @@ export function speedFactor(m: Monster): number {
   return m.status === 'paralysis' ? 0.5 : 1;
 }
 
-/** 速度先手判定：有效速度高者先手，相同则攻击方（玩家）优先。麻痹减半。 */
-export function isFaster(a: Monster, b: Monster): boolean {
-  return effectiveStats(a).spd * speedFactor(a) >= effectiveStats(b).spd * speedFactor(b);
+/** 场地先手修正：按出战精灵属性查场地的速度倍率（如岩窟岩系抢先、风系让先）。 */
+export function terrainSpeed(terrain: TerrainId | undefined, species: number): number {
+  const t = terrain && TERRAINS[terrain];
+  const spd = t?.speed?.[MONSTERS[species]?.type];
+  return (spd as number) || 1;
+}
+
+/** 速度先手判定：有效速度 × 特性速度 × 场地属性修正，高者先手，相同则攻击方（玩家）优先。麻痹减半。 */
+export function isFaster(a: Monster, b: Monster, terrain?: TerrainId): boolean {
+  const sa = effectiveStats(a).spd * speedFactor(a) * abilitySpeed(a) * terrainSpeed(terrain, a.species);
+  const sb = effectiveStats(b).spd * speedFactor(b) * abilitySpeed(b) * terrainSpeed(terrain, b.species);
+  return sa >= sb;
 }
 
 /** 捕获率（新版：球种 + 种族对症 + 血量）
@@ -169,7 +318,9 @@ export function makeMonster(speciesId: number, level: number, rng: () => number,
     iv,
     skills, pp: skills.map(s => SKILLS[s]?.pp || 20), hp: maxHp, maxHp,
     gender: opts?.gender || (rng() < 0.5 ? 'male' : 'female'),
-    nature
+    nature,
+    bond: opts?.bond ?? 0,
+    abilityOverride: opts?.abilityOverride ?? null
   };
 }
 

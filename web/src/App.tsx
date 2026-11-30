@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { api } from './api/client';
-import type { SaveData, Gender, ExploreDto, AccountCharacter } from '@shared/types';
+import type { SaveData, Gender, ExploreDto, AccountCharacter, GrowthRerollDto, GrowthAbilityDto } from '@shared/types';
+import type { AbilityId } from '@shared/gamedata';
 import { GameEngine, type EngineState } from './game/engine';
 import { createNewSave, migrateSave } from './game/model';
 import { MONSTERS, TYPES } from './game/config';
@@ -49,7 +50,7 @@ export default function App() {
   // 记录上帧 scene，用于检测战斗结束回到副本
   const prevScene = useRef<string>('');
   // 等待进入战斗的遭遇（探索命中精灵后暂存，DungeonScene 延时回调 onBattle 使用）
-  const pendingBattle = useRef<{ species: number; level: number; bossId?: string } | null>(null);
+  const pendingBattle = useRef<{ species: number; level: number; bossId?: string; dungeonId?: DungeonId } | null>(null);
   // 当前副本
   const currentDungeon = useRef<DungeonId>('meadow');
 
@@ -196,6 +197,18 @@ export default function App() {
       if (st.scene === 'battle' && st.battle) {
         const b = st.battle;
         const now = performance.now();
+        // 镜头震动：拔群/高威力命中时按时间衰减的整体位移，随场景一起绘制
+        let shakeX = 0, shakeY = 0;
+        if (b.shakeFx) {
+          const el = now - b.shakeFx.startAt, dur = 360;
+          if (el >= 0 && el < dur) {
+            const damp = (1 - el / dur) * (b.shakeFx.power >= 1 ? 9 : 5);
+            shakeX = Math.sin(el * 0.09) * damp;
+            shakeY = Math.cos(el * 0.13) * damp * 0.6;
+          }
+        }
+        ctx.save();
+        ctx.translate(shakeX, shakeY);
         const idle = Math.sin(now * 0.008) * 2.2;
         const enemyLunge = b.enemyFx === 'attack' ? -30 : 0;
         const enemyShake = b.enemyFx === 'hurt' ? Math.sin(now * 0.06) * 5 : 0;
@@ -225,6 +238,7 @@ export default function App() {
             drawBall(ctx, 470, 150, 11, { shake });
           }
         }
+        ctx.restore();
       }
       raf = requestAnimationFrame(render);
     };
@@ -328,6 +342,14 @@ export default function App() {
   // 旧自动化测试：?autostart=1 下沿用“用户名即自动账号”的流程
   const handleLegacyCreate = async (name: string, gender: Gender) => {
     await api.login(name);
+    // 兼容 autostart 路径：登录接口可能已按默认性别预建存档，按用户所选纠正后再进入
+    try {
+      const r = await api.getSave();
+      if (r.data && r.data.profile.gender !== gender) {
+        r.data.profile.gender = gender;
+        await api.submitSave(r.version, r.data);
+      }
+    } catch { /* 纠正失败不阻断进入游戏 */ }
     await enterCharacter(name, gender);
   };
 
@@ -475,6 +497,19 @@ export default function App() {
   const handleLearnSkill = (monsterId: string, tmId: string, slot: number) =>
     withPanelOp(() => api.learnSkill({ monsterId, tmId, slot }), '学习技能失败');
 
+  // 方向C 成长：洗练种子与校验和在客户端生成，结果由服务端权威重算并写回
+  const handleRerollGrowth = (monsterId: string, lock: number[]) => {
+    const dto: GrowthRerollDto = { monsterId, lock, seed: Math.floor(Math.random() * 2_000_000_000), clientChecksum: '' };
+    dto.clientChecksum = checksum([dto.monsterId, lock.join(','), dto.seed].join('|'));
+    return withPanelOp(() => api.rerollGrowth(dto), '个体洗练失败');
+  };
+  const handleSetAbility = (monsterId: string, ability: AbilityId) => {
+    const dto: GrowthAbilityDto = { monsterId, ability };
+    return withPanelOp(() => api.setGrowthAbility(dto), '特性切换失败');
+  };
+  const handleResetSkills = (monsterId: string) =>
+    withPanelOp(() => api.resetGrowthSkills({ monsterId }), '技能回忆失败');
+
   // 副本探索：生成种子与校验和，交服务端权威判定；命中精灵则暂存遭遇并同步存档
   const handleExplore = useCallback(async () => {
     const eng = engineRef.current;
@@ -489,7 +524,7 @@ export default function App() {
     const res = r.result;
     eng.applySave(res.data, res.version);
     if (res.kind === 'monster' && res.encounter) {
-      pendingBattle.current = { species: res.encounter.species, level: res.encounter.level, bossId: res.encounter.bossId };
+      pendingBattle.current = { species: res.encounter.species, level: res.encounter.level, bossId: res.encounter.bossId, dungeonId: currentDungeon.current };
     }
     const rewardName = res.reward ? `${res.reward.name}×${res.reward.amount}` : undefined;
     return { kind: res.kind, text: res.text, rewardName };
@@ -506,7 +541,7 @@ export default function App() {
       setStage('home');
       return;
     }
-    eng.startBattle(enc.species, enc.level, enc.bossId);
+    eng.startBattle(enc.species, enc.level, enc.bossId, enc.dungeonId);
     prevScene.current = 'battle'; // 避免 onUpdate 首帧误判为战斗结束
     audio.setBgm('battle');
   }, [showToast]);
@@ -517,8 +552,9 @@ export default function App() {
 
   return (
     <div id="app">
-      <div className="stage">
-        <div className={'frame' + (stage === 'home' ? ' home' : '') + (stage === 'dungeons' ? ' dungeons' : '') + (inBattle ? ' battle-bg-wrap' : '')}>
+      <div className={'stage' + (stage === 'title' ? ' title-stage' : '')}>
+        <div className={'frame' + (stage === 'home' ? ' home' : '') + (stage === 'dungeons' ? ' dungeons' : '')
+          + (inBattle ? ' battle-bg-wrap' : '') + (stage === 'title' ? ' title-frame' : '')}>
           {/* 菜单按钮：游戏画面内右上角 */}
           {(stage === 'home' || stage === 'dungeons' || stage === 'dungeon') && !inBattle &&
             <button className="menu-toggle menu-in-frame" onClick={() => setPauseOpen(true)} title="暂停菜单（Esc）" aria-label="打开暂停菜单">☰</button>}
@@ -567,7 +603,8 @@ export default function App() {
           {panel && (stage === 'home' || stage === 'dungeons' || stage === 'dungeon') && engSave &&
             <Panel name={panel} save={engSave} onClose={() => setPanel(null)} busy={panelBusy}
               onReorder={handleReorder} onStore={handleStore} onRelease={handleRelease} onUseItem={handleUseItem}
-              onLearnSkill={handleLearnSkill}
+              onLearnSkill={handleLearnSkill} onRerollGrowth={handleRerollGrowth}
+              onSetAbility={handleSetAbility} onResetSkills={handleResetSkills}
               onNavigate={(n) => {
                 if (n === 'quest') { setPanel(null); setQuestOpen(true); }
                 else if (n === 'shop') { setPanel(null); setShopOpen(true); }

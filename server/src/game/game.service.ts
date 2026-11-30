@@ -9,16 +9,19 @@ import {
   StoryAdvanceDto, StoryAdvanceResult,
   AchievementClaimDto, AchievementClaimResult,
   TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto,
-  TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult
+  TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult,
+  GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult,
+  GrowthResetDto, GrowthResetResult
 } from '../../../shared/types';
-import { seededRandom, captureRate, grantExp, makeMonster, checksum, refillPp, restorePp, ppMax, applyStatus, clearStatus } from '../../../shared/rules';
-import { MONSTERS, BALLS, isBallId, speciesRace, SKILL_MACHINES, isSkillMachineId, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS, isHealItem, isEnergyItem, isCureItem, isStatusId } from '../../../shared/gamedata';
+import { seededRandom, captureRate, grantExp, makeMonster, checksum, refillPp, restorePp, ppMax, applyStatus, clearStatus,
+  gainBond, rerollIv, monsterAbility, maxHpFor } from '../../../shared/rules';
+import { MONSTERS, BALLS, isBallId, speciesRace, SKILL_MACHINES, isSkillMachineId, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS,
+  isHealItem, isEnergyItem, isCureItem, isStatusId, isAbilityId, ITEMS } from '../../../shared/gamedata';
 import { QUESTS, questFlag } from '../../../shared/quests';
 import { STORY_CHAPTERS, storyFlag } from '../../../shared/story';
 import { ACHIEVEMENTS, achievementFlag } from '../../../shared/achievements';
 import { STARTER_CHOICES, SHOP_ITEMS } from '../../../shared/maps';
 import { DUNGEONS, isDungeonId, isDungeonUnlocked, pickWeighted, type DungeonId } from '../../../shared/dungeons';
-import { ITEMS } from '../../../shared/gamedata';
 import { BOSSES, isBossId, bossClearedFlag } from '../../../shared/bosses';
 
 type ExpEventLike = { type: string; text: string };
@@ -39,6 +42,11 @@ export class GameService {
   /** 探索校验和：字段顺序固定 */
   private explorePayload(d: ExploreDto) {
     return [d.exploreId, d.dungeonId, d.seed].join('|');
+  }
+
+  /** 个体洗练校验和：字段顺序须与前端 App.handleRerollGrowth 一致 */
+  private rerollPayload(d: GrowthRerollDto) {
+    return [d.monsterId, (d.lock || []).join(','), d.seed].join('|');
   }
 
   /** 构造校验和字符串：字段顺序固定，前后端必须一致 */
@@ -147,6 +155,8 @@ export class GameService {
       if (ally && ally.hp > 0) {
         const r = grantExp(ally, expGained);
         r.events.forEach(e => events.push({ type: e.type, text: e.text }));
+        // 羁绊度：仅出战且在战斗结束时存活的精灵成长，服务端按权威存档写入
+        gainBond(ally);
       }
       // BOSS 首通奖励：服务端按权威 flag 判定，仅第一次击败时发稀有技能机/高级球/灵石
       if (bossDef && !save.progress.flags.includes(bossClearedFlag(bossDef.id))) {
@@ -656,6 +666,111 @@ export class GameService {
       data: {
         monsterId: dto.monsterId, tmId: dto.tmId, skill: tm.skill, replaced,
         message: `${MONSTERS[m.species].name} 学会了「${tm.name.replace('技能机·','')}」！`,
+        version: written.version, data: written.data
+      }
+    };
+  }
+
+  /** 个体洗练：消耗洗练石，按服务端种子重算未锁定的 IV。
+   *  lock 仅接受 0-3 且不可全锁；校验和覆盖怪物 id/锁定项/种子，防客户端指定结果。 */
+  async rerollGrowth(uid: number, dto: GrowthRerollDto): Promise<{ code: number; message: string; data: GrowthRerollResult | null }> {
+    if (!uid || !dto?.monsterId || !Array.isArray(dto.lock) || !Number.isFinite(dto.seed)) {
+      return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    }
+    if (checksum(this.rerollPayload(dto)) !== dto.clientChecksum) {
+      return { code: ERR.CHECKSUM_FAILED, message: '校验和不符，疑似篡改', data: null };
+    }
+    const lock = [...new Set(dto.lock)].sort((a, b) => a - b);
+    if (lock.some(i => !Number.isInteger(i) || i < 0 || i > 3)) {
+      return { code: ERR.BAD_PARAMS, message: '锁定槽位非法', data: null };
+    }
+    if (lock.length >= 4) return { code: ERR.BAD_PARAMS, message: '至少保留一项可洗练的个体值', data: null };
+
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const found = this.findMonster(save, dto.monsterId);
+    if (!found) return { code: ERR.BAD_PARAMS, message: '找不到该精灵', data: null };
+    if ((save.bag.reroll_stone || 0) < 1) {
+      return { code: ERR.BAD_PARAMS, message: `没有${ITEMS.reroll_stone.name}了`, data: null };
+    }
+
+    const m = (found.zone === 'team' ? save.team : save.storage)[found.index];
+    if (!Array.isArray(m.iv) || m.iv.length !== 4) m.iv = [0, 0, 0, 0];
+    const before = [...m.iv] as [number, number, number, number];
+    const after = rerollIv(dto.seed, lock, before);
+    const oldMax = m.maxHp;
+    m.iv = after;
+    m.maxHp = maxHpFor(m.species, m.level, m.iv, m.nature);
+    const delta = m.maxHp - oldMax;
+    m.hp = Math.max(0, Math.min(m.maxHp, m.hp > 0 ? m.hp + delta : 0));
+    save.bag.reroll_stone = (save.bag.reroll_stone || 0) - 1;
+
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: {
+        monsterId: dto.monsterId, before, after,
+        message: `${MONSTERS[m.species].name} 个体值已洗练！`,
+        version: written.version, data: written.data
+      }
+    };
+  }
+
+  /** 特性胶囊：消耗胶囊把个体特性切换到指定 id；与当前有效特性相同则拒绝，避免浪费。 */
+  async setGrowthAbility(uid: number, dto: GrowthAbilityDto): Promise<{ code: number; message: string; data: GrowthAbilityResult | null }> {
+    if (!uid || !dto?.monsterId || !isAbilityId(dto.ability)) {
+      return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    }
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const found = this.findMonster(save, dto.monsterId);
+    if (!found) return { code: ERR.BAD_PARAMS, message: '找不到该精灵', data: null };
+    if ((save.bag.ability_capsule || 0) < 1) {
+      return { code: ERR.BAD_PARAMS, message: `没有${ITEMS.ability_capsule.name}了`, data: null };
+    }
+    const m = (found.zone === 'team' ? save.team : save.storage)[found.index];
+    if (monsterAbility(m) === dto.ability) {
+      return { code: ERR.BAD_PARAMS, message: '该精灵已经是此特性', data: null };
+    }
+
+    m.abilityOverride = dto.ability;
+    save.bag.ability_capsule = (save.bag.ability_capsule || 0) - 1;
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: {
+        monsterId: dto.monsterId, ability: dto.ability,
+        message: `${MONSTERS[m.species].name} 的特性已切换！`,
+        version: written.version, data: written.data
+      }
+    };
+  }
+
+  /** 技能遗忘/回忆：消耗遗忘石把技能重置为物种当前形态默认池，并补满全部 PP。 */
+  async resetGrowthSkills(uid: number, dto: GrowthResetDto): Promise<{ code: number; message: string; data: GrowthResetResult | null }> {
+    if (!uid || !dto?.monsterId) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const found = this.findMonster(save, dto.monsterId);
+    if (!found) return { code: ERR.BAD_PARAMS, message: '找不到该精灵', data: null };
+    if ((save.bag.forget_stone || 0) < 1) {
+      return { code: ERR.BAD_PARAMS, message: `没有${ITEMS.forget_stone.name}了`, data: null };
+    }
+
+    const m = (found.zone === 'team' ? save.team : save.storage)[found.index];
+    const skills = [...MONSTERS[m.species].skills];
+    m.skills = skills;
+    refillPp(m);
+    save.bag.forget_stone = (save.bag.forget_stone || 0) - 1;
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: {
+        monsterId: dto.monsterId, skills,
+        message: `${MONSTERS[m.species].name} 回忆起了初始技能！`,
         version: written.version, data: written.data
       }
     };

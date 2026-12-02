@@ -140,7 +140,7 @@ button,input,select,textarea{ -webkit-tap-highlight-color:transparent; font-fami
 .field{ position:relative; display:block; width:100%; }
 .field-tag{ position:absolute; left:6px; top:50%; transform:translateY(-50%); z-index:1;
   font-size:11px; font-weight:700; color:#56659f; background:#e9edfb; padding:3px 6px; border-radius:6px; }
-.field .login-input{ width:100%; padding-left:56px; text-align:left; background:#fbfcff; }
+.field .login-input{ width:100%; padding:12px 14px; text-align:left; background:#fbfcff; }
 .account-perks{ display:flex; justify-content:center; flex-wrap:wrap; gap:6px; margin-top:12px; }
 .account-perks span{ font-size:10px; color:#4f63a8; background:rgba(95,119,214,.1);
   border:1px solid rgba(95,119,214,.22); border-radius:20px; padding:3px 9px; }
@@ -493,12 +493,26 @@ button,input,select,textarea{ -webkit-tap-highlight-color:transparent; font-fami
 .dex-status.seen{ background:#fff5e2; color:#b8801a; }
 .dex-status.caught{ background:#eaf6ef; color:var(--success); font-weight:700; }
 .dialog{ position:absolute; bottom:0; left:0; right:0; z-index:6; padding:10px; background:linear-gradient(transparent,rgba(246,241,230,.7)); cursor:pointer; }
+/* 剧情章节场景背景：插画铺满整个画框（含原主页背景区），对话框沉底；渐变遮罩压暗不抢字。
+   .dialog 本身 bottom:0 只包住对话框；scened 变体用 top:0 反向撑满父 .frame，scene 即覆盖全画面。 */
+.dialog-scened{ top:0; min-height:100%; display:flex; flex-direction:column; justify-content:flex-end;
+  background:linear-gradient(transparent 0%,rgba(24,30,58,.05) 34%,rgba(24,30,58,.34) 100%); }
+.dialog-scene{ position:absolute; inset:0; background-size:cover; background-position:center 38%; opacity:.98;
+  filter:saturate(1.05); animation:dialogSceneIn .5s ease-out; pointer-events:none; }
+@keyframes dialogSceneIn{ from{ opacity:0; transform:scale(1.06); } to{ opacity:.98; transform:scale(1); } }
+.dialog-scened .dialog-box{ z-index:1; position:relative; }
+/* 剧情对话时隐藏暂停按钮：其 z-index 12 高于 dialog 6，会浮在插画上破坏沉浸感 */
+.frame.dialog-active .menu-in-frame{ display:none; }
 .dialog-box{ background:rgba(255,255,255,.98); border:1px solid var(--line); border-radius:12px; padding:12px 16px; min-height:60px; position:relative; padding-left:96px; box-shadow:0 6px 20px rgba(52,60,104,.16); }
+.dialog-box p{ animation:dialogLineIn .28s ease-out; }
+@keyframes dialogLineIn{ from{ opacity:0; transform:translateY(5px); } to{ opacity:1; transform:translateY(0); } }
 .dialog-portrait{ position:absolute; left:8px; top:50%; transform:translateY(-50%); width:76px; height:76px; object-fit:contain;
   border-radius:10px; border:1px solid var(--line); background:#e9edf7; filter:drop-shadow(0 2px 5px rgba(52,60,104,.2)); }
 .dialog-box p{ font-size:14px; line-height:1.6; color:#2a2e42; } .dialog-next{ display:block; text-align:right; font-size:11px; color:var(--accent); margin-top:4px; }
 .toast{ position:absolute; top:52px; left:50%; transform:translateX(-50%); background:rgba(255,255,255,.98);
   border:1px solid var(--accent); padding:8px 16px; border-radius:20px; font-size:13px; z-index:40; color:#2a2e42; box-shadow:0 6px 20px rgba(52,60,104,.18); }
+/* 面板/弹层打开时提示下沉，避免遮住面板标题与内容 */
+.toast.toast-docked{ top:auto; bottom:12px; z-index:45; box-shadow:0 8px 26px rgba(52,60,104,.3); }
 .controls-help{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:0; overflow:hidden;
   box-shadow:0 3px 12px rgba(52,60,104,.07); }
 .help-summary{ cursor:pointer; list-style:none; padding:11px 16px; font-size:12px; font-weight:700;
@@ -609,6 +623,42 @@ kbd{ display:inline-block; min-width:22px; text-align:center; padding:2px 6px; b
 .story-card.ready .story-req{ color:#b8801a; }
 .story-bottom{ display:flex; align-items:center; gap:10px; }
 .story-reward{ font-size:11px; color:#b8801a; }
+/* 世界志：设定图鉴（分类页签 + 卡片网格 + 详情弹层） */
+.world-panel .panel-body{ padding-bottom:18px; }
+.world-tabs{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+.world-tab{ border:1px solid var(--line); background:#fff; color:var(--muted); border-radius:16px;
+  padding:5px 13px; font-size:12px; font-weight:700; cursor:pointer; transition:.15s; }
+.world-tab:hover{ border-color:var(--cat-color,var(--accent)); }
+.world-tab.active{ color:#fff; background:var(--cat-color,var(--accent)); border-color:transparent;
+  box-shadow:0 3px 10px rgba(52,60,104,.16); }
+.world-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(205px,1fr)); gap:10px; }
+.world-card{ display:flex; align-items:center; gap:10px; text-align:left; min-height:72px; padding:10px 12px;
+  background:var(--panel2); border:1px solid var(--line); border-left:3px solid var(--cat-color,var(--accent));
+  border-radius:11px; cursor:pointer; transition:.15s; }
+.world-card:hover:not(.locked){ transform:translateY(-2px); box-shadow:0 6px 16px rgba(38,44,78,.14); }
+.world-card.locked{ opacity:.62; cursor:default; border-left-color:#c9bfa6; }
+.world-card-icon{ flex:none; width:38px; height:38px; border-radius:10px; display:grid; place-items:center;
+  font-size:20px; color:var(--cat-color,var(--accent)); background:color-mix(in srgb,var(--cat-color,var(--accent)) 12%,#fff); }
+.world-card.locked .world-card-icon{ color:var(--muted); background:#eef0f4; font-size:16px; }
+.world-card-main{ min-width:0; display:flex; flex-direction:column; gap:3px; }
+.world-card-main b{ font-size:13px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.world-card-main small{ font-size:10.5px; color:var(--muted); line-height:1.4; }
+.world-card-arrow{ margin-left:auto; color:var(--cat-color,var(--accent)); font-size:14px; flex:none; }
+.world-detail-overlay{ position:absolute; inset:0; z-index:30; background:rgba(30,26,44,.48);
+  display:grid; place-items:center; padding:16px; }
+.world-detail{ width:min(520px,100%); max-height:90%; overflow:auto; background:var(--panel);
+  border:1px solid var(--line); border-top:4px solid var(--cat-color,var(--accent)); border-radius:16px;
+  box-shadow:0 24px 60px rgba(38,44,78,.34); position:relative; animation:worldDetailIn .25s ease-out; }
+@keyframes worldDetailIn{ from{ opacity:0; transform:translateY(12px) scale(.97); } to{ opacity:1; transform:none; } }
+.world-detail-close{ position:absolute; right:10px; top:8px; z-index:2; }
+.world-detail-art{ height:170px; background-size:cover; background-position:center;
+  background-color:color-mix(in srgb,var(--cat-color,var(--accent)) 18%,#fff); display:grid; place-items:center; }
+.world-detail-art span{ font-size:54px; color:#fff; text-shadow:0 3px 12px rgba(30,26,44,.5); }
+.world-detail-body{ padding:16px 22px 22px; }
+.world-detail-cat{ font-size:11px; font-weight:800; color:var(--cat-color,var(--accent)); letter-spacing:1px; }
+.world-detail-body h3{ margin:6px 0 2px; font-size:21px; color:var(--text); }
+.world-detail-sub{ font-size:12px; color:var(--muted); margin-bottom:14px; }
+.world-detail-body p{ font-size:13px; line-height:1.85; color:var(--text); margin:0 0 10px; }
 .dialog-box.no-portrait{ padding-left:16px; }
 .dialog-speaker{ display:inline-block; font-size:11px; font-weight:700; color:#3a4f9e;
   background:#eef1fb; border:1px solid #d6def8; padding:2px 9px; border-radius:9px; margin-bottom:6px; }
@@ -777,16 +827,23 @@ kbd{ display:inline-block; min-width:22px; text-align:center; padding:2px 6px; b
 /* 副本选择 */
 .dungeon-select{ position:absolute; inset:0; display:flex; flex-direction:column; overflow:auto;
   background:linear-gradient(160deg,#f8faff,#eef1f9); }
-.ds-banner{ position:relative; flex:0 0 auto; height:172px; background-size:cover; background-position:center 42%;
-  display:flex; flex-direction:column; justify-content:space-between; padding:52px 20px 16px; }
+.ds-banner{ position:relative; flex:0 0 auto; height:148px; background-size:cover; background-position:center 34%;
+  display:flex; flex-direction:column; justify-content:flex-end; padding:0 20px 16px; }
 .ds-banner::after{ content:''; position:absolute; inset:0; pointer-events:none;
-  background:linear-gradient(180deg,rgba(30,26,20,.5),rgba(30,26,20,.1) 42%,#e9edf7 100%); }
+  background:linear-gradient(180deg,rgba(255,255,255,.2) 0%,rgba(248,250,255,.6) 58%,#f8faff 100%); }
 .ds-banner > *{ position:relative; z-index:1; }
-.ds-back{ align-self:flex-start; background:rgba(255,255,255,.9); border:1px solid var(--line);
-  border-radius:16px; color:#3a4f9e; font-size:12.5px; cursor:pointer; padding:5px 12px; }
+.ds-back{ position:absolute; top:14px; left:16px; z-index:3; align-self:auto;
+  background:rgba(255,255,255,.9); border:1px solid rgba(53,65,127,.36);
+  border-radius:16px; color:#35417f; font-size:12.5px; cursor:pointer; padding:5px 12px;
+  box-shadow:0 2px 8px rgba(52,60,104,.14); }
 .ds-back:hover{ border-color:var(--accent); }
-.ds-banner-text h2{ font-size:22px; letter-spacing:2px; color:#fff; text-shadow:0 2px 10px #000; }
-.ds-banner-text p{ font-size:12px; color:#f3ede0; margin-top:5px; text-shadow:0 1px 4px #000; }
+.ds-banner-text{ display:flex; align-items:center; gap:12px; }
+.ds-seal{ flex:none; width:36px; height:36px; display:grid; place-items:center; border-radius:6px;
+  background:#b23a2e; color:#fff5e6; font-family:"STKaiti","KaiTi","Songti SC",serif;
+  font-size:22px; font-weight:700; transform:rotate(-4deg); box-shadow:0 3px 8px rgba(120,32,24,.38); }
+.ds-banner-text h2{ font-family:"STKaiti","KaiTi","Songti SC",serif;
+  font-size:22px; letter-spacing:3px; color:#263466; text-shadow:0 1px 0 rgba(255,255,255,.85); }
+.ds-banner-text p{ font-size:12px; color:#5d6480; margin-top:4px; }
 .ds-list{ flex:1; padding:12px 18px 20px; display:flex; flex-direction:column; gap:12px; }
 .ds-card{ position:relative; min-height:126px; border-radius:15px; overflow:hidden; border:1px solid var(--line);
   background:#fff; color:#fff; text-align:left; cursor:pointer; transition:.18s; padding:0;
@@ -1173,11 +1230,16 @@ kbd{ display:inline-block; min-width:22px; text-align:center; padding:2px 6px; b
   .trainer-preview,.trainer-preview img{ height:130px; }
   .title-actions{ width:min(260px,92%); }
   .bigbtn,.login-input{ min-height:44px; }
-  /* 主面板 / 副本 */
-  .frame.home{ aspect-ratio:4/3; min-height:280px; }
+  /* 主面板 / 副本：手机改为方屏 */
+  .frame.home{ aspect-ratio:1/1; min-height:340px; }
   .spot-ring{ width:44px;height:44px;margin-left:-22px;top:-7px; }
   .spot-label{ font-size:10px;padding:2px 6px; }
   .frame.dungeons{ height:calc(100dvh - 116px); min-height:440px; }
+  .ds-banner{ height:126px; padding:0 14px 12px; background-position:center 30%; }
+  .ds-back{ top:10px; left:10px; padding:4px 10px; font-size:11.5px; }
+  .ds-seal{ width:30px; height:30px; font-size:18px; }
+  .ds-banner-text h2{ font-size:18px; letter-spacing:2px; }
+  .ds-banner-text p{ font-size:10.5px; }
   .ds-card-body{ max-width:92%; padding:10px 12px; }
   .dungeon-scene-info{ max-width:92%; left:10px;bottom:12px; }
   /* 战斗：场景 + 4 技能 + 底部横排指令 */
@@ -1243,6 +1305,13 @@ kbd{ display:inline-block; min-width:22px; text-align:center; padding:2px 6px; b
   /* 功能面板：全屏可滚动 */
   .overlay.panel,.pause-overlay{ position:fixed; }
   .panel-box{ width:100%;max-height:100%;border-radius:14px; }
+  .world-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .world-card{ min-height:64px; padding:8px; gap:7px; }
+  .world-card-icon{ width:32px; height:32px; font-size:17px; }
+  .world-card-main b{ font-size:11.5px; }
+  .world-card-main small{ font-size:9.5px; }
+  .world-detail-art{ height:130px; }
+  .dialog-scened{ min-height:100%; }
   .panel-head,.panel-body{ padding:10px 12px; }
   .pause-menu{ width:100%;border-radius:14px 14px 0 0; }
   .pause-head{ padding:12px 14px; }
@@ -1304,4 +1373,644 @@ kbd{ display:inline-block; min-width:22px; text-align:center; padding:2px 6px; b
   .char-avatar img{ width:36px; height:36px; }
   .char-meta b{ font-size:12px; }
   .char-enter{ padding:7px 9px; font-size:11px; }
+}
+
+/* ==========================================================================
+ * 视觉 2.0 · 墨海手记（全项目统一国风绘本设计系统）
+ * --------------------------------------------------------------------------
+ * 设计原则：宣纸暖底 / 靛蓝墨线 / 朱砂印记 / 青碧点缀 / 楷体标题。
+ * 本层只覆盖视觉属性，不改 DOM 结构与任何测试选择器；动画名与布局属性保持原样。
+ * ========================================================================== */
+:root{
+  --ink:#263466; --ink-deep:#1b2549; --seal:#b23a2e; --jade:#2f8f7f;
+  --paper:#fffaf0; --paper2:#f7f0e2; --paper3:#efe3cb;
+  --line-ink:rgba(38,52,102,.26); --shadow-paper:0 8px 22px rgba(56,44,24,.16);
+  --font-kai:"STKaiti","KaiTi","Songti SC","SimSun",serif;
+  --accent:#35417f; --accent2:#2f8f7f;
+  --panel:#fffaf0; --panel2:#f7f0e2; --line:#d9cdb4;
+  --text:#2a2e42; --muted:#7c7a6c;
+}
+body{ background:radial-gradient(1200px 620px at 50% -10%,#fffdf6,#e9e2d4 72%); }
+.frame{ border:1px solid #d9cdb4; box-shadow:0 16px 44px rgba(52,42,24,.18); }
+
+/* ---------- 入口：登录 / 注册 / 角色选择 ---------- */
+.title-screen{ background:linear-gradient(180deg,rgba(28,40,78,.16),rgba(28,40,78,.3)),url('/art/title_bg_ink.png') center/cover no-repeat; }
+.title-card{ background:linear-gradient(150deg,#fffdf6,#f4ead6); border:1.5px solid #35417f;
+  border-radius:14px; box-shadow:0 24px 60px rgba(28,22,12,.34),inset 0 0 0 3px rgba(255,255,255,.5); }
+.title-card::before{ height:3px; background:linear-gradient(90deg,#b23a2e,#35417f,#2f8f7f); }
+.title-card::after{ background:radial-gradient(circle,rgba(178,58,46,.12),transparent 68%); }
+.title-emblem{ background:#b23a2e; border-radius:10px; font-family:var(--font-kai);
+  box-shadow:0 10px 24px rgba(120,32,24,.36),inset 0 1px 0 rgba(255,255,255,.25); transform:rotate(-5deg); }
+.title-emblem.small{ border-radius:8px; }
+.title-card h1,.title-subtitle{ font-family:var(--font-kai); letter-spacing:6px; color:var(--ink); }
+.tagline{ color:var(--seal); font-family:var(--font-kai); letter-spacing:4px; }
+.title-note,.title-select-note{ color:#7c7a6c; }
+.bigbtn{ background:#fffdf6; border:1px solid var(--line-ink); border-radius:9px; color:var(--ink); }
+.bigbtn:hover{ border-color:var(--seal); background:#fff; box-shadow:0 6px 14px rgba(56,44,24,.18); }
+.bigbtn.primary{ background:linear-gradient(160deg,#b23a2e,#8d2a22); border:1px solid #d98c7e; color:#fff8ed;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.16),0 6px 18px rgba(120,32,24,.36); }
+.login-input{ background:#fffdf6; border:1px solid var(--line-ink); color:var(--ink); }
+.login-input:focus{ border-color:var(--seal); box-shadow:0 0 0 3px rgba(178,58,46,.16); }
+.account-mode{ background:#f2ead9; border:1px solid var(--line-ink); }
+.account-mode .bigbtn.selected{ background:#fffdf6; color:var(--seal); box-shadow:0 3px 10px rgba(56,44,24,.16); }
+.field-tag{ color:#8d2a22; background:#f6e2d6; }
+.account-perks span{ color:#8d2a22; background:rgba(178,58,46,.08); border-color:rgba(178,58,46,.24); }
+.title-error{ color:#b23a2e; }
+.gender-pick .bigbtn.selected{ background:linear-gradient(135deg,#b23a2e,#8d2a22); color:#fff8ed; border-color:#d98c7e; }
+.role-preview-panel{ background:linear-gradient(160deg,#f4ecda,#e7f0e6); border:1px solid var(--line-ink); }
+.preview-halo{ background:radial-gradient(circle,#fff 35%,rgba(178,58,46,.14) 72%,transparent 74%); }
+.preview-caption{ color:#8d2a22; }
+.select-badge{ background:linear-gradient(135deg,#b23a2e,#35417f); border-radius:10px; }
+.role-count{ color:#8d2a22; background:#f6e2d6; }
+.char-card{ background:linear-gradient(180deg,#fffdf6,#f4ead6); border:1px solid var(--line-ink); border-radius:12px; }
+.char-card:hover{ border-color:var(--seal); }
+.char-avatar{ background:radial-gradient(circle at 50% 70%,rgba(178,58,46,.14),rgba(247,240,226,.8)); }
+.char-del:hover{ color:var(--seal); border-color:var(--seal); }
+
+/* ---------- 通用面板：图鉴 / 队伍 / 背包 / 任务 / 成就 / 商店 / 剧情 / 世界志 ---------- */
+.panel-box{ background:linear-gradient(160deg,#fffdf6,#f4ead6); border:1.5px solid #35417f; border-radius:14px;
+  box-shadow:0 18px 46px rgba(46,36,20,.32),inset 0 0 0 3px rgba(255,255,255,.5); }
+.panel-head{ position:relative; padding:11px 16px 11px 52px; border-bottom:1px solid var(--line-ink);
+  background:linear-gradient(180deg,rgba(255,255,255,.55),transparent); }
+.panel-head::before{ content:'灵'; position:absolute; left:14px; top:50%; transform:translateY(-50%) rotate(-5deg);
+  width:28px; height:28px; display:grid; place-items:center; border-radius:5px;
+  background:#b23a2e; color:#fff5e6; font-family:var(--font-kai); font-size:17px;
+  box-shadow:0 2px 6px rgba(120,32,24,.35); }
+.panel-head h2{ font-family:var(--font-kai); font-size:18px; letter-spacing:2px; color:var(--ink); }
+.iconbtn{ color:var(--ink); }
+.menu-item,.mon-card,.dex-card,.quest-card,.bag-card,.ach-item,.story-card,.world-card,.shop-item{
+  background:#fffdf6; border:1px solid var(--line-ink); border-radius:10px; }
+.menu-item:hover{ border-color:var(--seal); }
+.mon-card.active{ border-color:var(--seal); box-shadow:inset 3px 0 0 var(--seal); }
+.dex-card{ border-top:3px solid var(--dex-color,#d9cdb4); }
+.dex-card canvas,.dex-unknown{ background:#f2ead9; }
+.dex-caught-mark{ background:var(--seal); }
+.dex-status.caught{ background:#f6e2d6; color:#8d2a22; }
+.dex-section-title{ color:var(--ink); border-bottom-color:var(--line-ink); }
+.dex-section-title.fairy{ color:#8d2a22; border-bottom-color:rgba(178,58,46,.3); }
+.controls-help{ background:#fffdf6; border:1px solid var(--line-ink); }
+.help-summary{ color:var(--seal); }
+kbd{ background:#f7f0e2; border-color:var(--line-ink); }
+.help-foot{ border-top-color:var(--line-ink); }
+.game-intro{ background:linear-gradient(160deg,#fffdf6,#f0e8d6); border-color:var(--line-ink); }
+.intro-logo{ background:linear-gradient(145deg,#b23a2e,#8d2a22); font-family:var(--font-kai); }
+.intro-text h1{ font-family:var(--font-kai); letter-spacing:4px; color:var(--ink); }
+.intro-text p{ color:var(--seal); }
+
+/* ---------- 主页：场景热点与氛围 ---------- */
+.scene-sky-fade{ background:linear-gradient(180deg,rgba(255,250,240,.72),transparent); }
+.scene-ground-fade{ background:linear-gradient(0deg,rgba(247,240,226,.9),transparent); }
+.spot-label{ background:rgba(255,250,240,.96); border-color:var(--line-ink); color:var(--ink); border-radius:9px; }
+.spot-tip{ background:#fffdf6; border-color:var(--seal); border-radius:8px; }
+.spot-tip b{ color:var(--seal); font-family:var(--font-kai); }
+.spot-glyph{ color:var(--seal); }
+.scene-spot.primary .spot-label{ background:linear-gradient(135deg,#b23a2e,#8d2a22); border-color:#d98c7e; color:#fff8ed; }
+.scene-spot.primary .spot-glyph{ color:#8d2a22; }
+.scene-spot.primary .spot-icon{ border-color:#8d2a22; }
+
+/* ---------- 副本选择：宣纸地图卡（替换原深色写实遮罩） ---------- */
+.dungeon-select{ background:linear-gradient(160deg,#fffdf6,#eee6d6); }
+.ds-card{ background:#fffdf6; border:1px solid var(--line-ink); color:var(--ink); border-radius:12px; }
+.ds-card-bg{ opacity:.34; }
+.ds-card-shade{ background:linear-gradient(90deg,rgba(255,253,246,.97) 0%,rgba(255,253,246,.88) 46%,rgba(255,253,246,.2) 100%); }
+.ds-card-top h3{ color:var(--ink); font-family:var(--font-kai); letter-spacing:1px; }
+.ds-index{ background:#b23a2e; color:#fff5e6; border-color:#8d2a22; border-radius:6px; }
+.ds-lv{ color:#8d2a22; background:#f6e2d6; }
+.ds-desc,.ds-species{ color:#6b6a5e; text-shadow:none; }
+.ds-rates{ color:var(--jade); }
+.ds-go{ background:linear-gradient(160deg,#b23a2e,#8d2a22); color:#fff8ed; border-radius:12px; }
+.ds-lock{ color:#8d2a22; }
+.ds-card:hover:not(:disabled){ border-color:var(--seal); box-shadow:0 12px 28px rgba(56,44,24,.22),0 0 0 2px var(--seal); }
+.dungeon-scene-info{ background:linear-gradient(135deg,#fffdf6,#f4ead6); border-color:var(--line-ink); border-left:3px solid var(--seal); }
+.dungeon-scene-info p{ color:#5a584c; }
+.dsi-label{ color:#8d2a22; background:#f6e2d6; }
+.explore-btn{ background:radial-gradient(circle at 35% 30%,#c34a3b,#8d2a22); border-color:#fff8ed; }
+.fx-text{ background:#fffdf6; border-color:var(--line-ink); color:var(--ink); }
+
+/* ---------- 暂停菜单 / 设置 ---------- */
+.pause-overlay{ background:rgba(38,30,18,.46); }
+.pause-menu{ background:linear-gradient(170deg,#fffdf6,#f4ead6); border-left:1.5px solid #35417f; }
+.pause-head{ border-bottom-color:var(--line-ink); }
+.pause-head h2{ font-family:var(--font-kai); letter-spacing:3px; color:var(--ink); }
+.pause-head .iconbtn{ background:#fffdf6; border-color:var(--line-ink); }
+.pause-head .iconbtn:hover{ color:var(--seal); border-color:var(--seal); background:#fff; }
+.pause-user{ color:#8d2a22; }
+.pause-section-title{ color:#8d2a22; font-family:var(--font-kai); letter-spacing:3px; }
+.pause-setting,.pause-entry{ background:#fffdf6; border-color:var(--line-ink); border-radius:9px; color:var(--ink); }
+.pause-setting:hover,.pause-entry:hover{ border-color:var(--seal); background:#fff; }
+.ps-value{ color:#8d2a22; background:#f6e2d6; }
+.pe-icon{ color:var(--seal); }
+/* 功能入口按列轮换墨/碧/金/朱四色，提升横向扫描效率 */
+.pause-grid .pause-entry:nth-child(4n+1) .pe-icon{ color:#35417f; }
+.pause-grid .pause-entry:nth-child(4n+2) .pe-icon{ color:#2f8f7f; }
+.pause-grid .pause-entry:nth-child(4n+3) .pe-icon{ color:#b8801a; }
+.pause-grid .pause-entry:nth-child(4n+4) .pe-icon{ color:#b23a2e; }
+.pause-exit{ background:linear-gradient(160deg,#b23a2e,#8d2a22); border-color:#d98c7e; color:#fff8ed; border-radius:9px; }
+.pause-exit:hover{ background:linear-gradient(160deg,#c34a3b,#8d2a22); color:#fff; }
+
+/* ---------- 剧情对话 / 提示 ---------- */
+.dialog-box{ background:linear-gradient(150deg,#fffdf6,#f7f0e2); border:1.5px solid #35417f;
+  border-radius:11px; box-shadow:0 8px 24px rgba(46,36,20,.28),inset 0 0 0 3px rgba(255,255,255,.5); }
+.dialog-box p{ font-family:var(--font-kai); font-size:15px; color:var(--ink); }
+.dialog-portrait{ border-color:var(--line-ink); border-radius:8px; background:#f2ead9; }
+.dialog-next{ color:var(--seal); font-weight:700; }
+.toast{ background:#fffdf6; border-color:var(--seal); border-radius:14px; color:var(--ink); font-weight:600; }
+.npc-hint{ background:#fffdf6; border-color:var(--seal); border-radius:14px; }
+.npc-hint b{ color:var(--seal); }
+.quest-dot{ background:var(--seal); }
+
+/* ---------- 任务 / 成就 / 商店 / 世界志通用控件 ---------- */
+.quest-card.ready{ border-color:#d98c7e; background:#fdf1e9; }
+.quest-stage{ color:#8d2a22; background:#f6e2d6; border-color:rgba(178,58,46,.28); }
+.quest-tag.ready{ color:#fff8ed; background:var(--seal); }
+.quest-bar{ background:#e8e0d0; }
+.quest-claim,.shop-buy{ background:linear-gradient(160deg,#b23a2e,#8d2a22); color:#fff8ed; border-radius:8px; }
+.quest-reward{ color:#8d2a22; }
+.hud-quest:hover{ color:var(--seal); }
+
+/* ---------- 对战：水墨场景 / 信息框 / 技能表 / 指令栏 ---------- */
+.battle{ background:rgba(255,250,240,.24); }
+.battle-bg{ opacity:.86; }
+.battle-bg::after{ background:radial-gradient(ellipse at 50% 45%,transparent 42%,rgba(255,253,246,.42) 100%),
+  linear-gradient(180deg,rgba(255,252,244,.22),transparent 36%,rgba(255,252,244,.34)); }
+.battle-scene::before{ background:radial-gradient(ellipse,rgba(255,253,246,.5),rgba(255,255,255,0) 72%); }
+.battle-info{ background:linear-gradient(180deg,#fffdf6,#f4ead6); border:1px solid #35417f;
+  border-top:3px solid var(--type-color,var(--accent)); border-radius:10px;
+  box-shadow:0 6px 18px rgba(46,36,20,.24),inset 0 0 0 2px rgba(255,255,255,.5); }
+.bname{ color:var(--ink); font-family:var(--font-kai); font-size:15px; }
+.lv{ color:#8d2a22; }
+.hpbar{ background:#e8e0d0; }
+.hpfill{ background:linear-gradient(90deg,#2f8f7f,#63bda8); }
+.hptext{ color:#7c7a6c; }
+.battle-msgbox{ background:linear-gradient(160deg,#fffdf6,#f4ead6); border:2px solid #35417f;
+  border-radius:12px; font-family:var(--font-kai); color:var(--ink); }
+.battle-msgbox::before{ background:#35417f; }
+.msg-avatar{ background:#fffdf6; border-color:var(--seal); }
+.battle-skillbar{ background:linear-gradient(180deg,#fffdf6,#f4ead6); border:1px solid #35417f; border-radius:12px; }
+.skillbar-title{ color:#8d2a22; font-family:var(--font-kai); }
+.battle-skillbar .skill-btn{ background:linear-gradient(180deg,#fffdf6,#f7f0e2);
+  border-color:var(--line-ink); border-radius:9px; }
+.skill-main{ color:var(--ink); }
+.skill-nums em{ color:#7c7a6c; }
+.skill-nums::after{ background:linear-gradient(90deg,var(--type-color,var(--accent)) var(--pp-pct,100%),#e8e0d0 var(--pp-pct,100%)); }
+.battle-rail{ background:linear-gradient(180deg,#fffdf6,#efe4ce); border-color:#35417f; border-radius:12px; }
+.battle-rail .rail-btn{ border:1px solid rgba(38,52,102,.3); border-radius:9px; }
+.rail-switch{ background:linear-gradient(160deg,#3f9c8c,#277466); }
+.rail-ball{ background:linear-gradient(160deg,#b23a2e,#8d2a22); }
+.rail-item{ background:linear-gradient(160deg,#c08a2e,#8a5d10); }
+.rail-run{ background:linear-gradient(160deg,#7f8aa0,#5f6a80); }
+.rail-ico{ background:rgba(255,253,246,.26); border-color:rgba(255,253,246,.7); }
+.switch-dialog,.choice-dialog{ background:linear-gradient(160deg,#fffdf6,#f4ead6); border-color:#35417f; border-radius:12px; }
+.switch-head-title h3,.choice-group h4{ color:var(--ink); font-family:var(--font-kai); }
+.choice-pick{ background:#fffdf6; border-color:var(--line-ink); border-radius:9px; }
+.pick-icon{ background:#f4ead6; border-color:var(--line-ink); }
+.weather-chip,.terrain-chip{ background:#fffdf6; border-color:var(--line-ink); }
+.skill-eff{ background:#f4ead6; }
+.boss-intro{ background:rgba(38,30,18,.94); border-color:#b8801a; color:#f0c14b; }
+.boss-phase-tag{ font-family:var(--font-kai); }
+
+/* ---------- 移动端细节：新设计系统在窄屏的收口 ---------- */
+@media (max-width:560px){
+  .title-card::before{ height:2px; }
+  .panel-head{ padding-left:46px; padding-top:9px; padding-bottom:9px; }
+  .panel-head::before{ left:10px; width:24px; height:24px; font-size:15px; }
+  .panel-head h2{ font-size:16px; letter-spacing:1px; }
+  .pause-menu{ border-left:none; border-top:1.5px solid #35417f; }
+  .spot-label{ border-radius:7px; }
+  .ds-banner::after{ background:linear-gradient(180deg,rgba(255,253,246,.24) 0%,rgba(255,253,246,.68) 58%,#fffdf6 100%); }
+  .ds-card-body{ max-width:94%; }
+  .battle-info{ border-radius:8px; }
+}
+
+/* ---------- 队伍空状态引导 ---------- */
+.team-empty-hint{ display:flex; align-items:center; gap:12px; padding:14px 16px;
+  background:#fffdf6; border:1px dashed #c8b99c; border-radius:10px; }
+.empty-seal{ flex:none; width:38px; height:38px; display:grid; place-items:center;
+  background:#b23a2e; color:#fff5e6; font-family:var(--font-kai); font-size:22px;
+  border-radius:6px; transform:rotate(-5deg); box-shadow:0 2px 6px rgba(120,32,24,.3); }
+.team-empty-hint b{ display:block; font-family:var(--font-kai); font-size:14px; color:var(--ink); }
+.team-empty-hint p{ font-size:11px; color:var(--muted); margin-top:3px; }
+
+/* ==========================================================================
+ * 单屏适配层 · 全页面无需滚动
+ * --------------------------------------------------------------------------
+ * zoom 会把元素实际高度按倍率放大，但 vh 单位不随之放大，这是入口页被撑到
+ * 1296px 而视口只有 1080px 的根因。这里用 --vs 跟踪 zoom 倍率，让 #app 的
+ * 逻辑高度 = 视口高度 / 倍率，放大后正好等于视口；frame 用 flex 占满剩余空间。
+ * ========================================================================== */
+:root{ --vs:1; }
+@media (min-width:980px){ :root{ --vs:1.3; } }
+@media (min-width:1280px){ :root{ --vs:1.55; } }
+@media (min-width:1600px){ :root{ --vs:1.8; } }
+
+html,body{ height:100%; overflow:hidden; }
+body{ padding:0; }
+#app{ height:calc(100dvh / var(--vs)); display:flex; }
+.stage{ height:100%; flex:1 1 auto; min-height:0; gap:6px; padding:6px 0; }
+.stage.title-stage{ min-height:0; height:100%; justify-content:flex-start; }
+.frame,.frame.home,.frame.dungeons,.frame.battle-bg-wrap,.frame.title-frame{
+  flex:1 1 auto; min-height:0; aspect-ratio:auto; height:auto; }
+
+/* 页脚与帮助条压缩为单行，把纵向空间还给画框 */
+.controls-help{ flex:0 0 auto; }
+.game-intro{ flex:0 0 auto; padding:6px 14px; gap:10px; border-radius:12px; }
+.intro-logo{ width:34px; height:34px; font-size:19px; border-radius:9px; }
+.intro-text h1{ font-size:15px; }
+.intro-text p{ font-size:10px; margin-top:1px; }
+.intro-tags{ font-size:9px; margin-top:2px; }
+
+/* 入口页：卡片限制在画框内，不溢出到视口外 */
+.title-card{ max-height:calc(100% - 20px); overflow:hidden; }
+.title-card-wide{ width:min(620px,96%); }
+@media (max-width:560px){
+  .frame,.frame.home,.frame.dungeons,.frame.battle-bg-wrap,.frame.title-frame{ flex:1 1 auto; min-height:0; }
+  .game-intro{ padding:5px 10px; gap:8px; }
+  .intro-logo{ width:30px; height:30px; font-size:16px; }
+  .intro-text h1{ font-size:14px; }
+  .intro-tags{ display:none; }
+}
+
+/* ---------- 入口页重做：横排品牌 / 诗意引入 / 紧凑表单 ---------- */
+.title-card{ padding:18px 24px 16px; }
+.title-brand{ display:flex; align-items:center; justify-content:center; gap:14px; margin-bottom:10px; }
+.title-brand .title-emblem{ margin:0; width:60px; height:60px; font-size:32px; border-radius:12px; }
+.title-brand-text{ text-align:left; }
+.title-brand-text h1{ margin:0; font-size:34px; letter-spacing:6px; }
+.title-brand-text .tagline{ margin:4px 0 0; font-size:12px; letter-spacing:3px; }
+.title-divider{ display:flex; align-items:center; justify-content:center; gap:10px; margin:10px 0;
+  font-family:var(--font-kai); font-size:11px; color:#8d2a22; letter-spacing:3px; }
+.title-divider i{ flex:1; height:1px; background:linear-gradient(90deg,transparent,rgba(178,58,46,.4)); }
+.title-divider i:last-child{ background:linear-gradient(90deg,rgba(178,58,46,.4),transparent); }
+.title-lead{ font-family:var(--font-kai); font-size:14px; line-height:1.8; color:#5a584c; margin:0 0 16px; }
+.title-card-intro .title-actions{ width:min(240px,80%); }
+.title-card-intro .title-note{ margin-top:12px; }
+
+.title-card-account{ width:min(420px,94%); }
+.title-card-account .account-head{ margin-bottom:10px; }
+.title-card-account .account-form{ gap:8px; }
+.title-card-account .login-input{ padding:9px 14px; font-size:14px; }
+.title-card-account .bigbtn{ padding:9px; }
+.title-card-account .account-perks{ margin-top:10px; }
+
+.title-card-select{ width:min(720px,96%); }
+.title-card-select .select-head{ padding-bottom:9px; margin-bottom:9px; }
+.title-card-select .char-list{ max-height:min(46vh,340px); grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+.title-card-select .char-card{ padding:8px; gap:6px; }
+.title-card-select .char-avatar{ height:74px; }
+.title-card-select .char-avatar img{ width:60px; height:60px; }
+
+.title-card-create{ width:min(620px,96%); }
+.title-card-create .create-head{ margin-bottom:10px; }
+.title-card-create .role-create-grid{ grid-template-columns:150px 1fr; gap:14px; }
+.title-card-create .preview-halo{ width:104px; height:104px; }
+.title-card-create .preview-halo img{ height:96px; }
+
+@media (max-width:560px){
+  .title-card{ padding:14px 16px; }
+  .title-brand{ gap:10px; margin-bottom:6px; }
+  .title-brand .title-emblem{ width:48px; height:48px; font-size:26px; border-radius:10px; }
+  .title-brand-text h1{ font-size:26px; letter-spacing:4px; }
+  .title-brand-text .tagline{ font-size:10px; letter-spacing:2px; }
+  .title-divider{ margin:6px 0; font-size:10px; }
+  .title-lead{ font-size:12px; line-height:1.6; margin-bottom:12px; }
+  .title-card-intro .title-note{ margin-top:8px; font-size:9px; }
+  .title-card-select{ width:96%; }
+  .title-card-select .char-list{ max-height:min(38vh,260px); }
+  .title-card-create{ width:96%; }
+  .title-card-create .role-create-grid{ grid-template-columns:1fr; gap:8px; }
+  .title-card-create .preview-halo{ width:70px; height:70px; }
+  .title-card-create .preview-halo img{ height:64px; }
+}
+
+/* ==========================================================================
+ * 视觉 3.0 · 晴空绘本（Sky Storybook）
+ * --------------------------------------------------------------------------
+ * 问题：视觉 2.0「墨海手记」的宣纸/墨线/朱砂/楷体，与项目的吉卜力手绘场景
+ * （蓝天绿草红顶屋）和日系萌系精灵（大眼睛赛璐璐）是两套冲突的美术语言。
+ * 本层把 UI 收敛到与内容同源的手绘绘本语言：晴空蓝 / 草绿 / 暖橙 / 奶油白，
+ * 圆润大圆角、柔和投影、手写感幼圆标题。只覆盖视觉属性，不改 DOM 结构、
+ * 不改任何测试选择器、不改布局与动画名。置于文件末尾覆盖视觉 2.0。
+ * ========================================================================== */
+:root{
+  --sky:#5bb0e8; --grass:#6ab04c; --sun:#e8663d; --cream:#fffaf0;
+  --sky-deep:#2c6e8f; --grass-deep:#3a8b5a; --sun-deep:#c9471f;
+  --card-line:#cfe6d2; --soft-green:#e4f4e6;
+  --font-story:"YouYuan","幼圆","PingFang SC","Microsoft YaHei",sans-serif;
+  --accent:#4a90d9; --accent2:#6ab04c;
+  --panel:#ffffff; --panel2:#f3fbf3; --line:#cfe6d2;
+  --text:#34405a; --muted:#7b8a9c;
+}
+body{ background:linear-gradient(180deg,#dff2fb,#eaf7e2 70%,#f6fbe8) !important;
+  font-family:var(--font-story) !important; }
+.frame{ border:1.5px solid #bcd9c2 !important; box-shadow:0 16px 44px rgba(74,130,90,.22) !important; }
+
+/* ---------- 入口：登录 / 注册 / 角色选择 ---------- */
+.title-screen{ background:linear-gradient(180deg,rgba(30,80,120,.1),rgba(30,80,120,.26)),url('/art/title_bg_sky.png') center/cover no-repeat !important; }
+.title-card{ background:linear-gradient(160deg,#ffffff,#f0f9ef) !important; border:2px solid #7ec8a0 !important;
+  box-shadow:0 24px 60px rgba(40,80,70,.3),inset 0 0 0 3px rgba(255,255,255,.5) !important; border-radius:16px !important; }
+.title-card::before{ height:3px; background:linear-gradient(90deg,#5bb0e8,#6ab04c,#e8663d) !important; }
+.title-card::after{ background:radial-gradient(circle,rgba(91,176,232,.12),transparent 68%) !important; }
+.title-emblem{ background:linear-gradient(145deg,#5bb0e8,#3a86c8) !important; border-radius:12px !important;
+  font-family:var(--font-story) !important; box-shadow:0 10px 24px rgba(58,134,200,.34),inset 0 1px 0 rgba(255,255,255,.3) !important; transform:rotate(-6deg) !important; }
+.title-emblem.small{ border-radius:10px !important; }
+.title-card h1,.title-subtitle{ font-family:var(--font-story) !important; letter-spacing:4px !important; color:#2c6e8f !important; }
+.tagline{ color:#e8663d !important; font-family:var(--font-story) !important; letter-spacing:3px !important; }
+.title-note,.title-select-note{ color:#7b8a9c !important; }
+.bigbtn{ background:#ffffff !important; border:1px solid #cfe6d2 !important; border-radius:12px !important; color:#34405a !important; font-family:var(--font-story) !important; }
+.bigbtn:hover{ border-color:#5bb0e8 !important; background:#fff !important; box-shadow:0 6px 14px rgba(74,130,90,.18) !important; }
+.bigbtn.primary{ background:linear-gradient(160deg,#5bb0e8,#3a86c8) !important; border:1px solid #8fd0f2 !important; color:#ffffff !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(58,134,200,.34) !important; }
+.login-input{ background:#fff !important; border:1px solid #cfe6d2 !important; color:#2a2e42 !important; border-radius:10px !important; }
+.login-input:focus{ border-color:#5bb0e8 !important; box-shadow:0 0 0 3px rgba(91,176,232,.18) !important; }
+.account-mode{ background:#e4f4e6 !important; border-color:#cfe6d2 !important; }
+.account-mode .bigbtn.selected{ background:#5bb0e8 !important; color:#fff !important; }
+.field-tag{ color:#c9471f !important; background:#fde8de !important; }
+.account-perks span{ color:#3a8b5a !important; background:rgba(106,176,76,.1) !important; border-color:rgba(106,176,76,.28) !important; }
+.title-error{ color:#c9471f !important; }
+.gender-pick .bigbtn.selected{ background:linear-gradient(135deg,#5bb0e8,#3a86c8) !important; color:#fff !important; border-color:#8fd0f2 !important; }
+.role-preview-panel{ background:linear-gradient(160deg,#eef8ff,#eaf7e6) !important; border-color:#cfe6d2 !important; }
+.preview-halo{ background:radial-gradient(circle,#fff 35%,rgba(91,176,232,.18) 72%,transparent 74%) !important; }
+.preview-caption{ color:#3a8b5a !important; }
+.select-badge{ background:linear-gradient(135deg,#5bb0e8,#6ab04c) !important; border-radius:10px !important; }
+.role-count{ color:#3a8b5a !important; background:#e4f4e6 !important; }
+.char-card{ background:linear-gradient(180deg,#ffffff,#f0f9ef) !important; border-color:#cfe6d2 !important; border-radius:12px !important; }
+.char-card:hover{ border-color:#5bb0e8 !important; }
+.char-avatar{ background:radial-gradient(circle at 50% 70%,rgba(91,176,232,.16),rgba(240,249,239,.8)) !important; }
+.char-del:hover{ color:#c9471f !important; border-color:#c9471f !important; }
+.title-divider{ color:#3a8b5a !important; font-family:var(--font-story) !important; }
+.title-divider i{ background:linear-gradient(90deg,transparent,rgba(106,176,76,.4)) !important; }
+.title-divider i:last-child{ background:linear-gradient(90deg,rgba(106,176,76,.4),transparent) !important; }
+.title-lead{ font-family:var(--font-story) !important; color:#5a7a6c !important; }
+
+/* ---------- 通用面板：图鉴 / 队伍 / 背包 / 任务 / 成就 / 商店 / 剧情 / 世界志 ---------- */
+.panel-box{ background:linear-gradient(160deg,#ffffff,#f2faf4) !important; border:2px solid #7ec8a0 !important;
+  box-shadow:0 18px 46px rgba(40,80,70,.3) !important; border-radius:16px !important; }
+.panel-head{ border-bottom-color:#cfe6d2 !important; background:linear-gradient(180deg,rgba(91,176,232,.08),transparent) !important; }
+.panel-head::before{ content:'精' !important; background:linear-gradient(145deg,#5bb0e8,#3a86c8) !important; color:#fff !important;
+  font-family:var(--font-story) !important; border-radius:9px !important; box-shadow:0 2px 6px rgba(58,134,200,.32) !important; }
+.panel-head h2{ font-family:var(--font-story) !important; font-size:18px; letter-spacing:2px !important; color:#2c6e8f !important; }
+.iconbtn{ color:#2c6e8f !important; }
+.menu-item,.mon-card,.dex-card,.quest-card,.bag-card,.ach-item,.story-card,.world-card,.shop-item{
+  background:#ffffff !important; border:1px solid #cfe6d2 !important; border-radius:12px !important; }
+.menu-item:hover{ border-color:#5bb0e8 !important; }
+.mon-card.active{ border-color:#5bb0e8 !important; box-shadow:inset 3px 0 0 #5bb0e8 !important; }
+.dex-card{ border-top-color:var(--dex-color,#cfe6d2) !important; }
+.dex-card canvas,.dex-unknown{ background:#eef8ff !important; }
+.dex-caught-mark{ background:#5bb0e8 !important; }
+.dex-status.caught{ background:#e4f4e6 !important; color:#3a8b5a !important; }
+.dex-section-title{ color:#2c6e8f !important; border-bottom-color:#cfe6d2 !important; }
+.dex-section-title.fairy{ color:#c9471f !important; border-bottom-color:rgba(232,102,61,.3) !important; }
+.controls-help{ background:#ffffff !important; border-color:#cfe6d2 !important; }
+.help-summary{ color:#3a8b5a !important; }
+kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
+.help-foot{ border-top-color:#cfe6d2 !important; }
+.game-intro{ background:linear-gradient(160deg,#ffffff,#eef8ff) !important; border-color:#cfe6d2 !important; }
+.intro-logo{ background:linear-gradient(145deg,#5bb0e8,#3a86c8) !important; font-family:var(--font-story) !important; }
+.intro-text h1{ font-family:var(--font-story) !important; letter-spacing:3px !important; color:#2c6e8f !important; }
+.intro-text p{ color:#3a8b5a !important; }
+.team-empty-hint{ background:#f6fbf7 !important; border-color:#cfe6d2 !important; }
+.empty-seal{ background:linear-gradient(145deg,#5bb0e8,#3a86c8) !important; color:#fff !important; font-family:var(--font-story) !important; border-radius:9px !important; }
+.team-empty-hint b{ font-family:var(--font-story) !important; color:#2c6e8f !important; }
+
+/* ---------- 主页：场景热点 ---------- */
+.scene-sky-fade{ background:linear-gradient(180deg,rgba(223,242,251,.7),transparent) !important; }
+.scene-ground-fade{ background:linear-gradient(0deg,rgba(234,247,226,.9),transparent) !important; }
+.spot-label{ background:rgba(255,255,255,.96) !important; border-color:#bcd9c2 !important; color:#2c6e8f !important; border-radius:11px !important; }
+.spot-tip{ background:#ffffff !important; border-color:#5bb0e8 !important; border-radius:10px !important; }
+.spot-tip b{ color:#2c6e8f !important; font-family:var(--font-story) !important; }
+.spot-glyph{ color:#e8663d !important; }
+.scene-spot.primary .spot-label{ background:linear-gradient(135deg,#5bb0e8,#3a86c8) !important; border-color:#8fd0f2 !important; color:#fff !important; }
+.scene-spot.primary .spot-glyph{ color:#fff !important; }
+.scene-spot.primary .spot-icon{ border-color:#3a86c8 !important; }
+
+/* ---------- 副本选择 ---------- */
+.dungeon-select{ background:linear-gradient(160deg,#ffffff,#eef8ff) !important; }
+.ds-card{ background:#ffffff !important; border-color:#cfe6d2 !important; color:#34405a !important; border-radius:12px !important; }
+.ds-card-bg{ opacity:.34 !important; }
+.ds-card-shade{ background:linear-gradient(90deg,rgba(255,255,255,.97) 0%,rgba(255,255,255,.88) 46%,rgba(255,255,255,.2) 100%) !important; }
+.ds-card-top h3{ color:#2c6e8f !important; font-family:var(--font-story) !important; }
+.ds-index{ background:#5bb0e8 !important; color:#fff !important; border-color:#3a86c8 !important; border-radius:8px !important; }
+.ds-lv{ color:#3a8b5a !important; background:#e4f4e6 !important; }
+.ds-desc,.ds-species{ color:#6b8a7a !important; text-shadow:none !important; }
+.ds-rates{ color:#6ab04c !important; }
+.ds-go{ background:linear-gradient(160deg,#5bb0e8,#3a86c8) !important; color:#fff !important; border-radius:12px !important; }
+.ds-lock{ color:#c9471f !important; }
+.ds-card:hover:not(:disabled){ border-color:#5bb0e8 !important; box-shadow:0 12px 28px rgba(74,130,90,.22),0 0 0 2px #5bb0e8 !important; }
+.dungeon-scene-info{ background:linear-gradient(135deg,#ffffff,#f0f9ef) !important; border-color:#cfe6d2 !important; border-left-color:#5bb0e8 !important; }
+.dungeon-scene-info p{ color:#5a7a6c !important; }
+.dsi-label{ color:#3a8b5a !important; background:#e4f4e6 !important; }
+.explore-btn{ background:radial-gradient(circle at 35% 30%,#6ec4f0,#3a86c8) !important; border-color:#fff !important; }
+.fx-text{ background:#ffffff !important; border-color:#cfe6d2 !important; color:#34405a !important; }
+
+/* ---------- 暂停菜单 / 设置 ---------- */
+.pause-overlay{ background:rgba(30,70,90,.46) !important; }
+.pause-menu{ background:linear-gradient(170deg,#ffffff,#f0f9ef) !important; border-left-color:#7ec8a0 !important; }
+.pause-head{ border-bottom-color:#cfe6d2 !important; }
+.pause-head h2{ font-family:var(--font-story) !important; letter-spacing:2px !important; color:#2c6e8f !important; }
+.pause-head .iconbtn{ background:#ffffff !important; border-color:#cfe6d2 !important; }
+.pause-head .iconbtn:hover{ color:#3a86c8 !important; border-color:#5bb0e8 !important; }
+.pause-user{ color:#3a8b5a !important; }
+.pause-section-title{ color:#3a8b5a !important; font-family:var(--font-story) !important; letter-spacing:2px !important; }
+.pause-setting,.pause-entry{ background:#ffffff !important; border-color:#cfe6d2 !important; border-radius:12px !important; color:#34405a !important; }
+.pause-setting:hover,.pause-entry:hover{ border-color:#5bb0e8 !important; background:#fff !important; }
+.ps-value{ color:#3a8b5a !important; background:#e4f4e6 !important; }
+.pe-icon{ color:#3a86c8 !important; }
+.pause-grid .pause-entry:nth-child(4n+1) .pe-icon{ color:#3a86c8 !important; }
+.pause-grid .pause-entry:nth-child(4n+2) .pe-icon{ color:#6ab04c !important; }
+.pause-grid .pause-entry:nth-child(4n+3) .pe-icon{ color:#e8663d !important; }
+.pause-grid .pause-entry:nth-child(4n+4) .pe-icon{ color:#7fc8a0 !important; }
+.pause-exit{ background:linear-gradient(160deg,#e8663d,#c9471f) !important; border-color:#f4a98d !important; color:#fff !important; border-radius:10px !important; }
+.pause-exit:hover{ background:linear-gradient(160deg,#f0784f,#c9471f) !important; }
+
+/* ---------- 剧情对话 / 提示 ---------- */
+.dialog-box{ background:linear-gradient(150deg,#ffffff,#f0f9ef) !important; border:2px solid #7ec8a0 !important;
+  border-radius:14px !important; box-shadow:0 8px 24px rgba(40,80,70,.24) !important; }
+.dialog-box p{ font-family:var(--font-story) !important; font-size:15px !important; color:#34405a !important; }
+.dialog-portrait{ border-color:#cfe6d2 !important; border-radius:10px !important; background:#eef8ff !important; }
+.dialog-next{ color:#e8663d !important; }
+.toast{ background:#ffffff !important; border-color:#5bb0e8 !important; border-radius:16px !important; color:#2c6e8f !important; font-weight:600 !important; }
+.npc-hint{ background:#ffffff !important; border-color:#5bb0e8 !important; border-radius:16px !important; }
+.npc-hint b{ color:#2c6e8f !important; }
+.quest-dot{ background:#e8663d !important; }
+
+/* ---------- 任务 / 成就 / 商店 ---------- */
+.quest-card.ready{ border-color:#8fd0f2 !important; background:#eef8ff !important; }
+.quest-stage{ color:#3a8b5a !important; background:#e4f4e6 !important; border-color:rgba(106,176,76,.3) !important; }
+.quest-tag.ready{ color:#fff !important; background:#5bb0e8 !important; }
+.quest-bar{ background:#e4f4e6 !important; }
+.quest-claim,.shop-buy{ background:linear-gradient(160deg,#5bb0e8,#3a86c8) !important; color:#fff !important; border-radius:10px !important; }
+.quest-reward{ color:#3a8b5a !important; }
+.hud-quest:hover{ color:#3a86c8 !important; }
+
+/* ---------- 对战：手绘草地 / 信息框 / 技能表 / 指令栏 ---------- */
+.battle{ background:rgba(223,242,251,.2) !important; }
+.battle-bg{ background-image:url('/art/battle_bg_sky.png') !important; opacity:1 !important; }
+.battle-bg::after{ background:linear-gradient(180deg,rgba(223,242,251,.32),transparent 40%,rgba(223,242,251,.32)) !important; }
+.battle-scene::before{ background:radial-gradient(ellipse,rgba(255,255,255,.42),rgba(255,255,255,0) 72%) !important; }
+.battle-info{ background:linear-gradient(180deg,#ffffff,#f0f9ef) !important; border:1.5px solid #7ec8a0 !important;
+  border-top-color:var(--type-color,var(--accent)) !important; border-radius:12px !important;
+  box-shadow:0 6px 18px rgba(40,80,70,.2) !important; }
+.bname{ color:#2c6e8f !important; font-family:var(--font-story) !important; font-size:15px !important; }
+.lv{ color:#c9471f !important; }
+.hpbar{ background:#e4f4e6 !important; }
+.hpfill{ background:linear-gradient(90deg,#6ab04c,#9bd47f) !important; }
+.hptext{ color:#7b8a9c !important; }
+.battle-msgbox{ background:linear-gradient(160deg,#ffffff,#f0f9ef) !important; border:2px solid #7ec8a0 !important;
+  border-radius:14px !important; font-family:var(--font-story) !important; color:#34405a !important; }
+.battle-msgbox::before{ background:#5bb0e8 !important; }
+.msg-avatar{ background:#ffffff !important; border-color:#5bb0e8 !important; }
+.battle-skillbar{ background:linear-gradient(180deg,#ffffff,#f0f9ef) !important; border:1.5px solid #7ec8a0 !important; border-radius:14px !important; }
+.skillbar-title{ color:#3a8b5a !important; font-family:var(--font-story) !important; }
+.battle-skillbar .skill-btn{ background:linear-gradient(180deg,#ffffff,#f6fbf7) !important; border-color:#cfe6d2 !important; border-radius:11px !important; }
+.skill-main{ color:#34405a !important; font-family:var(--font-story) !important; }
+.skill-nums em{ color:#7b8a9c !important; }
+.battle-rail{ background:linear-gradient(180deg,#ffffff,#eef8ff) !important; border-color:#7ec8a0 !important; border-radius:14px !important; }
+.battle-rail .rail-btn{ border-color:rgba(91,176,232,.32) !important; border-radius:11px !important; }
+.rail-switch{ background:linear-gradient(160deg,#5bb0e8,#3a86c8) !important; }
+.rail-ball{ background:linear-gradient(160deg,#e8663d,#c9471f) !important; }
+.rail-item{ background:linear-gradient(160deg,#f0b429,#d18a06) !important; }
+.rail-run{ background:linear-gradient(160deg,#8fa5b8,#6b8095) !important; }
+.rail-ico{ background:rgba(255,255,255,.26) !important; border-color:rgba(255,255,255,.7) !important; }
+.switch-dialog,.choice-dialog{ background:linear-gradient(160deg,#ffffff,#f0f9ef) !important; border-color:#7ec8a0 !important; border-radius:14px !important; }
+.switch-head-title h3,.choice-group h4{ color:#2c6e8f !important; font-family:var(--font-story) !important; }
+.choice-pick{ background:#ffffff !important; border-color:#cfe6d2 !important; border-radius:11px !important; }
+.pick-icon{ background:#f0f9ef !important; border-color:#cfe6d2 !important; }
+.weather-chip,.terrain-chip{ background:#ffffff !important; border-color:#cfe6d2 !important; }
+.skill-eff{ background:#f0f9ef !important; }
+.boss-intro{ background:rgba(30,70,90,.94) !important; border-color:#f0b429 !important; color:#ffe9a8 !important; }
+.boss-phase-tag{ font-family:var(--font-story) !important; }
+
+
+/* ==========================================================================
+ * 入口面板优化（登录/注册 + 角色选择）：留白、标签不裁切、删除角色按钮
+ * 只覆盖视觉与间距，不动测试选择器与 DOM 契约。
+ * ========================================================================== */
+/* 账号面板：拉开组件间距 */
+.title-card-account{ padding:26px 30px 22px !important; }
+.title-card-account .account-head{ margin-bottom:24px !important; padding-bottom:16px; border-bottom:1px solid #d8ecdc; }
+.title-card-account .account-head-text .title-subtitle{ font-size:23px !important; }
+.title-card-account .account-head-text .title-select-note{ margin-top:6px !important; font-size:12px !important; }
+.title-card-account .account-form{ gap:18px !important; width:min(380px,100%) !important; margin:0 auto !important; }
+.title-card-account .account-mode{ margin-bottom:2px !important; padding:5px !important; }
+.title-card-account .account-mode .bigbtn{ padding:11px !important; font-size:14px !important; }
+
+/* 表单标签改为框上方独立一行，彻底解决悬浮标签被输入框边框裁切 */
+.title-card-account .field{ display:flex !important; flex-direction:column; gap:7px; }
+.title-card-account .field-tag{ position:static !important; transform:none !important; align-self:flex-start;
+  font-size:12px !important; font-weight:700; padding:2px 10px !important; border-radius:6px !important;
+  letter-spacing:1px !important; }
+.title-card-account .field .login-input{ width:100% !important; padding:12px 14px !important; text-align:left !important;
+  font-size:14px !important; }
+.title-card-account .account-submit{ margin-top:6px !important; padding:13px !important; font-size:15px !important; }
+.title-card-account .title-error{ margin-top:2px !important; }
+.title-card-account .title-actions-row{ margin-top:18px !important; width:min(380px,100%) !important; }
+
+/* 角色选择面板：卡片信息分层 */
+.title-card-select{ padding:24px 28px 22px !important; }
+.title-card-select .select-head{ margin-bottom:20px !important; padding-bottom:16px !important; border-bottom:1px solid #d8ecdc; }
+.title-card-select .char-list{ gap:16px !important; padding:2px !important; }
+.title-card-select .char-card{ padding:16px !important; gap:14px !important; border-radius:16px !important; }
+.char-card-top{ display:flex; align-items:center; gap:14px; }
+.title-card-select .char-avatar{ flex:none; width:84px !important; height:84px !important; border-radius:14px !important; }
+.title-card-select .char-avatar img{ width:66px !important; height:66px !important; }
+.char-meta{ display:flex !important; flex-direction:column; gap:4px; min-width:0; text-align:left; }
+.char-meta .char-order{ align-self:flex-start; font-size:10px; font-weight:700; color:#3a8b5a;
+  background:#e4f4e6; padding:2px 8px; border-radius:8px; }
+.char-meta b{ font-size:17px !important; color:#2c6e8f !important; }
+.char-meta small{ font-size:11px !important; color:#6b8a7a !important; }
+.char-meta .char-time{ opacity:.85; }
+.char-actions{ display:flex; flex-direction:column; gap:8px; }
+.title-card-select .char-enter{ width:100% !important; padding:11px !important; font-size:14px !important; border-radius:11px !important; }
+
+/* 删除角色：明确的文字按钮 + 二次确认 */
+.char-del{ position:static !important; width:auto !important; height:auto !important; border-radius:9px !important;
+  border:1px solid #f0c4b8 !important; background:#fff6f2 !important; color:#c9471f !important;
+  font-size:12px !important; font-weight:700; padding:8px !important; cursor:pointer; transition:.16s; }
+.char-del:hover{ background:#ffe9e0 !important; border-color:#e8663d !important; }
+.char-del:disabled{ opacity:.5; cursor:not-allowed; }
+.char-del-confirm{ display:flex; align-items:center; justify-content:center; gap:8px; padding:6px 8px;
+  background:#fff2ec; border:1px solid #f0c4b8; border-radius:9px; font-size:12px; color:#a33915; }
+.char-del-yes,.char-del-no{ border:1px solid #e8663d; background:#e8663d; color:#fff; border-radius:7px;
+  padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer; }
+.char-del-no{ background:#fff; color:#a33915; border-color:#f0c4b8; }
+.char-del-yes:disabled{ opacity:.5; cursor:not-allowed; }
+.title-card-select .title-actions-row{ margin-top:20px !important; width:100% !important; }
+
+/* ==========================================================================
+ * 全设备自适应加固（矮屏 / 横屏 / 低分辨率）
+ * --------------------------------------------------------------------------
+ * 入口面板拉开留白后，在逻辑画框高度较小的设备上（1280×720、1024×600、
+ * 横屏手机）卡片内容超过上限，底部「返回」被 overflow:hidden 裁掉。
+ * 逻辑画框高度 = 视口高度 / --vs，按 --vs 的四个宽度档换算成物理高度阈值，
+ * 分两档压缩间距；同时给卡片加可滚动兜底，保证任何设备都能访问全部按钮。
+ * 只覆盖视觉与间距，不改 DOM 结构与测试选择器。
+ * ========================================================================== */
+/* 装饰圆伪元素会撑出滚动区域，浏览器聚焦输入框时把画框滚走导致卡片跑出视野。
+   clip 与 hidden 视觉相同，但 clip 不创建滚动容器，无法被程序化滚动。 */
+.title-screen{ overflow:hidden !important; overflow:clip !important; }
+.frame.title-frame{ overflow:hidden !important; overflow:clip !important; }
+.title-card{ max-height:calc(100% - 20px) !important; overflow-x:hidden !important; overflow-y:auto !important;
+  scrollbar-width:thin; scrollbar-color:#a9d8bd transparent; }
+.title-card::-webkit-scrollbar{ width:6px; }
+.title-card::-webkit-scrollbar-thumb{ background:#a9d8bd; border-radius:6px; }
+.title-card::-webkit-scrollbar-track{ background:transparent; }
+
+/* 档位一：逻辑画框高度约 ≤500px */
+@media (max-height:864px) and (min-width:1600px),
+       (max-height:744px) and (min-width:1280px) and (max-width:1599px),
+       (max-height:624px) and (min-width:980px) and (max-width:1279px),
+       (max-height:500px) and (max-width:979px){
+  .title-card-account{ padding:16px 22px 14px !important; }
+  .title-card-account .account-head{ margin-bottom:12px !important; padding-bottom:10px !important; }
+  .title-card-account .account-head-text .title-subtitle{ font-size:19px !important; }
+  .title-card-account .account-head-text .title-select-note{ font-size:10px !important; margin-top:3px !important; }
+  .title-card-account .account-form{ gap:10px !important; }
+  .title-card-account .account-mode .bigbtn{ padding:8px !important; font-size:12px !important; }
+  .title-card-account .field .login-input{ padding:9px 12px !important; font-size:13px !important; }
+  .title-card-account .account-submit{ margin-top:2px !important; padding:10px !important; font-size:13px !important; }
+  .title-card-account .title-actions-row{ margin-top:10px !important; }
+  .title-card-account .title-actions-row .bigbtn{ padding:9px !important; font-size:12px !important; }
+  .title-card-create{ padding:16px 22px 14px !important; }
+  .title-card-create .create-head{ margin-bottom:10px !important; }
+  .title-card-create .role-create-grid{ gap:10px !important; }
+  .title-card-create .role-create-grid .bigbtn{ padding:9px !important; font-size:12px !important; }
+  .title-card-select{ padding:16px 22px 14px !important; }
+  .title-card-select .select-head{ margin-bottom:10px !important; padding-bottom:10px !important; }
+  .title-card-select .char-list{ max-height:min(34vh,240px) !important; }
+  .title-card-select .title-actions-row{ margin-top:10px !important; }
+}
+
+/* 档位二：逻辑画框高度约 ≤430px（横屏手机等极端矮屏） */
+@media (max-height:760px) and (min-width:1600px),
+       (max-height:660px) and (min-width:1280px) and (max-width:1599px),
+       (max-height:560px) and (min-width:980px) and (max-width:1279px),
+       (max-height:430px) and (max-width:979px){
+  .title-card-account{ padding:12px 18px 10px !important; }
+  .title-card-account .account-head{ margin-bottom:8px !important; padding-bottom:6px !important; }
+  .title-card-account .account-head .title-emblem.small{ width:42px !important; height:42px !important; font-size:22px !important; }
+  .title-card-account .account-head-text .title-subtitle{ font-size:16px !important; }
+  .title-card-account .account-head-text .title-select-note{ font-size:9px !important; margin-top:1px !important; }
+  .title-card-account .account-form{ gap:6px !important; }
+  .title-card-account .account-mode{ padding:3px !important; }
+  .title-card-account .account-mode .bigbtn{ padding:6px !important; font-size:11px !important; }
+  .title-card-account .field .login-input{ padding:7px 10px !important; font-size:12px !important; }
+  .title-card-account .account-submit{ margin-top:0 !important; padding:8px !important; font-size:12px !important; }
+  .title-card-account .title-actions-row{ margin-top:6px !important; }
+  .title-card-account .title-actions-row .bigbtn{ padding:7px !important; font-size:11px !important; }
+  .title-card-create{ padding:12px 18px 10px !important; }
+  .title-card-create .create-head{ margin-bottom:6px !important; }
+  .title-card-create .create-head .title-emblem.small{ width:42px !important; height:42px !important; font-size:22px !important; }
+  .title-card-create .create-head .title-subtitle{ font-size:16px !important; }
+  .title-card-create .create-head .title-select-note{ font-size:9px !important; margin-top:1px !important; }
+  .title-card-create .preview-halo{ width:64px !important; height:64px !important; }
+  .title-card-create .preview-halo img{ height:58px !important; }
+  .title-card-create .role-create-grid .bigbtn{ padding:7px !important; font-size:11px !important; }
+  .title-card-select{ padding:12px 18px 10px !important; }
+  .title-card-select .select-head{ margin-bottom:8px !important; padding-bottom:8px !important; }
+  .title-card-select .char-avatar{ width:56px !important; height:56px !important; }
+  .title-card-select .char-avatar img{ width:44px !important; height:44px !important; }
+  .title-card-select .char-card{ padding:10px !important; gap:8px !important; }
+  .title-card-select .char-list{ max-height:min(44vh,260px) !important; }
+  .title-card-select .title-actions-row{ margin-top:8px !important; }
+  .title-card-select .title-actions-row .bigbtn{ padding:7px !important; font-size:11px !important; }
 }

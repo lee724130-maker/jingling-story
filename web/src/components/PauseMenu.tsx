@@ -40,6 +40,7 @@ export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOp
     { icon: 'bag', key: 'bag', label: '背包', sub: '背包 · 灵兽球活力草', act: () => onNavigate('bag') },
     { icon: 'dex', key: 'dex', label: '图鉴', sub: `精灵图鉴 · ${save.pokedex.caught.length} 已捕获`, act: () => onNavigate('dex') },
     { icon: 'story', key: 'story', label: '主线', sub: '主线剧情 · 章节回顾', act: onOpenStory },
+    { icon: 'world', key: 'world', label: '世界志', sub: '地域人物 · 设定图鉴', act: () => onNavigate('world') },
     { icon: 'quest', key: 'quest', label: '任务', sub: '冒险任务 · 领奖励', act: onOpenQuest },
     { icon: 'achievement', key: 'achievement', label: '成就', sub: achievementClaimable > 0 ? `成就 · ${achievementClaimable} 项可领` : '成就 · 长期目标', act: onOpenAchievement },
     { icon: 'shop', key: 'shop', label: '商店', sub: '商店 · 购买道具', act: onOpenShop },

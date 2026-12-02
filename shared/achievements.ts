@@ -4,7 +4,11 @@
  * 领取状态记录在 save.progress.flags 中，格式为 'achievement:<id>:claimed'。 */
 
 import type { SaveData } from './types';
-import { speciesRace } from './gamedata';
+import { speciesRace, MONSTERS } from './gamedata';
+import { STORY_CHAPTERS } from './story';
+
+/** 图鉴总数从物种表实时推导，新增精灵世代后成就目标自动跟随 */
+const SPECIES_TOTAL = Object.keys(MONSTERS).length;
 
 export interface AchievementReward {
   coins?: number;
@@ -36,8 +40,11 @@ export interface AchievementDef {
 /** 已领取标记的 key */
 export const achievementFlag = (id: string) => `achievement:${id}:claimed`;
 
-/** 进化终点物种 id（无 evolve 且有前置的形态） */
-const FINAL_EVOLUTIONS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 21, 24, 27];
+/** 进化终点物种 id：从物种表动态推导「无 evolve 且有前置形态」，新增世代无需手改 */
+const EVOLVE_TARGETS = new Set(Object.values(MONSTERS).map(m => m.evolve?.to).filter((v): v is number => !!v));
+const FINAL_EVOLUTIONS = Object.values(MONSTERS)
+  .filter(m => !m.evolve && EVOLVE_TARGETS.has(m.id))
+  .map(m => m.id);
 
 /** 帮助函数：图鉴中已捕获的妖精种数量 */
 const caughtFairyCount = (s: SaveData) =>
@@ -66,8 +73,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     reward: { coins: 150, ball_good: 3 }
   },
   {
-    id: 'dex_master', title: '图鉴大师', desc: '记录全部 27 种精灵',
-    category: 'collect', tier: 'gold', goal: 27,
+    id: 'dex_master', title: '图鉴大师', desc: `记录全部 ${SPECIES_TOTAL} 种精灵`,
+    category: 'collect', tier: 'gold', goal: SPECIES_TOTAL,
     progress: (s) => s.pokedex.seen.length,
     reward: { coins: 500, ball_best: 3 }
   },
@@ -155,8 +162,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     reward: { coins: 150, herb: 3 }
   },
   {
-    id: 'story_all', title: '传说续写', desc: '读完全部 6 章主线剧情',
-    category: 'story', tier: 'gold', goal: 6,
+    id: 'story_all', title: '传说续写', desc: '读完全部 12 章主线剧情',
+    category: 'story', tier: 'gold', goal: STORY_CHAPTERS.length,
     progress: (s) => s.progress.flags.filter(f => /^story:.+:read$/.test(f)).length,
     reward: { coins: 500, ball_best: 3 }
   },

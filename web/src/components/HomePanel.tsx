@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import type { SaveData } from '@shared/types';
-import { claimableCount } from '@shared/quests';
 import { nextStoryChapter, storyReadCount, STORY_CHAPTERS } from '@shared/story';
 import { MONSTERS, ART } from '../game/config';
 import SceneAmbience from './SceneAmbience';

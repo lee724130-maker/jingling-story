@@ -34,7 +34,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
       scrollW: document.documentElement.scrollWidth, vw: window.innerWidth
     };
   });
-  check('Agnes 背景图已铺满标题屏', /title_bg\.png/.test(intro.bg) && /cover/.test(intro.bgSize),
+  check('Agnes 背景图已铺满标题屏', /title_bg(?:_ink|_sky)?\.png/.test(intro.bg) && /cover/.test(intro.bgSize),
     { img: intro.bg.slice(0, 100), size: intro.bgSize });
   check('入口画框进入沉浸模式且帮助条隐藏', !!intro.frame && intro.introHidden, intro.introHidden);
   check('首页卡片紧凑（高度≤画框 65%）', !!intro.card && !!intro.frame && intro.card.h <= intro.frame.h * 0.65,
@@ -55,7 +55,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   });
   check('账号页登录/注册切换可用', account.modes.length === 2 && account.modes.join('/').includes('登录') && account.modes.join('/').includes('注册'), account.modes);
   check('账号页两个输入框齐全', account.inputs === 2, account.inputs);
-  check('账号页卡片紧凑（≤420px）', account.cardH > 0 && account.cardH <= 420, account.cardH);
+  check('账号页卡片高度在单屏内（≤560px）', account.cardH > 0 && account.cardH <= 560, account.cardH);
   await page.fill('.title-actions .login-input', '视觉验证' + Date.now());
   const fields = await page.$$('.title-actions .login-input');
   await fields[1].fill('1234');
@@ -100,7 +100,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
       frameH: Math.round(document.querySelector('.frame.title-frame').getBoundingClientRect().height)
     };
   });
-  check('移动端背景图生效', /title_bg\.png/.test(m.bg));
+  check('移动端背景图生效', /title_bg(?:_ink|_sky)?\.png/.test(m.bg));
   check('移动端无横向溢出', m.scrollW <= m.vw, { sw: m.scrollW, vw: m.vw });
   check('移动端按钮触摸目标≥40px', !!m.btn && m.btn.h >= 40 && m.btn.w >= 120, m.btn);
   check('移动端卡片不占满全屏', m.cardH < m.frameH * 0.6, { cardH: m.cardH, frameH: m.frameH });

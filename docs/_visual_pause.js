@@ -52,15 +52,15 @@ async function checkPause(page, tag) {
       labels: entries.map(e => e.querySelector('.pe-label')?.childNodes[0]?.textContent?.trim())
     };
   });
-  const expected = ['profile', 'team', 'bag', 'dex', 'story', 'quest', 'achievement', 'shop', 'save', 'help'];
-  check(`${tag}：10 个功能入口齐全`, JSON.stringify(info.keys) === JSON.stringify(expected), info.keys);
-  check(`${tag}：功能入口均为 SVG 图标`, info.entrySvgs === 10, info.entrySvgs);
+  const expected = ['profile', 'team', 'bag', 'dex', 'story', 'world', 'quest', 'achievement', 'shop', 'save', 'help'];
+  check(`${tag}：11 个功能入口齐全`, JSON.stringify(info.keys) === JSON.stringify(expected), info.keys);
+  check(`${tag}：功能入口均为 SVG 图标`, info.entrySvgs === expected.length, info.entrySvgs);
   check(`${tag}：图标尺寸一致且可见`, info.iconSizes.every(s => s && s.w >= 16 && s.h >= 16 && s.w === s.h), info.iconSizes[0]);
   check(`${tag}：图标无红色背景块`, info.iconBg.every(bg => bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent'), info.iconBg[0]);
   check(`${tag}：标题/设置/关闭/退出图标齐全`, info.titleSvg && info.settingSvgs === 2 && info.closeSvg && info.exitSvg,
     { title: info.titleSvg, settings: info.settingSvgs, close: info.closeSvg, exit: info.exitSvg });
   check(`${tag}：暂停面板无横向溢出`, info.overflow <= 1, info.overflow);
-  check(`${tag}：入口文字未变化`, JSON.stringify(info.labels) === JSON.stringify(['名片', '队伍', '背包', '图鉴', '主线', '任务', '成就', '商店', '存档', '说明']), info.labels);
+  check(`${tag}：入口文字未变化`, JSON.stringify(info.labels) === JSON.stringify(['名片', '队伍', '背包', '图鉴', '主线', '世界志', '任务', '成就', '商店', '存档', '说明']), info.labels);
   return info;
 }
 

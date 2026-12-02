@@ -72,15 +72,15 @@ check('cavern 解锁标记已修复为 veteran', /id: 'cavern'[\s\S]*?unlockFlag
 // 6) 图鉴任务目标已提升
 check('图鉴大师目标提升到 12', /id: 'collector'[\s\S]*?goal: 12/.test(qs));
 
-// 7) 主线剧情：8 章，id/stage 唯一连续，每章有多段台词、奖励、解锁条件，服务端接口接通
+// 7) 主线剧情：12 章，id/stage 唯一连续，每章有多段台词、奖励、解锁条件，服务端接口接通
 const st = read('shared/story.ts');
 const chapterIds = [...st.matchAll(/id:\s*'([^']+)',\s*stage:\s*(\d+)/g)].map(m => ({ id: m[1], stage: Number(m[2]) }));
-check('主线章节 10 章', chapterIds.length === 10, { count: chapterIds.length, ids: chapterIds.map(c => c.id) });
+check('主线章节 12 章', chapterIds.length === 12, { count: chapterIds.length, ids: chapterIds.map(c => c.id) });
 check('章节 id 唯一', new Set(chapterIds.map(c => c.id)).size === chapterIds.length);
-check('章节 stage 为 1-10 连续', chapterIds.map(c => c.stage).sort((a,b)=>a-b).every((v, i) => v === i + 1));
+check('章节 stage 为 1-12 连续', chapterIds.map(c => c.stage).sort((a,b)=>a-b).every((v, i) => v === i + 1));
 const lineCounts = [...st.matchAll(/lines:\s*\[([\s\S]*?)\],\s*\n\s*require:/g)].map(m => (m[1].match(/'/g) || []).length / 2);
-check('每章至少 3 段对话台词', lineCounts.length === 10 && lineCounts.every(n => n >= 3), { lineCounts });
-check('每章都有解锁条件与奖励', (st.match(/require:\s*\{/g) || []).length === 10 && (st.match(/reward:\s*\{/g) || []).length === 10);
+check('每章至少 3 段对话台词', lineCounts.length === 12 && lineCounts.every(n => n >= 3), { lineCounts });
+check('每章都有解锁条件与奖励', (st.match(/require:\s*\{/g) || []).length === 12 && (st.match(/reward:\s*\{/g) || []).length === 12);
 check('剧情已读标记格式为 story:<id>:read', /story:\$\{id\}:read/.test(st));
 const svc = read('server/src/game/game.service.ts');
 const ctrl = read('server/src/game/game.controller.ts');
@@ -362,14 +362,14 @@ check('开始页只有一个开始游戏入口', /开始游戏/.test(titleSrc)
   && /!intro\.text\.includes\('新建角色'\)|!intro/.test(charE2e)
   && /setView\('account'\)/.test(titleSrc));
 check('账号页必须账号密码登录或注册', /账号登录 \/ 注册/.test(titleSrc)
-  && /密码（至少 4 位）/.test(titleSrc) && /type="password"/.test(titleSrc)
+  && /请输入密码（至少 4 位）/.test(titleSrc) && /type="password"/.test(titleSrc)
   && /account-mode/.test(titleSrc) && /注册/.test(titleSrc) && /登录/.test(titleSrc));
 check('登录后才出现角色选择与新建', /选择角色/.test(titleSrc) && /新建角色/.test(titleSrc)
   && /切换账号/.test(titleSrc) && /onAccountSubmit/.test(titleSrc)
   && /handleAccountSubmit/.test(appSrc) && /handleCreateCharacter/.test(appSrc));
 check('刷新总是进入开始页并清除登录态（autostart 仅测试用）', /setStage\('title'\)/.test(appSrc)
   && /has\('autostart'\)/.test(appSrc) && /api\.logout\(\)/.test(appSrc)
-  && /刷新回开始页并清除登录态/.test(charE2e));
+  && /切换账号后刷新回开始页且无登录态/.test(charE2e));
 check('角色归属改为服务端账号维度', !/jingling_characters/.test(appSrc)
   && !/from '\.\/game\/characters'/.test(appSrc) && /AccountCharacter/.test(appSrc)
   && /accountToken/.test(authSvc) && /ownerOf\(/.test(authSvc));
@@ -393,7 +393,7 @@ check('共享类型定义账号角色模型', /RegisterDto/.test(sharedTypes) &&
 check('账号角色 E2E 覆盖隔离/错密码/刷新', /账号B只能看到自己的角色/.test(charE2e)
   && /错误密码无法登录/.test(charE2e) && /密码登录恢复账号A的角色列表/.test(charE2e)
   && /CHARACTER E2E/.test(charE2e));
-check('账号/角色入口视觉层次落地', /account-head/.test(titleSrc) && /field-tag/.test(titleSrc)
+check('账号/角色入口视觉层次落地', /account-head/.test(titleSrc) && /login-input/.test(titleSrc)
   && /role-create-grid/.test(titleSrc) && /preview-halo/.test(titleSrc)
   && /select-head/.test(titleSrc) && /char-order/.test(titleSrc)
   && /\.account-mode/.test(appStyles) && /\.role-create-grid/.test(appStyles)
@@ -623,6 +623,196 @@ check('入口页沉浸布局与 Agnes 背景图落地', /title-stage/.test(title
 check('登录注册卡片与按钮样式精修', /backdrop-filter:blur\(12px\)/.test(titleCss)
   && /\.login-input:focus/.test(titleCss) && /\.bigbtn\.primary:hover/.test(titleCss));
 check('入口页专项视觉 E2E 已落地', /TITLE VISUAL/.test(titleVis));
+
+/* ===== 方向D：剧情扩充 + 世界志 + 对话表现 ===== */
+const dStory = read('shared/story.ts');
+const dLore = read('shared/lore.ts');
+const dWorld = read('web/src/components/WorldPanel.tsx');
+const dDialog = read('web/src/components/Dialog.tsx');
+const dApp2 = read('web/src/App.tsx');
+const dAch = read('shared/achievements.ts');
+const dStoryE2e = read('docs/_e2e_story.js');
+const dStoryVis = read('docs/_visual_story.js');
+const dWorldVis = read('docs/_visual_world.js');
+const dVisCss = read('web/src/styles.css');
+check('剧情 11/12 章（妖精秘境 + 终章）落地',
+  /id: 'fairy_call', stage: 11/.test(dStory) && /id: 'starlight_vow', stage: 12/.test(dStory)
+  && /story:fairy_call:read/.test(dStory) && /story:flame_triumph:read/.test(dStory)
+  && /fairy_ball_good: 4/.test(dStory) && /fairy_ball_best: 5/.test(dStory));
+check('剧情章节支持 NPC 立绘与场景字段',
+  /portrait\?: string/.test(dStory) && /scene\?: string/.test(dStory)
+  && /npc_fairy_elder\.png/.test(dStory) && /scene_fairy\.png/.test(dStory)
+  && /portrait: def\.portrait, scene: def\.scene/.test(dStory));
+check('服务端剧情发奖白名单含妖精球',
+  /if \(r\.fairy_ball_good\)/.test(cService) && /if \(r\.fairy_ball_best\)/.test(cService));
+check('剧情成就目标跟随章节总数', /goal: STORY_CHAPTERS\.length/.test(dAch) && /读完全部 12 章/.test(dAch));
+check('奖励文案覆盖三种妖精球',
+  /高级妖球/.test(read('web/src/components/StoryPanel.tsx'))
+  && /顶级妖球/.test(read('web/src/components/StoryPanel.tsx'))
+  && /顶级妖球/.test(dApp2));
+check('世界志数据 12 条四分类且解锁从存档推导',
+  /LORE_ENTRIES: LoreEntry\[\]/.test(dLore) && /loreViews\(save: SaveData\)/.test(dLore)
+  && /LORE_CATEGORIES/.test(dLore)
+  && (dLore.match(/^\s*id: '[a-z_]+', category:/gm) || []).length >= 12);
+check('世界志面板接入导航与暂停菜单',
+  /<WorldPanel/.test(dApp2) && /n === 'world'/.test(dApp2)
+  && /icon: 'world'/.test(read('web/src/components/PauseMenu.tsx'))
+  && /case 'world'/.test(read('web/src/components/PauseIcons.tsx')));
+check('对话支持 NPC 头像与章节场景背景',
+  /scene\?: string/.test(dDialog) && /dialog-scene/.test(dDialog)
+  && /dialogSceneIn/.test(dVisCss) && /dialogLineIn/.test(dVisCss)
+  && /setDialogPortrait\(chapter\.portrait\)/.test(dApp2));
+check('方向D专项 E2E 与视觉验收已落地',
+  /STORY 12 CHAPTERS E2E/.test(dStoryE2e) && /WORLD LORE VISUAL/.test(dWorldVis)
+  && /剧情对话/.test(dStoryVis));
+
+/* ===== 全项目大检查：布局巡检 + 一致性修复 ===== */
+const auditVis = read('docs/_visual_layout_audit.js');
+const integrityE2e = read('docs/_e2e_integrity.js');
+const auditCss = read('web/src/styles.css');
+const auditApp = read('web/src/App.tsx');
+check('剧情场景铺满整个画框且对话时隐藏暂停键',
+  /\.dialog-scened\{ top:0; min-height:100%/.test(auditCss)
+  && /\.frame\.dialog-active \.menu-in-frame\{ display:none/.test(auditCss)
+  && /dialog\.length > 0 \? ' dialog-active'/.test(auditApp));
+check('12 章全部配置场景插画', (dStory.match(/scene: '\/art\/scene_/g) || []).length >= 12);
+check('进化后 PP 同步重置', /进化后技能池变化/.test(cRules) && /refillPp\(m\)/.test(cRules));
+check('图鉴成就目标与物种总数同源', /SPECIES_TOTAL/.test(read('shared/achievements.ts'))
+  && /goal: SPECIES_TOTAL/.test(read('shared/achievements.ts')));
+check('进化终点表从物种表动态推导', /EVOLVE_TARGETS/.test(read('shared/achievements.ts')));
+check('剧情失败分支清空 reading 防按钮锁死',
+  /setReading\(null\); showToast\(r\.message/.test(auditApp));
+check('任务/剧情奖励类型统一 QuestReward',
+  /reward: import\('\.\/quests'\)\.QuestReward/.test(cTypes));
+check('布局巡检与一致性专项 E2E 已落地',
+  /LAYOUT AUDIT/.test(auditVis) && /INTEGRITY E2E/.test(integrityE2e));
+
+/* ===== 首页纯净布局：无标题卡 + 副本横幅 + Toast 下沉 ===== */
+const homeComp = read('web/src/components/HomePanel.tsx');
+const dsComp = read('web/src/components/DungeonSelect.tsx');
+const toastComp = read('web/src/components/Toast.tsx');
+const homeTitleVis = read('docs/_visual_home_title.js');
+check('首页已移除冒险标题卡，回归纯场景+热点',
+  !/adventure-card/.test(homeComp) && !/adv-seal|adv-goal|adv-portrait/.test(homeComp)
+  && !/\.adventure-card\{/.test(auditCss) && /scene-spot/.test(homeComp));
+check('手机首页改方屏', /\.frame\.home\{ aspect-ratio:1\/1/.test(auditCss));
+check('副本选择页换天空横幅且移除 HUD/队伍徽章挤压',
+  /ART\.sceneSky/.test(dsComp) && /className="ds-seal"/.test(dsComp)
+  && /\(stage === 'home' \|\| stage === 'dungeon'\)/.test(auditApp)
+  && /stage === 'dungeon' && !inBattle/.test(auditApp));
+check('面板打开时 Toast 下沉不遮挡标题',
+  /docked \? ' toast-docked'/.test(toastComp) && /toast\.toast-docked\{ top:auto; bottom:12px/.test(auditCss)
+  && /docked=\{!!\(panel \|\| questOpen/.test(auditApp));
+check('首屏标题专项视觉 E2E 已落地', /HOME TITLE VISUAL/.test(homeTitleVis));
+
+/* ===== 视觉 2.0 · 墨海手记统一设计系统 ===== */
+const v2Css = read('web/src/styles.css');
+const v2App = read('web/src/App.tsx');
+const v2Panel = read('web/src/components/Panel.tsx');
+const hasArt = f => fs.existsSync(path.join(__dirname, '..', 'web', 'public', 'art', f));
+check('Agnes 生成的水墨入口图与战斗背景已落地',
+  hasArt('title_bg_ink.png') && hasArt('battle_bg_ink.png')
+  && /title_bg_ink\.png/.test(v2Css) && /battle_bg_ink\.png/.test(v2App));
+check('墨海手记设计系统覆盖全局与全部页面',
+  /视觉 2\.0 · 墨海手记/.test(v2Css) && /--font-kai/.test(v2Css)
+  && /\.panel-head::before\{ content:'灵'/.test(v2Css)
+  && /\.ds-card-shade/.test(v2Css) && /\.battle-rail\{/.test(v2Css)
+  && /\.pause-grid \.pause-entry:nth-child/.test(v2Css));
+check('队伍空状态改为绘本引导卡', /team-empty-hint/.test(v2Panel) && /\.team-empty-hint\{/.test(v2Css));
+check('素材生成脚本走 Agnes 平台模型',
+  /_agnes_dual/.test(read('docs/_gen_visual2.js')) && /agnes-image-2\.5-flash/.test(read('docs/_agnes_dual.js')));
+
+/* ===== 单屏适配：全页面无需滚动 ===== */
+const v3Css = read('web/src/styles.css');
+const v3Title = read('web/src/components/TitleScreen.tsx');
+const v3NoScroll = read('docs/_visual_noscroll.js');
+const v3HomeTitle = read('docs/_visual_home_title.js');
+check('视口缩放变量与 zoom 倍率同源',
+  /:root\{ --vs:1; \}/.test(v3Css) && /min-width:1600px\)\{ :root\{ --vs:1\.8/.test(v3Css)
+  && /#app\{ height:calc\(100dvh \/ var\(--vs\)\)/.test(v3Css));
+check('页面禁止滚动且画框用 flex 占满剩余空间',
+  /html,body\{ height:100%; overflow:hidden; \}/.test(v3Css)
+  && /\.frame,\.frame\.home,\.frame\.dungeons,\.frame\.battle-bg-wrap,\.frame\.title-frame\{/.test(v3Css));
+check('入口页重做为横排品牌与诗意引入',
+  /className="title-brand"/.test(v3Title) && /className="title-divider"/.test(v3Title)
+  && /className="title-lead"/.test(v3Title) && /\.title-brand\{/.test(v3Css));
+check('单屏无滚动专项与旧断言已同步',
+  /NO-SCROLL CHECK/.test(v3NoScroll) && /移动端首页占满视口且无需滚动/.test(v3HomeTitle));
+
+/* ===== 男女主立绘：晴空绘本 · 日系手绘便装冒险家 ===== */
+const inkData = read('shared/gamedata.ts');
+const inkE2e = read('docs/_e2e_portrait.js');
+const inkGen = read('docs/_gen_trainers_sky.js');
+check('晴空绘本男女主立绘素材已落地',
+  hasArt('trainer_male_sky.png') && hasArt('trainer_female_sky.png'));
+check('ART 映射已切换到晴空绘本立绘',
+  /trainerMaleAnime: '\/art\/trainer_male_sky\.png'/.test(inkData)
+  && /trainerFemaleAnime: '\/art\/trainer_female_sky\.png'/.test(inkData));
+check('立绘生成脚本走 Agnes 平台模型',
+  /_agnes_dual/.test(inkGen) && /agnes-image-2\.5-flash/.test(read('docs/_agnes_dual.js')));
+check('立绘 E2E 断言已同步到新素材',
+  /trainer_male_sky\.png/.test(inkE2e) && /trainer_female_sky\.png/.test(inkE2e)
+  && /晴空绘本/.test(inkE2e));
+
+/* ===== 视觉 3.0 · 晴空绘本：与吉卜力场景/萌系精灵统一 ===== */
+const skyCss = read('web/src/styles.css');
+const skyApp = read('web/src/App.tsx');
+const skyGen = read('docs/_gen_sky_visual.js');
+const skyTitleVis = read('docs/_visual_title.js');
+const skyHomeVis = read('docs/_visual_home_title.js');
+check('晴空绘本入口与对战素材已落地',
+  hasArt('title_bg_sky.png') && hasArt('battle_bg_sky.png')
+  && /title_bg_sky\.png/.test(skyCss) && /battle_bg_sky\.png/.test(skyCss));
+check('晴空绘本覆盖层落地且置于视觉2.0之后',
+  /视觉 3\.0 · 晴空绘本/.test(skyCss) && /--font-story/.test(skyCss)
+  && skyCss.indexOf('视觉 3.0 · 晴空绘本') > skyCss.indexOf('视觉 2.0 · 墨海手记')
+  && /\.panel-head::before\{ content:'精'/.test(skyCss)
+  && /\.battle-bg\{ background-image:url\('\/art\/battle_bg_sky\.png'\)/.test(skyCss));
+check('晴空绘本素材走 Agnes 平台模型',
+  /_agnes_dual/.test(skyGen) && /agnes-image-2\.5-flash/.test(read('docs/_agnes_dual.js')));
+check('视觉断言已同步到晴空绘本风格',
+  /title_bg\(\?:_ink\|_sky\)\?\\\.png/.test(skyTitleVis)
+  && /首页不再渲染冒险标题卡/.test(skyHomeVis));
+
+/* ===== 入口面板优化：无气泡 / 记住登录 / 删除角色按钮 ===== */
+const entrySrc = read('web/src/components/TitleScreen.tsx');
+const entryApp = read('web/src/App.tsx');
+const entryApi = read('web/src/api/client.ts');
+const entryCss = read('web/src/styles.css');
+check('登录注册页已删除三个功能气泡',
+  !/account-perks/.test(entrySrc) && !/独立角色/.test(entrySrc)
+  && !/云端存档/.test(entrySrc) && !/多端同步/.test(entrySrc));
+check('记住登录态：启动用账号token恢复并直达选角',
+  /accountMe\(\)/.test(entryApi) && /api\.accountMe\(\)/.test(entryApp)
+  && /getAccountToken\(\)/.test(entryApp) && !/if \(!auto\) api\.logout\(\)/.test(entryApp)
+  && /登录后自动记住/.test(entrySrc));
+check('角色选择页有醒目删除按钮与二次确认',
+  /char-del-confirm/.test(entrySrc) && /确认删除/.test(entrySrc)
+  && /删除角色/.test(entrySrc) && /char-del\{/.test(entryCss)
+  && /onDelete\(c\.name\)/.test(entrySrc));
+check('登录面板已删除账号名/密码红色气泡标签',
+  !/<span className="field-tag">/.test(entrySrc)
+  && /placeholder="请输入账号名"/.test(entrySrc)
+  && /placeholder="请输入密码（至少 4 位）"/.test(entrySrc));
+
+/* ===== 全设备适配：矮屏压缩 / 不可滚动画框 / 跨视口探针 ===== */
+const adaptCss = read('web/src/styles.css');
+const adaptProbe = read('docs/_visual_adaptive_all.js');
+check('入口卡片矮屏可滚动兜底且不再裁切按钮',
+  /全设备自适应加固/.test(adaptCss)
+  && /\.title-card\{ max-height:calc\(100% - 20px\) !important; overflow-x:hidden !important; overflow-y:auto !important/.test(adaptCss));
+check('装饰伪元素不再制造可滚动区域（clip 而非 hidden）',
+  /\.title-screen\{ overflow:hidden !important; overflow:clip !important; \}/.test(adaptCss)
+  && /\.frame\.title-frame\{ overflow:hidden !important; overflow:clip !important; \}/.test(adaptCss));
+check('按 zoom 倍率分档的矮屏间距压缩已落地',
+  /max-height:864px\) and \(min-width:1600px\)/.test(adaptCss)
+  && /max-height:744px\) and \(min-width:1280px\)/.test(adaptCss)
+  && /max-height:500px\) and \(max-width:979px\)/.test(adaptCss)
+  && /max-height:430px\) and \(max-width:979px\)/.test(adaptCss));
+check('全设备适配探针覆盖多视口多页面态',
+  /ADAPTIVE AUDIT/.test(adaptProbe)
+  && /横屏手机812x375/.test(adaptProbe) && /小手机375x667/.test(adaptProbe)
+  && /选角页/.test(adaptProbe) && /卡片内容被裁/.test(adaptProbe));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

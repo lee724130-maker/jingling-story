@@ -4,6 +4,7 @@
  * 运行：node docs/_e2e_achievement.js  （需服务端 3001 已用最新代码启动）
  */
 const http = require('http');
+const fs = require('fs');
 
 const HOST = 'localhost', PORT = 3001;
 function post(path, body, token) {
@@ -116,18 +117,22 @@ async function accountWith(savePatch) {
     check('进化成就活力草 +5', r.data.data.bag.herb === 5, 'herb=' + r.data.data.bag.herb);
   }
 
-  // 7) 剧情类成就：注入 6 章 read flag → story_all，顶级球 +3
+  // 7) 剧情类成就：注入 12 章 read flag → story_all，顶级球 +3
   {
-    const flags = ['awaken','first_trail','first_win','bonds','growth','horizon'].map(id => 'story:' + id + ':read');
+    const flags = ['awaken','first_trail','first_win','bonds','growth','horizon','dojo_call','dojo_triumph','ember_call','flame_triumph','fairy_call','starlight_vow'].map(id => 'story:' + id + ':read');
     const { token } = await accountWith({ progress: { map: 'qingya', flags } });
     const r = await post('/api/game/achievement/claim', { achievementId: 'story_all' }, token);
     check('传说续写成就领奖成功', r.code === 0, 'code=' + r.code + ' ' + r.message);
     check('剧情成就顶级球 +3', r.data.data.bag.ball_best === 3, 'ball_best=' + r.data.data.bag.ball_best);
   }
 
-  // 8) 收集类成就：注入 27 图鉴 seen → dex_master，顶级球 +3（gold 档）
+  // 8) 收集类成就：注入全部图鉴 seen → dex_master，顶级球 +3（gold 档）
   {
-    const seen = Array.from({ length: 27 }, (_, i) => i + 1);
+    // 目标数从物种表派生，新增世代后夹具自动跟随
+    const gd = fs.readFileSync(require('path').join(__dirname, '..', 'shared', 'gamedata.ts'), 'utf8');
+    const block = gd.slice(gd.indexOf('export const MONSTERS'), gd.indexOf('export const RACES'));
+    const speciesTotal = [...block.matchAll(/^\s*(\d+):\s*\{ id:/gm)].length;
+    const seen = Array.from({ length: speciesTotal }, (_, i) => i + 1);
     const { token } = await accountWith({ pokedex: { seen, caught: [] } });
     const r = await post('/api/game/achievement/claim', { achievementId: 'dex_master' }, token);
     check('图鉴大师成就领奖成功', r.code === 0, 'code=' + r.code + ' ' + r.message);

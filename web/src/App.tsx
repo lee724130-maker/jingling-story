@@ -20,6 +20,7 @@ import Panel from './components/Panel';
 import QuestPanel from './components/QuestPanel';
 import AchievementPanel from './components/AchievementPanel';
 import StoryPanel from './components/StoryPanel';
+import WorldPanel from './components/WorldPanel';
 import { allStoryViews, type StoryView } from '@shared/story';
 import StarterPanel from './components/StarterPanel';
 import ShopPanel from './components/ShopPanel';
@@ -63,6 +64,7 @@ export default function App() {
   const [questOpen, setQuestOpen] = useState(false);
   const [achievementOpen, setAchievementOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
+  const [worldOpen, setWorldOpen] = useState(false);
   const [reading, setReading] = useState<string | null>(null);
   const [claiming, setClaiming] = useState<string | null>(null);
   const [starterOpen, setStarterOpen] = useState(false);
@@ -73,6 +75,8 @@ export default function App() {
   const [panelBusy, setPanelBusy] = useState(false); // 队伍/道具操作防重复点击
   const [dialogDone, setDialogDone] = useState<(() => void) | null>(null);
   const [dialogSpeaker, setDialogSpeaker] = useState<string | undefined>(undefined);
+  const [dialogPortrait, setDialogPortrait] = useState<string | undefined>(undefined);
+  const [dialogScene, setDialogScene] = useState<string | undefined>(undefined);
   const [sceneTick, setSceneTick] = useState(0); // 战斗结束回副本后强制刷新 DungeonScene
   const [characters, setCharacters] = useState<AccountCharacter[]>([]); // 当前账号下的角色（服务端权威）
   const [account, setAccount] = useState<AccountInfo | null>(null);
@@ -163,18 +167,33 @@ export default function App() {
   }, [stage, engineState?.scene]);
 
   useEffect(() => {
-    // 每次打开/刷新先回到开始页；正常流程必须重新账号登录，?autostart=1 仅供旧自动化测试
+    // 启动恢复：记住账号登录态，刷新/重开直达选角页；?autostart=1 仅供旧自动化测试
     const auto = new URLSearchParams(window.location.search).has('autostart');
-    if (auto && api.isLoggedIn()) {
-      api.getSave().then(r => {
-        if (r.data) launch(r.data, r.version);
-        else setStage('title');
-      }).catch(() => setStage('title'));
+    if (auto) {
+      if (api.isLoggedIn()) {
+        api.getSave().then(r => {
+          if (r.data) launch(r.data, r.version);
+          else setStage('title');
+        }).catch(() => setStage('title'));
+      } else setStage('title');
+    } else if (api.getAccountToken()) {
+      // 有账号 token：向服务端校验并恢复登录态，免去每次重新登录
+      // 停在选角页前先清旧角色 token，避免残留权限
+      api.logoutCharacter();
+      api.accountMe().then(async me => {
+        // 先取角色列表再设 account，确保 TitleScreen 的 effect 触发时数据已就绪，直达正确的页面
+        let list: any[] = [];
+        try { list = await api.listCharacters(); } catch { /* 拉取失败按空列表处理 */ }
+        setCharacters(list);
+        setAccount({ uid: me.uid, username: me.username, token: api.getAccountToken() });
+        setStage('title');
+      }).catch(() => {
+        // token 失效：清掉残留，回到登录页
+        api.logout();
+        setAccount(null); setCharacters([]); setStage('title');
+      });
     } else {
-      if (!auto) api.logout();
-      setAccount(null);
-      setCharacters([]);
-      setStage('title');
+      setAccount(null); setCharacters([]); setStage('title');
     }
     return () => { engineRef.current?.stop(); };
   }, [launch]);
@@ -258,6 +277,7 @@ export default function App() {
         if (dialog.length) return;
         if (panel) { setPanel(null); return; }
         if (storyOpen) { setStoryOpen(false); return; }
+        if (worldOpen) { setWorldOpen(false); return; }
         if (questOpen) { setQuestOpen(false); return; }
         if (achievementOpen) { setAchievementOpen(false); return; }
         if (shopOpen) { setShopOpen(false); return; }
@@ -269,7 +289,7 @@ export default function App() {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [dialog.length, dialogDone, panel, storyOpen, questOpen, achievementOpen, shopOpen, starterOpen]);
+  }, [dialog.length, dialogDone, panel, storyOpen, worldOpen, questOpen, achievementOpen, shopOpen, starterOpen]);
 
   // 用已就绪的 token 进入某个角色（新建或选择共用）
   const enterCharacter = async (username: string, gender: Gender) => {
@@ -287,7 +307,7 @@ export default function App() {
       showToast('欢迎回来，' + username + '！');
       // 新角色（或尚未选初始伙伴）先用对话引导完成三选一，再开放探索
       if (isNew || save.progress.flags.includes('story:need_starter')) {
-        setDialogSpeaker(undefined);
+        setDialogSpeaker(undefined); setDialogPortrait(undefined); setDialogScene(undefined);
         setDialog(['欢迎来到精灵物语，年轻的冒险家！',
           '在出发冒险前，先挑一只初始伙伴吧——它会陪你走遍每一个副本。',
           '选好伙伴后，点主面板「探索」进入副本，找到更多精灵！']);
@@ -335,8 +355,8 @@ export default function App() {
     setCharacters([]);
     setStage('title');
     setPanel(null); setPauseOpen(false); setQuestOpen(false); setShopOpen(false);
-    setDialog([]); setDialogDone(null); setDialogSpeaker(undefined);
-    setStoryOpen(false); setReading(null);
+    setDialog([]); setDialogDone(null); setDialogSpeaker(undefined); setDialogPortrait(undefined); setDialogScene(undefined);
+    setStoryOpen(false); setWorldOpen(false); setReading(null);
   };
 
   // 旧自动化测试：?autostart=1 下沿用“用户名即自动账号”的流程
@@ -368,8 +388,8 @@ export default function App() {
     setEngineState(null);
     setStage('title');
     setPanel(null); setPauseOpen(false); setQuestOpen(false); setShopOpen(false);
-    setDialog([]); setDialogDone(null); setDialogSpeaker(undefined);
-    setStoryOpen(false); setReading(null);
+    setDialog([]); setDialogDone(null); setDialogSpeaker(undefined); setDialogPortrait(undefined); setDialogScene(undefined);
+    setStoryOpen(false); setWorldOpen(false); setReading(null);
     audio.setBgm('village');
   };
 
@@ -389,6 +409,11 @@ export default function App() {
       const rw = r.result.reward, parts: string[] = [];
       if (rw.coins) parts.push(`◈${rw.coins}`);
       if (rw.ball) parts.push(`灵兽球×${rw.ball}`);
+      if (rw.ball_good) parts.push(`高级灵球×${rw.ball_good}`);
+      if (rw.ball_best) parts.push(`顶级灵球×${rw.ball_best}`);
+      if (rw.fairy_ball) parts.push(`妖精球×${rw.fairy_ball}`);
+      if (rw.fairy_ball_good) parts.push(`高级妖球×${rw.fairy_ball_good}`);
+      if (rw.fairy_ball_best) parts.push(`顶级妖球×${rw.fairy_ball_best}`);
       if (rw.herb) parts.push(`活力草×${rw.herb}`);
       showToast('任务奖励已领取：' + parts.join(' '));
     } catch (e: any) {
@@ -421,17 +446,24 @@ export default function App() {
     setReading(chapter.id);
     setDialog(chapter.lines);
     setDialogSpeaker(chapter.speaker);
+    setDialogPortrait(chapter.portrait);
+    setDialogScene(chapter.scene);
     // 对话读完（最后一句点击"完成"）后触发：发奖 + 同步存档
     setDialogDone(() => () => {
       setReading(null);
       const eng = engineRef.current;
       if (!eng) return;
       api.advanceStory({ chapterId: chapter.id }).then(r => {
-        if (!r.ok || !r.result) { showToast(r.message || '剧情进度保存失败'); return; }
+        if (!r.ok || !r.result) { setReading(null); showToast(r.message || '剧情进度保存失败'); return; }
         eng.applySave(r.result.data, r.result.version);
         const rw = r.result.reward, parts: string[] = [];
         if (rw.coins) parts.push(`◈${rw.coins}`);
         if (rw.ball) parts.push(`灵兽球×${rw.ball}`);
+        if (rw.ball_good) parts.push(`高级灵球×${rw.ball_good}`);
+        if (rw.ball_best) parts.push(`顶级灵球×${rw.ball_best}`);
+        if (rw.fairy_ball) parts.push(`妖精球×${rw.fairy_ball}`);
+        if (rw.fairy_ball_good) parts.push(`高级妖球×${rw.fairy_ball_good}`);
+        if (rw.fairy_ball_best) parts.push(`顶级妖球×${rw.fairy_ball_best}`);
         if (rw.herb) parts.push(`活力草×${rw.herb}`);
         showToast('章节完成！奖励：' + (parts.join(' ') || '剧情进度'));
       }).catch(() => { setReading(null); showToast('剧情进度保存失败'); });
@@ -450,7 +482,7 @@ export default function App() {
       setStarterOpen(false);
       const name = MONSTERS[species]?.name || '精灵';
       showToast(`“就决定是你了！” ${name} 加入了队伍！`);
-      setDialogSpeaker(undefined);
+      setDialogSpeaker(undefined); setDialogPortrait(undefined); setDialogScene(undefined);
       setDialog([`${name} 回应了你的召唤！`, '现在可以去副本探索，捕捉更多精灵了。']);
       setDialogDone(null);
     } catch (e: any) { showToast('选择失败: ' + e.message); }
@@ -554,13 +586,14 @@ export default function App() {
     <div id="app">
       <div className={'stage' + (stage === 'title' ? ' title-stage' : '')}>
         <div className={'frame' + (stage === 'home' ? ' home' : '') + (stage === 'dungeons' ? ' dungeons' : '')
-          + (inBattle ? ' battle-bg-wrap' : '') + (stage === 'title' ? ' title-frame' : '')}>
+          + (inBattle ? ' battle-bg-wrap' : '') + (stage === 'title' ? ' title-frame' : '')
+          + (dialog.length > 0 ? ' dialog-active' : '')}>
           {/* 菜单按钮：游戏画面内右上角 */}
           {(stage === 'home' || stage === 'dungeons' || stage === 'dungeon') && !inBattle &&
             <button className="menu-toggle menu-in-frame" onClick={() => setPauseOpen(true)} title="暂停菜单（Esc）" aria-label="打开暂停菜单">☰</button>}
 
           {/* 战斗背景：复用副本 AI 场景图 */}
-          {inBattle && <div className="battle-bg" style={{ backgroundImage: 'url(/art/scene_grass.png)' }} />}
+          {inBattle && <div className="battle-bg" style={{ backgroundImage: 'url(/art/battle_bg_ink.png)' }} />}
 
           {stage === 'loading' && <div className="overlay center"><div className="center-note">正在连接冒险世界……</div></div>}
 
@@ -572,7 +605,7 @@ export default function App() {
           {stage === 'home' && !inBattle && engSave && <HomePanel save={engSave} claimable={claimableCount(engSave)}
             onExplore={() => setStage('dungeons')}
             onNavigate={(n) => {
-              if (n === 'story') { setStoryOpen(true); return; }
+              if (n === 'story') { setStoryOpen(true); return; } if (n === 'world') { setWorldOpen(true); return; }
               if (n === 'quest') { setQuestOpen(true); return; }
               if (n === 'shop') { setShopOpen(true); return; }
               setPanel(n);
@@ -587,14 +620,15 @@ export default function App() {
             onBack={() => setStage('dungeons')} />}
 
           {/* 左侧出战队伍栏：按队伍顺序展示 6 个槽位 */}
-          {engSave && !inBattle && (stage === 'home' || stage === 'dungeons' || stage === 'dungeon') &&
+          {engSave && !inBattle && (stage === 'home' || stage === 'dungeon') &&
             <TeamRail save={engSave} onOpenTeam={() => setPanel('team')} />}
 
           {/* 2D 战斗特效层（平时透明不吃事件） */}
           <canvas ref={canvasRef} className="fx-canvas" />
 
-          {(stage === 'dungeons' || stage === 'dungeon') && !inBattle && engSave && engineState &&
-            <Hud save={engSave} mapName={stage === 'dungeon' ? undefined : '精灵物语'}
+          {/* 副本选择页有独立横幅，避免 HUD 徽章与返回按钮挤在一起 */}
+          {stage === 'dungeon' && !inBattle && engSave && engineState &&
+            <Hud save={engSave} mapName={undefined}
               claimable={claimableCount(engSave)} onOpenQuest={() => setQuestOpen(true)} showControls={false} />}
 
           {inBattle && engineState?.battle && <BattleUI battle={engineState.battle} onAction={battleAction}
@@ -617,6 +651,8 @@ export default function App() {
           {achievementOpen && engSave && <AchievementPanel save={engSave}
             onClose={() => setAchievementOpen(false)} onClaim={handleClaimAchievement} claiming={claiming} />}
 
+          {worldOpen && engSave && <WorldPanel save={engSave} onClose={() => setWorldOpen(false)} />}
+
           {storyOpen && engSave && <StoryPanel save={engSave}
             onClose={() => setStoryOpen(false)} onRead={handleReadStory} reading={reading} />}
 
@@ -628,7 +664,7 @@ export default function App() {
 
           {pauseOpen && engSave && <PauseMenu save={engSave}
             onClose={() => setPauseOpen(false)}
-            onNavigate={(n) => { if (n === 'story') { setStoryOpen(true); return; } if (n === 'quest') { setQuestOpen(true); return; } if (n === 'achievement') { setAchievementOpen(true); return; } setPanel(n); }}
+            onNavigate={(n) => { if (n === 'story') { setStoryOpen(true); return; } if (n === 'world') { setWorldOpen(true); return; } if (n === 'quest') { setQuestOpen(true); return; } if (n === 'achievement') { setAchievementOpen(true); return; } setPanel(n); }}
             onOpenQuest={() => setQuestOpen(true)}
             onOpenAchievement={() => setAchievementOpen(true)}
             achievementClaimable={claimableAchievementCount(engSave)}
@@ -637,10 +673,11 @@ export default function App() {
             onExit={handleExit} />}
 
           {dialog.length > 0 && <Dialog lines={dialog} onNext={() => setDialog(d => d.slice(1))}
-            portrait={dialogSpeaker ? undefined : portraitOf(engSave?.profile.gender || 'male')}
-            speaker={dialogSpeaker}
-            onDone={() => { dialogDone?.(); setDialogDone(null); }} />}
-          {toast && <Toast text={toast} />}
+            portrait={dialogPortrait || (dialogSpeaker ? undefined : portraitOf(engSave?.profile.gender || 'male'))}
+            speaker={dialogSpeaker} scene={dialogScene}
+            onDone={() => { dialogDone?.(); setDialogDone(null); setDialogPortrait(undefined); setDialogScene(undefined); }} />}
+          {toast && <Toast text={toast}
+            docked={!!(panel || questOpen || achievementOpen || worldOpen || storyOpen || starterOpen || shopOpen || pauseOpen)} />}
         </div>
 
         <details className="controls-help">

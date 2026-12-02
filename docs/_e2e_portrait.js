@@ -1,4 +1,4 @@
-/* E2E：二次元训练师默认立绘
+/* E2E：晴空绘本训练师默认立绘（日系手绘便装冒险家）
  * 验证：立绘资源 200 / 标题选性别显示 / 对话头像 / 选宠界面立绘 / 训练师名片立绘+战绩 / 男女立绘切换 / 零错误 */
 const { chromium } = require('../tools/playwright-core');
 const path = require('path');
@@ -17,7 +17,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
   const imgReqs = [];
   page.on('pageerror', e => errors.push('PAGE: ' + String(e)));
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) errors.push('CONSOLE: ' + m.text()); });
-  page.on('response', r => { if (r.url().includes('_anime') || r.url().includes('_anime_v2')) imgReqs.push({ url: r.url().split('/').pop(), status: r.status() }); });
+  page.on('response', r => { if (r.url().includes('_sky') || r.url().includes('_ink') || r.url().includes('_anime')) imgReqs.push({ url: r.url().split('/').pop(), status: r.status() }); });
 
   await page.goto('http://localhost:5180/?autostart=1', { waitUntil: 'domcontentloaded' });
   await sleep(600);
@@ -30,7 +30,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
     const img = document.querySelector('.preview-halo img') || document.querySelector('.trainer-preview img');
     return img ? { src: img.getAttribute('src'), w: img.naturalWidth, complete: img.complete } : null;
   });
-  check('新建角色页显示二次元男主立绘', titlePortrait && titlePortrait.src.includes('trainer_male_anime_v2.png'), titlePortrait);
+  check('新建角色页显示晴空绘本男主立绘', titlePortrait && titlePortrait.src.includes('trainer_male_sky.png'), titlePortrait);
 
   // 2) 切到女主，立绘应切换
   const femaleBtns = await page.$$('.gender-opt');
@@ -40,7 +40,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
     const img = document.querySelector('.preview-halo img') || document.querySelector('.trainer-preview img');
     return img ? img.getAttribute('src') : null;
   });
-  check('切换女生立绘为女主图', femalePortrait && femalePortrait.includes('trainer_female_anime.png'), { femalePortrait });
+  check('切换女生立绘为女主图', femalePortrait && femalePortrait.includes('trainer_female_sky.png'), { femalePortrait });
 
   // 3) 用女主进入游戏
   let enters = await page.$$('.bigbtn.primary');
@@ -52,7 +52,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
     const img = document.querySelector('.dialog-portrait');
     return img ? { src: img.getAttribute('src'), w: img.naturalWidth } : null;
   });
-  check('欢迎对话显示女主头像', dialogPortrait && dialogPortrait.src.includes('trainer_female_anime.png'), dialogPortrait);
+  check('欢迎对话显示女主头像', dialogPortrait && dialogPortrait.src.includes('trainer_female_sky.png'), dialogPortrait);
 
   // 5) 与村长交互打开选宠界面（E2E 直接调引擎回调，无需真的走过去），选宠界面应有训练师立绘
   // 先走完欢迎对话（用点击推进，最可靠）

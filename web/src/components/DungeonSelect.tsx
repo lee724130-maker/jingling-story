@@ -10,11 +10,14 @@ export default function DungeonSelect({ save, onPick, onBack }: {
   onBack: () => void;
 }) {
   return <div className="dungeon-select">
-    <div className="ds-banner" style={{ backgroundImage: `url(${ART.sceneVillage})` }}>
+    <div className="ds-banner" style={{ backgroundImage: `url(${ART.sceneSky})` }}>
       <button className="ds-back" onClick={onBack}>‹ 返回村庄</button>
       <div className="ds-banner-text">
-        <h2>选择探索副本</h2>
-        <p>每个秘境栖息着不同的精灵，越深入越强。</p>
+        <span className="ds-seal" aria-hidden="true">秘</span>
+        <div>
+          <h2>选择探索副本</h2>
+          <p>每个秘境栖息着不同的精灵，越深入越强。</p>
+        </div>
       </div>
     </div>
     <div className="ds-list">

@@ -19,6 +19,10 @@ export interface StoryChapter {
   subtitle: string;
   /** 主说话人（对话头像与署名） */
   speaker: string;
+  /** NPC 立绘资源（可选，缺省时不显示头像，旧章节优雅降级） */
+  portrait?: string;
+  /** 对话背景场景插画（可选，缺省用通用渐变） */
+  scene?: string;
   /** 多段对话台词，逐句点击推进 */
   lines: string[];
   /** 解锁条件 */
@@ -31,7 +35,7 @@ export interface StoryChapter {
 export const storyFlag = (id: string) => `story:${id}:read`;
 
 /**
- * 主线章节：6 段连贯剧情，与任务链、副本解锁、P0 新内容呼应。
+ * 主线章节：12 段连贯剧情，与任务链、副本解锁、道馆 BOSS 与世界志呼应。
  * 顺序即主线推进顺序；每章解锁条件只依赖权威存档字段。
  */
 export const STORY_CHAPTERS: StoryChapter[] = [
@@ -40,6 +44,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     title: '第一章 · 青芽的晨光',
     subtitle: '村长 木老',
     speaker: '村长 木老',
+    scene: '/art/scene_village.png',
     lines: [
       '天刚亮，青芽村的喷泉就已经响起了水声。',
       '你来了。昨天挑选伙伴时，我看到你眼里的光——和当年的冒险家们一模一样。',
@@ -54,6 +59,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     title: '第二章 · 踏过草叶',
     subtitle: '向导 小岚',
     speaker: '向导 小岚',
+    scene: '/art/scene_grass.png',
     lines: [
       '嘿！这么快就出来了？我还以为你会先在村里转两圈呢。',
       '副本里每点一次「探索」，都可能遇到精灵、捡到道具，也可能什么都没有——这就是冒险。',
@@ -68,6 +74,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     title: '第三章 · 第一场胜利',
     subtitle: '村长 木老',
     speaker: '村长 木老',
+    scene: '/art/scene_village.png',
     lines: [
       '听说你赢了第一场对战。做得好。',
       '战斗不是比谁的声音大，而是比谁更懂自己的伙伴。属性相克、技能选择、换人时机——每一样都是学问。',
@@ -82,6 +89,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     title: '第四章 · 收藏的意义',
     subtitle: '向导 小岚',
     speaker: '向导 小岚',
+    scene: '/art/scene_meadow.png',
     lines: [
       '哇，你的图鉴已经记录了好几种精灵了！',
       '你知道吗，图鉴不只是名单。每记录一种精灵，就多一分对这片大陆的了解。',
@@ -96,6 +104,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     title: '第五章 · 成长的重量',
     subtitle: '村长 木老',
     speaker: '村长 木老',
+    scene: '/art/scene_village.png',
     lines: [
       '你的伙伴已经长到十级了。它比你初见时强了太多。',
       '有些精灵在成长到某个阶段会发生变化——长出新的力量，换上新的模样。那叫进化。',
@@ -107,9 +116,10 @@ export const STORY_CHAPTERS: StoryChapter[] = [
   },
   {
     id: 'horizon', stage: 6,
-    title: '终章 · 更远的大陆',
+    title: '第六章 · 更远的大陆',
     subtitle: '商店老板 阿布',
     speaker: '商店老板 阿布',
+    scene: '/art/scene_sky.png',
     lines: [
       '哟，大冒险家回来了！我看你图鉴都快填满了，事迹都传到我店里来了。',
       '既然你走遍了草原、溪谷和岩洞，是时候听听那些更远地方的故事了。',
@@ -125,6 +135,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     title: '第七章 · 雷霆道馆的请帖',
     subtitle: '向导 小岚',
     speaker: '向导 小岚',
+    scene: '/art/scene_dojo.png',
     lines: [
       '听说了吗？北边那座雷霆道馆重新开门了！',
       '守关的首领叫霆岳王，身上的岩甲会放电。据说它打到一半会变强，千万要小心。',
@@ -139,6 +150,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     title: '第八章 · 雷霆之证',
     subtitle: '道馆馆主 雷老',
     speaker: '道馆馆主 雷老',
+    scene: '/art/scene_dojo.png',
     lines: [
       '年轻人，你做到了。连霆岳王都认可了你的力量。',
       '这枚「雷暴」技能机，是我年轻时从雷霆中领悟的秘传，今天起归你了。',
@@ -154,6 +166,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     title: '第九章 · 南境的火光',
     subtitle: '向导 小岚',
     speaker: '向导 小岚',
+    scene: '/art/scene_volcano.png',
     lines: [
       '雷霆道馆的事之后，我一直惦记着南边那片熔火深渊。',
       '最近那里的火光越来越亮，连夜空都染红了。有旅人说，深处栖息着从未见过的火焰精灵。',
@@ -165,9 +178,10 @@ export const STORY_CHAPTERS: StoryChapter[] = [
   },
   {
     id: 'flame_triumph', stage: 10,
-    title: '终章 · 焚天之证',
+    title: '第十章 · 焚天之证',
     subtitle: '道馆馆主 焱老',
     speaker: '道馆馆主 焱老',
+    scene: '/art/scene_flame.png',
     lines: [
       '焚天炎帝 收起了烈翼，向你缓缓低下头——它终于认可了新的训练师。',
       '这枚「烈日」技能机藏着我们熔火一脉数十年的心血，今日交付于你。',
@@ -177,6 +191,42 @@ export const STORY_CHAPTERS: StoryChapter[] = [
     ],
     require: { text: '击败熔火道馆首领后开启', met: (s) => s.progress.flags.includes('boss:flame_dojo:cleared') },
     reward: { coins: 800, ball_best: 5 }
+  },
+  {
+    id: 'fairy_call', stage: 11,
+    title: '第十一章 · 花海的低语',
+    subtitle: '妖精族守护者 花音',
+    speaker: '妖精族守护者 花音',
+    portrait: '/art/npc_fairy_elder.png',
+    scene: '/art/scene_fairy.png',
+    lines: [
+      '焚天的火光传到这里时，花海的花苞一夜之间全开了。孩子，那是封印松动的征兆。',
+      '妖精族与灵兽族本是一株双生花。很久以前，我们用花、月、星三族的力量维系大陆的平衡。',
+      '近来星砂童们夜夜不安，秘境深处的星辉格外刺眼——有东西正在苏醒。',
+      '带上妖精球，去秘境看看吧。别用灵兽球对付我的族人，那会让它们难过。',
+      '记住：妖精不是战利品，是愿意与你并肩的伙伴。'
+    ],
+    require: { text: '读完焚天之证后开启', met: (s) => s.progress.flags.includes('story:flame_triumph:read') },
+    reward: { coins: 300, fairy_ball_good: 4 }
+  },
+  {
+    id: 'starlight_vow', stage: 12,
+    title: '终章 · 群星之约',
+    subtitle: '妖精族守护者 花音',
+    speaker: '妖精族守护者 花音',
+    portrait: '/art/npc_fairy_elder.png',
+    scene: '/art/scene_fairy.png',
+    lines: [
+      '你带着花神、月神与星神的祝福回来了。整个秘境的花，都在为你盛开。',
+      '两座道馆的雷与火，三族妖精的花月星——你让这片大陆久违地完整了一次。',
+      '但平衡从不是一劳永逸的事。今天的结束，是明天冒险的起点。',
+      '青芽村的灯会一直亮着，秘境的花也会一直开着。无论你走多远，这里永远是你的归处。',
+      '去吧，训练家。让更多人知道，精灵与人类可以这样的相处。'
+    ],
+    require: { text: '读完花海的低语并捕获 3 只妖精族精灵后开启',
+      met: (s) => s.progress.flags.includes('story:fairy_call:read')
+        && s.pokedex.caught.filter(id => id >= 19 && id <= 27).length >= 3 },
+    reward: { coins: 1200, fairy_ball_best: 5 }
   }
 ];
 
@@ -187,6 +237,8 @@ export interface StoryView {
   subtitle: string;
   speaker: string;
   lines: string[];
+  portrait?: string;
+  scene?: string;
   unlocked: boolean;
   read: boolean;
   requireText: string;
@@ -197,7 +249,7 @@ export interface StoryView {
 export function storyView(def: StoryChapter, save: SaveData): StoryView {
   return {
     id: def.id, stage: def.stage, title: def.title, subtitle: def.subtitle,
-    speaker: def.speaker, lines: def.lines,
+    speaker: def.speaker, lines: def.lines, portrait: def.portrait, scene: def.scene,
     unlocked: def.require.met(save),
     read: save.progress.flags.includes(storyFlag(def.id)),
     requireText: def.require.text,

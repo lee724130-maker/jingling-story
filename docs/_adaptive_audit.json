@@ -1,0 +1,6371 @@
+[
+  {
+    "label": "桌面1920x1080 / 开始页",
+    "issues": [],
+    "page": {
+      "sh": 1080,
+      "ch": 1080,
+      "sw": 1920,
+      "cw": 1920
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 1069,
+      "left": 312,
+      "right": 1608
+    },
+    "card": {
+      "top": 292,
+      "bottom": 788,
+      "left": 600,
+      "right": 1320,
+      "scrollH": 272,
+      "clientH": 272,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-card-intro .bigbtn.primary": [
+        {
+          "visible": true,
+          "text": "开始游戏",
+          "top": 626,
+          "bottom": 702,
+          "left": 744,
+          "right": 1176,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1920x1080 / 登录页",
+    "issues": [],
+    "page": {
+      "sh": 1080,
+      "ch": 1080,
+      "sw": 1920,
+      "cw": 1920
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 1069,
+      "left": 312,
+      "right": 1608
+    },
+    "card": {
+      "top": 130,
+      "bottom": 950,
+      "left": 582,
+      "right": 1338,
+      "scrollH": 453,
+      "clientH": 453,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 367,
+          "bottom": 442,
+          "left": 649,
+          "right": 956,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 367,
+          "bottom": 442,
+          "left": 964,
+          "right": 1271,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "登录账号",
+          "top": 722,
+          "bottom": 807,
+          "left": 639,
+          "right": 1281,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 839,
+          "bottom": 908,
+          "left": 639,
+          "right": 1281,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1920x1080 / 注册页",
+    "issues": [],
+    "page": {
+      "sh": 1080,
+      "ch": 1080,
+      "sw": 1920,
+      "cw": 1920
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 1069,
+      "left": 312,
+      "right": 1608
+    },
+    "card": {
+      "top": 130,
+      "bottom": 950,
+      "left": 582,
+      "right": 1338,
+      "scrollH": 453,
+      "clientH": 453,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 367,
+          "bottom": 442,
+          "left": 649,
+          "right": 956,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 367,
+          "bottom": 442,
+          "left": 964,
+          "right": 1271,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "注册并登录",
+          "top": 722,
+          "bottom": 807,
+          "left": 639,
+          "right": 1281,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 839,
+          "bottom": 908,
+          "left": 639,
+          "right": 1281,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1920x1080 / 新建角色页",
+    "issues": [],
+    "page": {
+      "sh": 1080,
+      "ch": 1080,
+      "sw": 1920,
+      "cw": 1920
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 1069,
+      "left": 312,
+      "right": 1608
+    },
+    "card": {
+      "top": 207,
+      "bottom": 873,
+      "left": 402,
+      "right": 1518,
+      "scrollH": 366,
+      "clientH": 366,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 669,
+          "bottom": 745,
+          "left": 743,
+          "right": 1472,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 762,
+          "bottom": 837,
+          "left": 448,
+          "right": 1472,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".role-create-grid .bigbtn": [
+        {
+          "visible": true,
+          "text": "♂ 男生",
+          "top": 578,
+          "bottom": 653,
+          "left": 743,
+          "right": 1100,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "♀ 女生",
+          "top": 578,
+          "bottom": 653,
+          "left": 1115,
+          "right": 1472,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 669,
+          "bottom": 745,
+          "left": 743,
+          "right": 1472,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1920x1080 / 选角页",
+    "issues": [],
+    "page": {
+      "sh": 1080,
+      "ch": 1080,
+      "sw": 1920,
+      "cw": 1920
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 1069,
+      "left": 312,
+      "right": 1608
+    },
+    "card": {
+      "top": 167,
+      "bottom": 913,
+      "left": 340,
+      "right": 1580,
+      "scrollH": 411,
+      "clientH": 411,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "新建角色",
+          "top": 795,
+          "bottom": 870,
+          "left": 393,
+          "right": 952,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 795,
+          "bottom": 870,
+          "left": 968,
+          "right": 1527,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-enter": [
+        {
+          "visible": true,
+          "text": "进入游戏",
+          "top": 579,
+          "bottom": 655,
+          "left": 427,
+          "right": 1493,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-del": [
+        {
+          "visible": true,
+          "text": "删除角色",
+          "top": 669,
+          "bottom": 722,
+          "left": 427,
+          "right": 1493,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1920x1080 / 主页",
+    "issues": [],
+    "page": {
+      "sh": 1080,
+      "ch": 1080,
+      "sw": 1920,
+      "cw": 1920
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 863,
+      "left": 312,
+      "right": 1608
+    },
+    "card": null,
+    "buttons": {
+      ".scene-spot": [
+        {
+          "visible": true,
+          "text": "◈商店商店灵兽球 · 活",
+          "top": 276,
+          "bottom": 394,
+          "left": 535,
+          "right": 610,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "❖主线主线下一章：第一章",
+          "top": 209,
+          "bottom": 326,
+          "left": 664,
+          "right": 739,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚑任务任务冒险目标",
+          "top": 378,
+          "bottom": 495,
+          "left": 780,
+          "right": 856,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "✦队伍队伍出战精灵",
+          "top": 463,
+          "bottom": 580,
+          "left": 974,
+          "right": 1050,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "▤图鉴图鉴1/33 已捕",
+          "top": 344,
+          "bottom": 461,
+          "left": 1336,
+          "right": 1411,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚔探索探索前往副本抓精灵",
+          "top": 525,
+          "bottom": 653,
+          "left": 1138,
+          "right": 1221,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1920x1080 / 副本选择",
+    "issues": [],
+    "page": {
+      "sh": 1080,
+      "ch": 1080,
+      "sw": 1920,
+      "cw": 1920
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 863,
+      "left": 312,
+      "right": 1608
+    },
+    "card": null,
+    "buttons": {
+      ".ds-card": [
+        {
+          "visible": true,
+          "text": "01微风草原新手区 · ",
+          "top": 301,
+          "bottom": 528,
+          "left": 346,
+          "right": 1574,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "02潺潺溪谷进阶区 · ",
+          "top": 544,
+          "bottom": 771,
+          "left": 346,
+          "right": 1574,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "03回声岩洞挑战区 · ",
+          "top": 798,
+          "bottom": 1037,
+          "left": 346,
+          "right": 1574,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "04霜寒冰原秘境区 · ",
+          "top": 1059,
+          "bottom": 1298,
+          "left": 346,
+          "right": 1574,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "05熔火山地终极区 · ",
+          "top": 1320,
+          "bottom": 1559,
+          "left": 346,
+          "right": 1574,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "06妖精秘境妖精族专属 ",
+          "top": 1581,
+          "bottom": 1848,
+          "left": 346,
+          "right": 1574,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "07雷霆道馆首领战 · ",
+          "top": 1869,
+          "bottom": 2136,
+          "left": 346,
+          "right": 1574,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "08熔火深渊秘境区 · ",
+          "top": 2157,
+          "bottom": 2397,
+          "left": 346,
+          "right": 1574,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "09熔火道馆首领战 · ",
+          "top": 2419,
+          "bottom": 2685,
+          "left": 346,
+          "right": 1574,
+          "inFrame": false,
+          "hit": false
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1920x1080 / 副本探索",
+    "issues": [],
+    "page": {
+      "sh": 1080,
+      "ch": 1080,
+      "sw": 1920,
+      "cw": 1920
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 863,
+      "left": 312,
+      "right": 1608
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "桌面1920x1080 / 对战页",
+    "issues": [],
+    "page": {
+      "sh": 1080,
+      "ch": 1080,
+      "sw": 1920,
+      "cw": 1920
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 863,
+      "left": 312,
+      "right": 1608
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "桌面1600x900 / 开始页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 889,
+      "left": 152,
+      "right": 1448
+    },
+    "card": {
+      "top": 202,
+      "bottom": 698,
+      "left": 440,
+      "right": 1160,
+      "scrollH": 272,
+      "clientH": 272,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-card-intro .bigbtn.primary": [
+        {
+          "visible": true,
+          "text": "开始游戏",
+          "top": 536,
+          "bottom": 612,
+          "left": 584,
+          "right": 1016,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1600x900 / 登录页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 889,
+      "left": 152,
+      "right": 1448
+    },
+    "card": {
+      "top": 40,
+      "bottom": 860,
+      "left": 422,
+      "right": 1178,
+      "scrollH": 453,
+      "clientH": 453,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 277,
+          "bottom": 352,
+          "left": 489,
+          "right": 796,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 277,
+          "bottom": 352,
+          "left": 804,
+          "right": 1111,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "登录账号",
+          "top": 632,
+          "bottom": 717,
+          "left": 479,
+          "right": 1121,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 749,
+          "bottom": 818,
+          "left": 479,
+          "right": 1121,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1600x900 / 注册页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 889,
+      "left": 152,
+      "right": 1448
+    },
+    "card": {
+      "top": 40,
+      "bottom": 860,
+      "left": 422,
+      "right": 1178,
+      "scrollH": 453,
+      "clientH": 453,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 277,
+          "bottom": 352,
+          "left": 489,
+          "right": 796,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 277,
+          "bottom": 352,
+          "left": 804,
+          "right": 1111,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "注册并登录",
+          "top": 632,
+          "bottom": 717,
+          "left": 479,
+          "right": 1121,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 749,
+          "bottom": 818,
+          "left": 479,
+          "right": 1121,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1600x900 / 新建角色页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 889,
+      "left": 152,
+      "right": 1448
+    },
+    "card": {
+      "top": 117,
+      "bottom": 783,
+      "left": 242,
+      "right": 1358,
+      "scrollH": 366,
+      "clientH": 366,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 579,
+          "bottom": 655,
+          "left": 583,
+          "right": 1312,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 672,
+          "bottom": 747,
+          "left": 288,
+          "right": 1312,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".role-create-grid .bigbtn": [
+        {
+          "visible": true,
+          "text": "♂ 男生",
+          "top": 488,
+          "bottom": 563,
+          "left": 583,
+          "right": 940,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "♀ 女生",
+          "top": 488,
+          "bottom": 563,
+          "left": 955,
+          "right": 1312,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 579,
+          "bottom": 655,
+          "left": 583,
+          "right": 1312,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1600x900 / 选角页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 889,
+      "left": 152,
+      "right": 1448
+    },
+    "card": {
+      "top": 77,
+      "bottom": 823,
+      "left": 180,
+      "right": 1420,
+      "scrollH": 411,
+      "clientH": 411,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "新建角色",
+          "top": 705,
+          "bottom": 780,
+          "left": 233,
+          "right": 792,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 705,
+          "bottom": 780,
+          "left": 808,
+          "right": 1367,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-enter": [
+        {
+          "visible": true,
+          "text": "进入游戏",
+          "top": 489,
+          "bottom": 565,
+          "left": 267,
+          "right": 1333,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-del": [
+        {
+          "visible": true,
+          "text": "删除角色",
+          "top": 579,
+          "bottom": 632,
+          "left": 267,
+          "right": 1333,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1600x900 / 主页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 683,
+      "left": 152,
+      "right": 1448
+    },
+    "card": null,
+    "buttons": {
+      ".scene-spot": [
+        {
+          "visible": true,
+          "text": "◈商店商店灵兽球 · 活",
+          "top": 208,
+          "bottom": 325,
+          "left": 375,
+          "right": 450,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "❖主线主线下一章：第一章",
+          "top": 155,
+          "bottom": 272,
+          "left": 504,
+          "right": 579,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚑任务任务冒险目标",
+          "top": 288,
+          "bottom": 405,
+          "left": 620,
+          "right": 696,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "✦队伍队伍出战精灵",
+          "top": 355,
+          "bottom": 472,
+          "left": 814,
+          "right": 890,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "▤图鉴图鉴1/33 已捕",
+          "top": 261,
+          "bottom": 379,
+          "left": 1176,
+          "right": 1251,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚔探索探索前往副本抓精灵",
+          "top": 403,
+          "bottom": 531,
+          "left": 978,
+          "right": 1061,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1600x900 / 副本选择",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 683,
+      "left": 152,
+      "right": 1448
+    },
+    "card": null,
+    "buttons": {
+      ".ds-card": [
+        {
+          "visible": true,
+          "text": "01微风草原新手区 · ",
+          "top": 295,
+          "bottom": 522,
+          "left": 186,
+          "right": 1414,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "02潺潺溪谷进阶区 · ",
+          "top": 549,
+          "bottom": 776,
+          "left": 186,
+          "right": 1414,
+          "inFrame": false,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "03回声岩洞挑战区 · ",
+          "top": 798,
+          "bottom": 1037,
+          "left": 186,
+          "right": 1414,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "04霜寒冰原秘境区 · ",
+          "top": 1059,
+          "bottom": 1298,
+          "left": 186,
+          "right": 1414,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "05熔火山地终极区 · ",
+          "top": 1320,
+          "bottom": 1559,
+          "left": 186,
+          "right": 1414,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "06妖精秘境妖精族专属 ",
+          "top": 1581,
+          "bottom": 1848,
+          "left": 186,
+          "right": 1414,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "07雷霆道馆首领战 · ",
+          "top": 1869,
+          "bottom": 2136,
+          "left": 186,
+          "right": 1414,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "08熔火深渊秘境区 · ",
+          "top": 2157,
+          "bottom": 2397,
+          "left": 186,
+          "right": 1414,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "09熔火道馆首领战 · ",
+          "top": 2419,
+          "bottom": 2685,
+          "left": 186,
+          "right": 1414,
+          "inFrame": false,
+          "hit": false
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1600x900 / 副本探索",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 683,
+      "left": 152,
+      "right": 1448
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "桌面1600x900 / 对战页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1600,
+      "cw": 1600
+    },
+    "frame": {
+      "top": 11,
+      "bottom": 683,
+      "left": 152,
+      "right": 1448
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "桌面1440x900 / 开始页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1440,
+      "cw": 1440
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 891,
+      "left": 162,
+      "right": 1278
+    },
+    "card": {
+      "top": 236,
+      "bottom": 664,
+      "left": 410,
+      "right": 1030,
+      "scrollH": 272,
+      "clientH": 272,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-card-intro .bigbtn.primary": [
+        {
+          "visible": true,
+          "text": "开始游戏",
+          "top": 524,
+          "bottom": 590,
+          "left": 534,
+          "right": 906,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1440x900 / 登录页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1440,
+      "cw": 1440
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 891,
+      "left": 162,
+      "right": 1278
+    },
+    "card": {
+      "top": 96,
+      "bottom": 804,
+      "left": 395,
+      "right": 1046,
+      "scrollH": 453,
+      "clientH": 453,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 301,
+          "bottom": 366,
+          "left": 453,
+          "right": 717,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 301,
+          "bottom": 366,
+          "left": 723,
+          "right": 987,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "登录账号",
+          "top": 607,
+          "bottom": 680,
+          "left": 444,
+          "right": 996,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 708,
+          "bottom": 767,
+          "left": 444,
+          "right": 996,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1440x900 / 注册页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1440,
+      "cw": 1440
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 891,
+      "left": 162,
+      "right": 1278
+    },
+    "card": {
+      "top": 96,
+      "bottom": 804,
+      "left": 395,
+      "right": 1046,
+      "scrollH": 453,
+      "clientH": 453,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 301,
+          "bottom": 366,
+          "left": 453,
+          "right": 717,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 301,
+          "bottom": 366,
+          "left": 723,
+          "right": 987,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "注册并登录",
+          "top": 607,
+          "bottom": 680,
+          "left": 444,
+          "right": 996,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 708,
+          "bottom": 767,
+          "left": 444,
+          "right": 996,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1440x900 / 新建角色页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1440,
+      "cw": 1440
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 891,
+      "left": 162,
+      "right": 1278
+    },
+    "card": {
+      "top": 163,
+      "bottom": 737,
+      "left": 240,
+      "right": 1201,
+      "scrollH": 367,
+      "clientH": 367,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 561,
+          "bottom": 626,
+          "left": 534,
+          "right": 1160,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 645,
+          "bottom": 710,
+          "left": 280,
+          "right": 1160,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".role-create-grid .bigbtn": [
+        {
+          "visible": true,
+          "text": "♂ 男生",
+          "top": 482,
+          "bottom": 547,
+          "left": 534,
+          "right": 841,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "♀ 女生",
+          "top": 482,
+          "bottom": 547,
+          "left": 853,
+          "right": 1160,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 561,
+          "bottom": 626,
+          "left": 534,
+          "right": 1160,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1440x900 / 选角页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1440,
+      "cw": 1440
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 891,
+      "left": 162,
+      "right": 1278
+    },
+    "card": {
+      "top": 128,
+      "bottom": 772,
+      "left": 186,
+      "right": 1254,
+      "scrollH": 411,
+      "clientH": 411,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "新建角色",
+          "top": 670,
+          "bottom": 735,
+          "left": 233,
+          "right": 713,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 670,
+          "bottom": 735,
+          "left": 727,
+          "right": 1207,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-enter": [
+        {
+          "visible": true,
+          "text": "进入游戏",
+          "top": 484,
+          "bottom": 549,
+          "left": 262,
+          "right": 1178,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-del": [
+        {
+          "visible": true,
+          "text": "删除角色",
+          "top": 561,
+          "bottom": 607,
+          "left": 262,
+          "right": 1178,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1440x900 / 主页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1440,
+      "cw": 1440
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 713,
+      "left": 162,
+      "right": 1278
+    },
+    "card": null,
+    "buttons": {
+      ".scene-spot": [
+        {
+          "visible": true,
+          "text": "◈商店商店灵兽球 · 活",
+          "top": 226,
+          "bottom": 328,
+          "left": 354,
+          "right": 419,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "❖主线主线下一章：第一章",
+          "top": 170,
+          "bottom": 272,
+          "left": 465,
+          "right": 530,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚑任务任务冒险目标",
+          "top": 310,
+          "bottom": 412,
+          "left": 565,
+          "right": 630,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "✦队伍队伍出战精灵",
+          "top": 380,
+          "bottom": 482,
+          "left": 732,
+          "right": 797,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "▤图鉴图鉴1/33 已捕",
+          "top": 282,
+          "bottom": 384,
+          "left": 1043,
+          "right": 1109,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚔探索探索前往副本抓精灵",
+          "top": 431,
+          "bottom": 543,
+          "left": 873,
+          "right": 945,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1440x900 / 副本选择",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1440,
+      "cw": 1440
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 713,
+      "left": 162,
+      "right": 1278
+    },
+    "card": null,
+    "buttons": {
+      ".ds-card": [
+        {
+          "visible": true,
+          "text": "01微风草原新手区 · ",
+          "top": 259,
+          "bottom": 455,
+          "left": 192,
+          "right": 1248,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "02潺潺溪谷进阶区 · ",
+          "top": 469,
+          "bottom": 664,
+          "left": 192,
+          "right": 1248,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "03回声岩洞挑战区 · ",
+          "top": 687,
+          "bottom": 894,
+          "left": 192,
+          "right": 1248,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "04霜寒冰原秘境区 · ",
+          "top": 912,
+          "bottom": 1119,
+          "left": 192,
+          "right": 1248,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "05熔火山地终极区 · ",
+          "top": 1137,
+          "bottom": 1344,
+          "left": 192,
+          "right": 1248,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "06妖精秘境妖精族专属 ",
+          "top": 1363,
+          "bottom": 1593,
+          "left": 192,
+          "right": 1248,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "07雷霆道馆首领战 · ",
+          "top": 1612,
+          "bottom": 1842,
+          "left": 192,
+          "right": 1248,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "08熔火深渊秘境区 · ",
+          "top": 1861,
+          "bottom": 2067,
+          "left": 192,
+          "right": 1248,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "09熔火道馆首领战 · ",
+          "top": 2086,
+          "bottom": 2317,
+          "left": 192,
+          "right": 1248,
+          "inFrame": false,
+          "hit": false
+        }
+      ]
+    }
+  },
+  {
+    "label": "桌面1440x900 / 副本探索",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1440,
+      "cw": 1440
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 713,
+      "left": 162,
+      "right": 1278
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "桌面1440x900 / 对战页",
+    "issues": [],
+    "page": {
+      "sh": 900,
+      "ch": 900,
+      "sw": 1440,
+      "cw": 1440
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 713,
+      "left": 162,
+      "right": 1278
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "笔记本1366x768 / 开始页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1366,
+      "cw": 1366
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 759,
+      "left": 125,
+      "right": 1241
+    },
+    "card": {
+      "top": 170,
+      "bottom": 598,
+      "left": 373,
+      "right": 993,
+      "scrollH": 272,
+      "clientH": 272,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-card-intro .bigbtn.primary": [
+        {
+          "visible": true,
+          "text": "开始游戏",
+          "top": 458,
+          "bottom": 524,
+          "left": 497,
+          "right": 869,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1366x768 / 登录页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1366,
+      "cw": 1366
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 759,
+      "left": 125,
+      "right": 1241
+    },
+    "card": {
+      "top": 30,
+      "bottom": 738,
+      "left": 358,
+      "right": 1009,
+      "scrollH": 453,
+      "clientH": 453,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 235,
+          "bottom": 300,
+          "left": 416,
+          "right": 680,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 235,
+          "bottom": 300,
+          "left": 686,
+          "right": 950,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "登录账号",
+          "top": 541,
+          "bottom": 614,
+          "left": 407,
+          "right": 959,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 642,
+          "bottom": 701,
+          "left": 407,
+          "right": 959,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1366x768 / 注册页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1366,
+      "cw": 1366
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 759,
+      "left": 125,
+      "right": 1241
+    },
+    "card": {
+      "top": 30,
+      "bottom": 738,
+      "left": 358,
+      "right": 1009,
+      "scrollH": 453,
+      "clientH": 453,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 235,
+          "bottom": 300,
+          "left": 416,
+          "right": 680,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 235,
+          "bottom": 300,
+          "left": 686,
+          "right": 950,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "注册并登录",
+          "top": 541,
+          "bottom": 614,
+          "left": 407,
+          "right": 959,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 642,
+          "bottom": 701,
+          "left": 407,
+          "right": 959,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1366x768 / 新建角色页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1366,
+      "cw": 1366
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 759,
+      "left": 125,
+      "right": 1241
+    },
+    "card": {
+      "top": 97,
+      "bottom": 671,
+      "left": 203,
+      "right": 1164,
+      "scrollH": 367,
+      "clientH": 367,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 495,
+          "bottom": 560,
+          "left": 497,
+          "right": 1123,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 579,
+          "bottom": 644,
+          "left": 243,
+          "right": 1123,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".role-create-grid .bigbtn": [
+        {
+          "visible": true,
+          "text": "♂ 男生",
+          "top": 416,
+          "bottom": 481,
+          "left": 497,
+          "right": 804,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "♀ 女生",
+          "top": 416,
+          "bottom": 481,
+          "left": 816,
+          "right": 1123,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 495,
+          "bottom": 560,
+          "left": 497,
+          "right": 1123,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1366x768 / 选角页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1366,
+      "cw": 1366
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 759,
+      "left": 125,
+      "right": 1241
+    },
+    "card": {
+      "top": 62,
+      "bottom": 706,
+      "left": 149,
+      "right": 1217,
+      "scrollH": 411,
+      "clientH": 411,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "新建角色",
+          "top": 604,
+          "bottom": 669,
+          "left": 196,
+          "right": 676,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 604,
+          "bottom": 669,
+          "left": 690,
+          "right": 1170,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-enter": [
+        {
+          "visible": true,
+          "text": "进入游戏",
+          "top": 418,
+          "bottom": 483,
+          "left": 225,
+          "right": 1141,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-del": [
+        {
+          "visible": true,
+          "text": "删除角色",
+          "top": 495,
+          "bottom": 541,
+          "left": 225,
+          "right": 1141,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1366x768 / 主页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1366,
+      "cw": 1366
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 581,
+      "left": 125,
+      "right": 1241
+    },
+    "card": null,
+    "buttons": {
+      ".scene-spot": [
+        {
+          "visible": true,
+          "text": "◈商店商店灵兽球 · 活",
+          "top": 176,
+          "bottom": 278,
+          "left": 317,
+          "right": 382,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "❖主线主线下一章：第一章",
+          "top": 131,
+          "bottom": 233,
+          "left": 428,
+          "right": 493,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚑任务任务冒险目标",
+          "top": 244,
+          "bottom": 346,
+          "left": 528,
+          "right": 593,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "✦队伍队伍出战精灵",
+          "top": 301,
+          "bottom": 403,
+          "left": 695,
+          "right": 760,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "▤图鉴图鉴1/33 已捕",
+          "top": 221,
+          "bottom": 323,
+          "left": 1006,
+          "right": 1072,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚔探索探索前往副本抓精灵",
+          "top": 342,
+          "bottom": 453,
+          "left": 836,
+          "right": 908,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1366x768 / 副本选择",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1366,
+      "cw": 1366
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 581,
+      "left": 125,
+      "right": 1241
+    },
+    "card": null,
+    "buttons": {
+      ".ds-card": [
+        {
+          "visible": true,
+          "text": "01微风草原新手区 · ",
+          "top": 255,
+          "bottom": 450,
+          "left": 155,
+          "right": 1211,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "02潺潺溪谷进阶区 · ",
+          "top": 473,
+          "bottom": 668,
+          "left": 155,
+          "right": 1211,
+          "inFrame": false,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "03回声岩洞挑战区 · ",
+          "top": 687,
+          "bottom": 894,
+          "left": 155,
+          "right": 1211,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "04霜寒冰原秘境区 · ",
+          "top": 912,
+          "bottom": 1119,
+          "left": 155,
+          "right": 1211,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "05熔火山地终极区 · ",
+          "top": 1137,
+          "bottom": 1344,
+          "left": 155,
+          "right": 1211,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "06妖精秘境妖精族专属 ",
+          "top": 1363,
+          "bottom": 1593,
+          "left": 155,
+          "right": 1211,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "07雷霆道馆首领战 · ",
+          "top": 1612,
+          "bottom": 1842,
+          "left": 155,
+          "right": 1211,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "08熔火深渊秘境区 · ",
+          "top": 1861,
+          "bottom": 2067,
+          "left": 155,
+          "right": 1211,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "09熔火道馆首领战 · ",
+          "top": 2086,
+          "bottom": 2317,
+          "left": 155,
+          "right": 1211,
+          "inFrame": false,
+          "hit": false
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1366x768 / 副本探索",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1366,
+      "cw": 1366
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 581,
+      "left": 125,
+      "right": 1241
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "笔记本1366x768 / 对战页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1366,
+      "cw": 1366
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 581,
+      "left": 125,
+      "right": 1241
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "笔记本1280x720 / 开始页",
+    "issues": [],
+    "page": {
+      "sh": 720,
+      "ch": 720,
+      "sw": 1280,
+      "cw": 1280
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 711,
+      "left": 82,
+      "right": 1198
+    },
+    "card": {
+      "top": 146,
+      "bottom": 574,
+      "left": 330,
+      "right": 950,
+      "scrollH": 272,
+      "clientH": 272,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-card-intro .bigbtn.primary": [
+        {
+          "visible": true,
+          "text": "开始游戏",
+          "top": 434,
+          "bottom": 500,
+          "left": 454,
+          "right": 826,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1280x720 / 登录页",
+    "issues": [],
+    "page": {
+      "sh": 720,
+      "ch": 720,
+      "sw": 1280,
+      "cw": 1280
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 711,
+      "left": 82,
+      "right": 1198
+    },
+    "card": {
+      "top": 90,
+      "bottom": 630,
+      "left": 315,
+      "right": 966,
+      "scrollH": 345,
+      "clientH": 345,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 251,
+          "bottom": 303,
+          "left": 360,
+          "right": 637,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 251,
+          "bottom": 303,
+          "left": 643,
+          "right": 920,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "登录账号",
+          "top": 476,
+          "bottom": 535,
+          "left": 352,
+          "right": 928,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 551,
+          "bottom": 606,
+          "left": 352,
+          "right": 928,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1280x720 / 注册页",
+    "issues": [],
+    "page": {
+      "sh": 720,
+      "ch": 720,
+      "sw": 1280,
+      "cw": 1280
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 711,
+      "left": 82,
+      "right": 1198
+    },
+    "card": {
+      "top": 90,
+      "bottom": 630,
+      "left": 315,
+      "right": 966,
+      "scrollH": 345,
+      "clientH": 345,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 251,
+          "bottom": 303,
+          "left": 360,
+          "right": 637,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 251,
+          "bottom": 303,
+          "left": 643,
+          "right": 920,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "注册并登录",
+          "top": 476,
+          "bottom": 535,
+          "left": 352,
+          "right": 928,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 551,
+          "bottom": 606,
+          "left": 352,
+          "right": 928,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1280x720 / 新建角色页",
+    "issues": [],
+    "page": {
+      "sh": 720,
+      "ch": 720,
+      "sw": 1280,
+      "cw": 1280
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 711,
+      "left": 82,
+      "right": 1198
+    },
+    "card": {
+      "top": 76,
+      "bottom": 644,
+      "left": 160,
+      "right": 1121,
+      "scrollH": 363,
+      "clientH": 363,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 468,
+          "bottom": 523,
+          "left": 445,
+          "right": 1083,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 555,
+          "bottom": 620,
+          "left": 197,
+          "right": 1083,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".role-create-grid .bigbtn": [
+        {
+          "visible": true,
+          "text": "♂ 男生",
+          "top": 402,
+          "bottom": 457,
+          "left": 445,
+          "right": 758,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "♀ 女生",
+          "top": 402,
+          "bottom": 457,
+          "left": 770,
+          "right": 1083,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 468,
+          "bottom": 523,
+          "left": 445,
+          "right": 1083,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1280x720 / 选角页",
+    "issues": [],
+    "page": {
+      "sh": 720,
+      "ch": 720,
+      "sw": 1280,
+      "cw": 1280
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 711,
+      "left": 82,
+      "right": 1198
+    },
+    "card": {
+      "top": 68,
+      "bottom": 652,
+      "left": 106,
+      "right": 1174,
+      "scrollH": 373,
+      "clientH": 373,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "新建角色",
+          "top": 563,
+          "bottom": 628,
+          "left": 143,
+          "right": 633,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 563,
+          "bottom": 628,
+          "left": 647,
+          "right": 1137,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-enter": [
+        {
+          "visible": true,
+          "text": "进入游戏",
+          "top": 386,
+          "bottom": 451,
+          "left": 172,
+          "right": 1108,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-del": [
+        {
+          "visible": true,
+          "text": "删除角色",
+          "top": 464,
+          "bottom": 509,
+          "left": 172,
+          "right": 1108,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1280x720 / 主页",
+    "issues": [],
+    "page": {
+      "sh": 720,
+      "ch": 720,
+      "sw": 1280,
+      "cw": 1280
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 533,
+      "left": 82,
+      "right": 1198
+    },
+    "card": null,
+    "buttons": {
+      ".scene-spot": [
+        {
+          "visible": true,
+          "text": "◈商店商店灵兽球 · 活",
+          "top": 158,
+          "bottom": 260,
+          "left": 274,
+          "right": 339,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "❖主线主线下一章：第一章",
+          "top": 116,
+          "bottom": 218,
+          "left": 385,
+          "right": 450,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚑任务任务冒险目标",
+          "top": 220,
+          "bottom": 322,
+          "left": 485,
+          "right": 550,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "✦队伍队伍出战精灵",
+          "top": 272,
+          "bottom": 374,
+          "left": 652,
+          "right": 717,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "▤图鉴图鉴1/33 已捕",
+          "top": 199,
+          "bottom": 301,
+          "left": 963,
+          "right": 1029,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚔探索探索前往副本抓精灵",
+          "top": 309,
+          "bottom": 420,
+          "left": 793,
+          "right": 865,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1280x720 / 副本选择",
+    "issues": [],
+    "page": {
+      "sh": 720,
+      "ch": 720,
+      "sw": 1280,
+      "cw": 1280
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 533,
+      "left": 82,
+      "right": 1198
+    },
+    "card": null,
+    "buttons": {
+      ".ds-card": [
+        {
+          "visible": true,
+          "text": "01微风草原新手区 · ",
+          "top": 255,
+          "bottom": 450,
+          "left": 112,
+          "right": 1168,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "02潺潺溪谷进阶区 · ",
+          "top": 473,
+          "bottom": 668,
+          "left": 112,
+          "right": 1168,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "03回声岩洞挑战区 · ",
+          "top": 687,
+          "bottom": 894,
+          "left": 112,
+          "right": 1168,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "04霜寒冰原秘境区 · ",
+          "top": 912,
+          "bottom": 1119,
+          "left": 112,
+          "right": 1168,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "05熔火山地终极区 · ",
+          "top": 1137,
+          "bottom": 1344,
+          "left": 112,
+          "right": 1168,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "06妖精秘境妖精族专属 ",
+          "top": 1363,
+          "bottom": 1593,
+          "left": 112,
+          "right": 1168,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "07雷霆道馆首领战 · ",
+          "top": 1612,
+          "bottom": 1842,
+          "left": 112,
+          "right": 1168,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "08熔火深渊秘境区 · ",
+          "top": 1861,
+          "bottom": 2067,
+          "left": 112,
+          "right": 1168,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "09熔火道馆首领战 · ",
+          "top": 2086,
+          "bottom": 2317,
+          "left": 112,
+          "right": 1168,
+          "inFrame": false,
+          "hit": false
+        }
+      ]
+    }
+  },
+  {
+    "label": "笔记本1280x720 / 副本探索",
+    "issues": [],
+    "page": {
+      "sh": 720,
+      "ch": 720,
+      "sw": 1280,
+      "cw": 1280
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 533,
+      "left": 82,
+      "right": 1198
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "笔记本1280x720 / 对战页",
+    "issues": [],
+    "page": {
+      "sh": 720,
+      "ch": 720,
+      "sw": 1280,
+      "cw": 1280
+    },
+    "frame": {
+      "top": 9,
+      "bottom": 533,
+      "left": 82,
+      "right": 1198
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "平板1024x768 / 开始页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 760,
+      "left": 44,
+      "right": 980
+    },
+    "card": {
+      "top": 205,
+      "bottom": 563,
+      "left": 252,
+      "right": 772,
+      "scrollH": 272,
+      "clientH": 272,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-card-intro .bigbtn.primary": [
+        {
+          "visible": true,
+          "text": "开始游戏",
+          "top": 447,
+          "bottom": 501,
+          "left": 356,
+          "right": 668,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "平板1024x768 / 登录页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 760,
+      "left": 44,
+      "right": 980
+    },
+    "card": {
+      "top": 87,
+      "bottom": 681,
+      "left": 239,
+      "right": 785,
+      "scrollH": 454,
+      "clientH": 454,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 259,
+          "bottom": 313,
+          "left": 287,
+          "right": 509,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 259,
+          "bottom": 313,
+          "left": 515,
+          "right": 736,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "登录账号",
+          "top": 516,
+          "bottom": 578,
+          "left": 280,
+          "right": 744,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 601,
+          "bottom": 650,
+          "left": 280,
+          "right": 744,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "平板1024x768 / 注册页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 760,
+      "left": 44,
+      "right": 980
+    },
+    "card": {
+      "top": 87,
+      "bottom": 681,
+      "left": 239,
+      "right": 785,
+      "scrollH": 454,
+      "clientH": 454,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 259,
+          "bottom": 313,
+          "left": 287,
+          "right": 509,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 259,
+          "bottom": 313,
+          "left": 515,
+          "right": 736,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "注册并登录",
+          "top": 516,
+          "bottom": 578,
+          "left": 280,
+          "right": 744,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 601,
+          "bottom": 650,
+          "left": 280,
+          "right": 744,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "平板1024x768 / 新建角色页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 760,
+      "left": 44,
+      "right": 980
+    },
+    "card": {
+      "top": 144,
+      "bottom": 624,
+      "left": 109,
+      "right": 915,
+      "scrollH": 366,
+      "clientH": 366,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 477,
+          "bottom": 532,
+          "left": 355,
+          "right": 882,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 544,
+          "bottom": 599,
+          "left": 142,
+          "right": 882,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".role-create-grid .bigbtn": [
+        {
+          "visible": true,
+          "text": "♂ 男生",
+          "top": 411,
+          "bottom": 465,
+          "left": 355,
+          "right": 613,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "♀ 女生",
+          "top": 411,
+          "bottom": 465,
+          "left": 624,
+          "right": 882,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 477,
+          "bottom": 532,
+          "left": 355,
+          "right": 882,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "平板1024x768 / 选角页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 760,
+      "left": 44,
+      "right": 980
+    },
+    "card": {
+      "top": 114,
+      "bottom": 654,
+      "left": 64,
+      "right": 960,
+      "scrollH": 412,
+      "clientH": 412,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "新建角色",
+          "top": 569,
+          "bottom": 623,
+          "left": 102,
+          "right": 506,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 569,
+          "bottom": 623,
+          "left": 518,
+          "right": 922,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-enter": [
+        {
+          "visible": true,
+          "text": "进入游戏",
+          "top": 412,
+          "bottom": 467,
+          "left": 126,
+          "right": 898,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-del": [
+        {
+          "visible": true,
+          "text": "删除角色",
+          "top": 477,
+          "bottom": 516,
+          "left": 126,
+          "right": 898,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "平板1024x768 / 主页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 610,
+      "left": 44,
+      "right": 980
+    },
+    "card": null,
+    "buttons": {
+      ".scene-spot": [
+        {
+          "visible": true,
+          "text": "◈商店商店灵兽球 · 活",
+          "top": 194,
+          "bottom": 280,
+          "left": 204,
+          "right": 259,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "❖主线主线下一章：第一章",
+          "top": 146,
+          "bottom": 232,
+          "left": 298,
+          "right": 353,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚑任务任务冒险目标",
+          "top": 266,
+          "bottom": 352,
+          "left": 382,
+          "right": 437,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "✦队伍队伍出战精灵",
+          "top": 326,
+          "bottom": 412,
+          "left": 522,
+          "right": 577,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "▤图鉴图鉴1/33 已捕",
+          "top": 242,
+          "bottom": 328,
+          "left": 783,
+          "right": 839,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚔探索探索前往副本抓精灵",
+          "top": 370,
+          "bottom": 464,
+          "left": 641,
+          "right": 701,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "平板1024x768 / 副本选择",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 610,
+      "left": 44,
+      "right": 980
+    },
+    "card": null,
+    "buttons": {
+      ".ds-card": [
+        {
+          "visible": true,
+          "text": "01微风草原新手区 · ",
+          "top": 217,
+          "bottom": 381,
+          "left": 68,
+          "right": 956,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "02潺潺溪谷进阶区 · ",
+          "top": 392,
+          "bottom": 556,
+          "left": 68,
+          "right": 956,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "03回声岩洞挑战区 · ",
+          "top": 576,
+          "bottom": 750,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "04霜寒冰原秘境区 · ",
+          "top": 766,
+          "bottom": 940,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "05熔火山地终极区 · ",
+          "top": 956,
+          "bottom": 1130,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "06妖精秘境妖精族专属 ",
+          "top": 1146,
+          "bottom": 1341,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "07雷霆道馆首领战 · ",
+          "top": 1356,
+          "bottom": 1551,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "08熔火深渊秘境区 · ",
+          "top": 1566,
+          "bottom": 1741,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "09熔火道馆首领战 · ",
+          "top": 1757,
+          "bottom": 1951,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        }
+      ]
+    }
+  },
+  {
+    "label": "平板1024x768 / 副本探索",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 610,
+      "left": 44,
+      "right": 980
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "平板1024x768 / 对战页",
+    "issues": [],
+    "page": {
+      "sh": 768,
+      "ch": 768,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 610,
+      "left": 44,
+      "right": 980
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "矮屏1024x600 / 开始页",
+    "issues": [],
+    "page": {
+      "sh": 600,
+      "ch": 600,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 592,
+      "left": 44,
+      "right": 980
+    },
+    "card": {
+      "top": 121,
+      "bottom": 479,
+      "left": 252,
+      "right": 772,
+      "scrollH": 272,
+      "clientH": 272,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-card-intro .bigbtn.primary": [
+        {
+          "visible": true,
+          "text": "开始游戏",
+          "top": 363,
+          "bottom": 417,
+          "left": 356,
+          "right": 668,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "矮屏1024x600 / 登录页",
+    "issues": [],
+    "page": {
+      "sh": 600,
+      "ch": 600,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 592,
+      "left": 44,
+      "right": 980
+    },
+    "card": {
+      "top": 72,
+      "bottom": 528,
+      "left": 239,
+      "right": 785,
+      "scrollH": 347,
+      "clientH": 347,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 208,
+          "bottom": 252,
+          "left": 277,
+          "right": 509,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 208,
+          "bottom": 252,
+          "left": 515,
+          "right": 747,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "登录账号",
+          "top": 398,
+          "bottom": 448,
+          "left": 270,
+          "right": 754,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 461,
+          "bottom": 507,
+          "left": 270,
+          "right": 754,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "矮屏1024x600 / 注册页",
+    "issues": [],
+    "page": {
+      "sh": 600,
+      "ch": 600,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 592,
+      "left": 44,
+      "right": 980
+    },
+    "card": {
+      "top": 72,
+      "bottom": 528,
+      "left": 239,
+      "right": 785,
+      "scrollH": 347,
+      "clientH": 347,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 208,
+          "bottom": 252,
+          "left": 277,
+          "right": 509,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 208,
+          "bottom": 252,
+          "left": 515,
+          "right": 747,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "注册并登录",
+          "top": 398,
+          "bottom": 448,
+          "left": 270,
+          "right": 754,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 461,
+          "bottom": 507,
+          "left": 270,
+          "right": 754,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "矮屏1024x600 / 新建角色页",
+    "issues": [],
+    "page": {
+      "sh": 600,
+      "ch": 600,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 592,
+      "left": 44,
+      "right": 980
+    },
+    "card": {
+      "top": 62,
+      "bottom": 538,
+      "left": 109,
+      "right": 915,
+      "scrollH": 362,
+      "clientH": 362,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 391,
+          "bottom": 437,
+          "left": 348,
+          "right": 884,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 463,
+          "bottom": 517,
+          "left": 140,
+          "right": 884,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".role-create-grid .bigbtn": [
+        {
+          "visible": true,
+          "text": "♂ 男生",
+          "top": 335,
+          "bottom": 381,
+          "left": 348,
+          "right": 611,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "♀ 女生",
+          "top": 335,
+          "bottom": 381,
+          "left": 621,
+          "right": 884,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 391,
+          "bottom": 437,
+          "left": 348,
+          "right": 884,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "矮屏1024x600 / 选角页",
+    "issues": [],
+    "page": {
+      "sh": 600,
+      "ch": 600,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 592,
+      "left": 44,
+      "right": 980
+    },
+    "card": {
+      "top": 62,
+      "bottom": 538,
+      "left": 64,
+      "right": 960,
+      "scrollH": 363,
+      "clientH": 363,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "新建角色",
+          "top": 463,
+          "bottom": 518,
+          "left": 94,
+          "right": 506,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 463,
+          "bottom": 518,
+          "left": 518,
+          "right": 930,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-enter": [
+        {
+          "visible": true,
+          "text": "进入游戏",
+          "top": 329,
+          "bottom": 384,
+          "left": 119,
+          "right": 905,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-del": [
+        {
+          "visible": true,
+          "text": "删除角色",
+          "top": 394,
+          "bottom": 432,
+          "left": 119,
+          "right": 905,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "矮屏1024x600 / 主页",
+    "issues": [],
+    "page": {
+      "sh": 600,
+      "ch": 600,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 442,
+      "left": 44,
+      "right": 980
+    },
+    "card": null,
+    "buttons": {
+      ".scene-spot": [
+        {
+          "visible": true,
+          "text": "◈商店商店灵兽球 · 活",
+          "top": 130,
+          "bottom": 216,
+          "left": 204,
+          "right": 259,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "❖主线主线下一章：第一章",
+          "top": 96,
+          "bottom": 181,
+          "left": 298,
+          "right": 353,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚑任务任务冒险目标",
+          "top": 182,
+          "bottom": 268,
+          "left": 382,
+          "right": 437,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "✦队伍队伍出战精灵",
+          "top": 225,
+          "bottom": 311,
+          "left": 522,
+          "right": 577,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "▤图鉴图鉴1/33 已捕",
+          "top": 165,
+          "bottom": 250,
+          "left": 783,
+          "right": 839,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚔探索探索前往副本抓精灵",
+          "top": 256,
+          "bottom": 349,
+          "left": 641,
+          "right": 701,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "矮屏1024x600 / 副本选择",
+    "issues": [],
+    "page": {
+      "sh": 600,
+      "ch": 600,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 442,
+      "left": 44,
+      "right": 980
+    },
+    "card": null,
+    "buttons": {
+      ".ds-card": [
+        {
+          "visible": true,
+          "text": "01微风草原新手区 · ",
+          "top": 213,
+          "bottom": 377,
+          "left": 68,
+          "right": 956,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "02潺潺溪谷进阶区 · ",
+          "top": 396,
+          "bottom": 560,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "03回声岩洞挑战区 · ",
+          "top": 576,
+          "bottom": 750,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "04霜寒冰原秘境区 · ",
+          "top": 766,
+          "bottom": 940,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "05熔火山地终极区 · ",
+          "top": 956,
+          "bottom": 1130,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "06妖精秘境妖精族专属 ",
+          "top": 1146,
+          "bottom": 1341,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "07雷霆道馆首领战 · ",
+          "top": 1356,
+          "bottom": 1551,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "08熔火深渊秘境区 · ",
+          "top": 1566,
+          "bottom": 1741,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "09熔火道馆首领战 · ",
+          "top": 1757,
+          "bottom": 1951,
+          "left": 68,
+          "right": 956,
+          "inFrame": false,
+          "hit": false
+        }
+      ]
+    }
+  },
+  {
+    "label": "矮屏1024x600 / 副本探索",
+    "issues": [],
+    "page": {
+      "sh": 600,
+      "ch": 600,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 442,
+      "left": 44,
+      "right": 980
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "矮屏1024x600 / 对战页",
+    "issues": [],
+    "page": {
+      "sh": 600,
+      "ch": 600,
+      "sw": 1024,
+      "cw": 1024
+    },
+    "frame": {
+      "top": 8,
+      "bottom": 442,
+      "left": 44,
+      "right": 980
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "iPad竖768x1024 / 开始页",
+    "issues": [],
+    "page": {
+      "sh": 1024,
+      "ch": 1024,
+      "sw": 768,
+      "cw": 768
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 1018,
+      "left": 0,
+      "right": 768
+    },
+    "card": {
+      "top": 373,
+      "bottom": 651,
+      "left": 184,
+      "right": 584,
+      "scrollH": 273,
+      "clientH": 273,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-card-intro .bigbtn.primary": [
+        {
+          "visible": true,
+          "text": "开始游戏",
+          "top": 560,
+          "bottom": 603,
+          "left": 264,
+          "right": 504,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "iPad竖768x1024 / 登录页",
+    "issues": [],
+    "page": {
+      "sh": 1024,
+      "ch": 1024,
+      "sw": 768,
+      "cw": 768
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 1018,
+      "left": 0,
+      "right": 768
+    },
+    "card": {
+      "top": 281,
+      "bottom": 744,
+      "left": 174,
+      "right": 594,
+      "scrollH": 459,
+      "clientH": 459,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 414,
+          "bottom": 457,
+          "left": 212,
+          "right": 382,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 414,
+          "bottom": 457,
+          "left": 386,
+          "right": 556,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "登录账号",
+          "top": 615,
+          "bottom": 663,
+          "left": 206,
+          "right": 562,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 681,
+          "bottom": 720,
+          "left": 206,
+          "right": 562,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "iPad竖768x1024 / 注册页",
+    "issues": [],
+    "page": {
+      "sh": 1024,
+      "ch": 1024,
+      "sw": 768,
+      "cw": 768
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 1018,
+      "left": 0,
+      "right": 768
+    },
+    "card": {
+      "top": 281,
+      "bottom": 744,
+      "left": 174,
+      "right": 594,
+      "scrollH": 459,
+      "clientH": 459,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 414,
+          "bottom": 457,
+          "left": 212,
+          "right": 382,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 414,
+          "bottom": 457,
+          "left": 386,
+          "right": 556,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "注册并登录",
+          "top": 615,
+          "bottom": 663,
+          "left": 206,
+          "right": 562,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 681,
+          "bottom": 720,
+          "left": 206,
+          "right": 562,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "iPad竖768x1024 / 新建角色页",
+    "issues": [],
+    "page": {
+      "sh": 1024,
+      "ch": 1024,
+      "sw": 768,
+      "cw": 768
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 1018,
+      "left": 0,
+      "right": 768
+    },
+    "card": {
+      "top": 326,
+      "bottom": 698,
+      "left": 74,
+      "right": 694,
+      "scrollH": 369,
+      "clientH": 369,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 584,
+          "bottom": 627,
+          "left": 264,
+          "right": 668,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 635,
+          "bottom": 678,
+          "left": 100,
+          "right": 668,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".role-create-grid .bigbtn": [
+        {
+          "visible": true,
+          "text": "♂ 男生",
+          "top": 532,
+          "bottom": 575,
+          "left": 264,
+          "right": 462,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "♀ 女生",
+          "top": 532,
+          "bottom": 575,
+          "left": 470,
+          "right": 668,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 584,
+          "bottom": 627,
+          "left": 264,
+          "right": 668,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "iPad竖768x1024 / 选角页",
+    "issues": [],
+    "page": {
+      "sh": 1024,
+      "ch": 1024,
+      "sw": 768,
+      "cw": 768
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 1018,
+      "left": 0,
+      "right": 768
+    },
+    "card": {
+      "top": 303,
+      "bottom": 721,
+      "left": 24,
+      "right": 744,
+      "scrollH": 415,
+      "clientH": 415,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "新建角色",
+          "top": 654,
+          "bottom": 697,
+          "left": 54,
+          "right": 380,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 654,
+          "bottom": 697,
+          "left": 389,
+          "right": 714,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-enter": [
+        {
+          "visible": true,
+          "text": "进入游戏",
+          "top": 532,
+          "bottom": 575,
+          "left": 73,
+          "right": 695,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-del": [
+        {
+          "visible": true,
+          "text": "删除角色",
+          "top": 583,
+          "bottom": 613,
+          "left": 73,
+          "right": 695,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "iPad竖768x1024 / 主页",
+    "issues": [],
+    "page": {
+      "sh": 1024,
+      "ch": 1024,
+      "sw": 768,
+      "cw": 768
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 901,
+      "left": 0,
+      "right": 768
+    },
+    "card": null,
+    "buttons": {
+      ".scene-spot": [
+        {
+          "visible": true,
+          "text": "◈商店商店灵兽球 · 活",
+          "top": 313,
+          "bottom": 379,
+          "left": 133,
+          "right": 176,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "❖主线主线下一章：第一章",
+          "top": 242,
+          "bottom": 308,
+          "left": 209,
+          "right": 252,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚑任务任务冒险目标",
+          "top": 420,
+          "bottom": 486,
+          "left": 278,
+          "right": 321,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "✦队伍队伍出战精灵",
+          "top": 510,
+          "bottom": 576,
+          "left": 393,
+          "right": 436,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "▤图鉴图鉴1/33 已捕",
+          "top": 385,
+          "bottom": 451,
+          "left": 608,
+          "right": 651,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚔探索探索前往副本抓精灵",
+          "top": 578,
+          "bottom": 650,
+          "left": 491,
+          "right": 537,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "iPad竖768x1024 / 副本选择",
+    "issues": [],
+    "page": {
+      "sh": 1024,
+      "ch": 1024,
+      "sw": 768,
+      "cw": 768
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 901,
+      "left": 0,
+      "right": 768
+    },
+    "card": null,
+    "buttons": {
+      ".ds-card": [
+        {
+          "visible": true,
+          "text": "01微风草原新手区 · ",
+          "top": 167,
+          "bottom": 293,
+          "left": 19,
+          "right": 749,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "02潺潺溪谷进阶区 · ",
+          "top": 305,
+          "bottom": 431,
+          "left": 19,
+          "right": 749,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "03回声岩洞挑战区 · ",
+          "top": 443,
+          "bottom": 578,
+          "left": 19,
+          "right": 749,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "04霜寒冰原秘境区 · ",
+          "top": 590,
+          "bottom": 725,
+          "left": 19,
+          "right": 749,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "05熔火山地终极区 · ",
+          "top": 737,
+          "bottom": 872,
+          "left": 19,
+          "right": 749,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "06妖精秘境妖精族专属 ",
+          "top": 884,
+          "bottom": 1019,
+          "left": 19,
+          "right": 749,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "07雷霆道馆首领战 · ",
+          "top": 1031,
+          "bottom": 1166,
+          "left": 19,
+          "right": 749,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "08熔火深渊秘境区 · ",
+          "top": 1178,
+          "bottom": 1313,
+          "left": 19,
+          "right": 749,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "09熔火道馆首领战 · ",
+          "top": 1325,
+          "bottom": 1475,
+          "left": 19,
+          "right": 749,
+          "inFrame": false,
+          "hit": false
+        }
+      ]
+    }
+  },
+  {
+    "label": "iPad竖768x1024 / 副本探索",
+    "issues": [],
+    "page": {
+      "sh": 1024,
+      "ch": 1024,
+      "sw": 768,
+      "cw": 768
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 901,
+      "left": 0,
+      "right": 768
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "iPad竖768x1024 / 对战页",
+    "issues": [],
+    "page": {
+      "sh": 1024,
+      "ch": 1024,
+      "sw": 768,
+      "cw": 768
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 901,
+      "left": 0,
+      "right": 768
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "横屏手机812x375 / 开始页",
+    "issues": [],
+    "page": {
+      "sh": 375,
+      "ch": 375,
+      "sw": 812,
+      "cw": 812
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 369,
+      "left": 0,
+      "right": 812
+    },
+    "card": {
+      "top": 49,
+      "bottom": 326,
+      "left": 206,
+      "right": 606,
+      "scrollH": 273,
+      "clientH": 273,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-card-intro .bigbtn.primary": [
+        {
+          "visible": true,
+          "text": "开始游戏",
+          "top": 235,
+          "bottom": 278,
+          "left": 286,
+          "right": 526,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "横屏手机812x375 / 登录页",
+    "issues": [],
+    "page": {
+      "sh": 375,
+      "ch": 375,
+      "sw": 812,
+      "cw": 812
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 369,
+      "left": 0,
+      "right": 812
+    },
+    "card": {
+      "top": 50,
+      "bottom": 325,
+      "left": 196,
+      "right": 616,
+      "scrollH": 271,
+      "clientH": 271,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 125,
+          "bottom": 154,
+          "left": 220,
+          "right": 404,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 125,
+          "bottom": 154,
+          "left": 408,
+          "right": 592,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "登录账号",
+          "top": 242,
+          "bottom": 276,
+          "left": 216,
+          "right": 596,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 282,
+          "bottom": 313,
+          "left": 216,
+          "right": 596,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "横屏手机812x375 / 注册页",
+    "issues": [],
+    "page": {
+      "sh": 375,
+      "ch": 375,
+      "sw": 812,
+      "cw": 812
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 369,
+      "left": 0,
+      "right": 812
+    },
+    "card": {
+      "top": 50,
+      "bottom": 325,
+      "left": 196,
+      "right": 616,
+      "scrollH": 271,
+      "clientH": 271,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 125,
+          "bottom": 154,
+          "left": 220,
+          "right": 404,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 125,
+          "bottom": 154,
+          "left": 408,
+          "right": 592,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "注册并登录",
+          "top": 242,
+          "bottom": 276,
+          "left": 216,
+          "right": 596,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 282,
+          "bottom": 313,
+          "left": 216,
+          "right": 596,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "横屏手机812x375 / 新建角色页",
+    "issues": [],
+    "page": {
+      "sh": 375,
+      "ch": 375,
+      "sw": 812,
+      "cw": 812
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 369,
+      "left": 0,
+      "right": 812
+    },
+    "card": {
+      "top": 42,
+      "bottom": 333,
+      "left": 96,
+      "right": 716,
+      "scrollH": 287,
+      "clientH": 287,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 243,
+          "bottom": 274,
+          "left": 258,
+          "right": 678,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 278,
+          "bottom": 321,
+          "left": 98,
+          "right": 678,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".role-create-grid .bigbtn": [
+        {
+          "visible": true,
+          "text": "♂ 男生",
+          "top": 205,
+          "bottom": 236,
+          "left": 258,
+          "right": 464,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "♀ 女生",
+          "top": 205,
+          "bottom": 236,
+          "left": 472,
+          "right": 678,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 243,
+          "bottom": 274,
+          "left": 258,
+          "right": 678,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "横屏手机812x375 / 选角页",
+    "issues": [],
+    "page": {
+      "sh": 375,
+      "ch": 375,
+      "sw": 812,
+      "cw": 812
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 369,
+      "left": 0,
+      "right": 812
+    },
+    "card": {
+      "top": 35,
+      "bottom": 340,
+      "left": 46,
+      "right": 766,
+      "scrollH": 301,
+      "clientH": 301,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "新建角色",
+          "top": 297,
+          "bottom": 328,
+          "left": 66,
+          "right": 402,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 297,
+          "bottom": 328,
+          "left": 411,
+          "right": 746,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-enter": [
+        {
+          "visible": true,
+          "text": "进入游戏",
+          "top": 197,
+          "bottom": 240,
+          "left": 79,
+          "right": 733,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-del": [
+        {
+          "visible": true,
+          "text": "删除角色",
+          "top": 248,
+          "bottom": 278,
+          "left": 79,
+          "right": 733,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "横屏手机812x375 / 主页",
+    "issues": [],
+    "page": {
+      "sh": 375,
+      "ch": 375,
+      "sw": 812,
+      "cw": 812
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 369,
+      "left": 0,
+      "right": 812
+    },
+    "card": null,
+    "buttons": {
+      ".scene-spot": [
+        {
+          "visible": true,
+          "text": "◈商店商店灵兽球 · 活",
+          "top": 111,
+          "bottom": 177,
+          "left": 142,
+          "right": 185,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "❖主线主线下一章：第一章",
+          "top": 82,
+          "bottom": 148,
+          "left": 223,
+          "right": 266,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚑任务任务冒险目标",
+          "top": 155,
+          "bottom": 221,
+          "left": 295,
+          "right": 338,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "✦队伍队伍出战精灵",
+          "top": 191,
+          "bottom": 257,
+          "left": 417,
+          "right": 460,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "▤图鉴图鉴1/33 已捕",
+          "top": 140,
+          "bottom": 206,
+          "left": 644,
+          "right": 687,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚔探索探索前往副本抓精灵",
+          "top": 216,
+          "bottom": 288,
+          "left": 521,
+          "right": 567,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "横屏手机812x375 / 副本选择",
+    "issues": [],
+    "page": {
+      "sh": 375,
+      "ch": 375,
+      "sw": 812,
+      "cw": 812
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 369,
+      "left": 0,
+      "right": 812
+    },
+    "card": null,
+    "buttons": {
+      ".ds-card": [
+        {
+          "visible": true,
+          "text": "01微风草原新手区 · ",
+          "top": 164,
+          "bottom": 290,
+          "left": 19,
+          "right": 793,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "02潺潺溪谷进阶区 · ",
+          "top": 305,
+          "bottom": 431,
+          "left": 19,
+          "right": 793,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "03回声岩洞挑战区 · ",
+          "top": 443,
+          "bottom": 578,
+          "left": 19,
+          "right": 793,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "04霜寒冰原秘境区 · ",
+          "top": 590,
+          "bottom": 725,
+          "left": 19,
+          "right": 793,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "05熔火山地终极区 · ",
+          "top": 737,
+          "bottom": 872,
+          "left": 19,
+          "right": 793,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "06妖精秘境妖精族专属 ",
+          "top": 884,
+          "bottom": 1019,
+          "left": 19,
+          "right": 793,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "07雷霆道馆首领战 · ",
+          "top": 1031,
+          "bottom": 1166,
+          "left": 19,
+          "right": 793,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "08熔火深渊秘境区 · ",
+          "top": 1178,
+          "bottom": 1313,
+          "left": 19,
+          "right": 793,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "09熔火道馆首领战 · ",
+          "top": 1325,
+          "bottom": 1460,
+          "left": 19,
+          "right": 793,
+          "inFrame": false,
+          "hit": false
+        }
+      ]
+    }
+  },
+  {
+    "label": "横屏手机812x375 / 副本探索",
+    "issues": [],
+    "page": {
+      "sh": 375,
+      "ch": 375,
+      "sw": 812,
+      "cw": 812
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 369,
+      "left": 0,
+      "right": 812
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "横屏手机812x375 / 对战页",
+    "issues": [],
+    "page": {
+      "sh": 375,
+      "ch": 375,
+      "sw": 812,
+      "cw": 812
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 369,
+      "left": 0,
+      "right": 812
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "手机390x844 / 开始页",
+    "issues": [],
+    "page": {
+      "sh": 844,
+      "ch": 844,
+      "sw": 390,
+      "cw": 390
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 838,
+      "left": 0,
+      "right": 390
+    },
+    "card": {
+      "top": 308,
+      "bottom": 536,
+      "left": 13,
+      "right": 377,
+      "scrollH": 225,
+      "clientH": 225,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-card-intro .bigbtn.primary": [
+        {
+          "visible": true,
+          "text": "开始游戏",
+          "top": 453,
+          "bottom": 497,
+          "left": 75,
+          "right": 315,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "手机390x844 / 登录页",
+    "issues": [],
+    "page": {
+      "sh": 844,
+      "ch": 844,
+      "sw": 390,
+      "cw": 390
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 838,
+      "left": 0,
+      "right": 390
+    },
+    "card": {
+      "top": 188,
+      "bottom": 657,
+      "left": 13,
+      "right": 377,
+      "scrollH": 465,
+      "clientH": 465,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 321,
+          "bottom": 365,
+          "left": 51,
+          "right": 193,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 321,
+          "bottom": 365,
+          "left": 197,
+          "right": 339,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "登录账号",
+          "top": 523,
+          "bottom": 571,
+          "left": 45,
+          "right": 345,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 589,
+          "bottom": 633,
+          "left": 45,
+          "right": 345,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "手机390x844 / 注册页",
+    "issues": [],
+    "page": {
+      "sh": 844,
+      "ch": 844,
+      "sw": 390,
+      "cw": 390
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 838,
+      "left": 0,
+      "right": 390
+    },
+    "card": {
+      "top": 188,
+      "bottom": 657,
+      "left": 13,
+      "right": 377,
+      "scrollH": 465,
+      "clientH": 465,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 321,
+          "bottom": 365,
+          "left": 51,
+          "right": 193,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 321,
+          "bottom": 365,
+          "left": 197,
+          "right": 339,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "注册并登录",
+          "top": 523,
+          "bottom": 571,
+          "left": 45,
+          "right": 345,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 589,
+          "bottom": 633,
+          "left": 45,
+          "right": 345,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "手机390x844 / 新建角色页",
+    "issues": [],
+    "page": {
+      "sh": 844,
+      "ch": 844,
+      "sw": 390,
+      "cw": 390
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 838,
+      "left": 0,
+      "right": 390
+    },
+    "card": {
+      "top": 180,
+      "bottom": 664,
+      "left": 9,
+      "right": 381,
+      "scrollH": 480,
+      "clientH": 480,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 560,
+          "bottom": 604,
+          "left": 27,
+          "right": 363,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 604,
+          "bottom": 648,
+          "left": 65,
+          "right": 325,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".role-create-grid .bigbtn": [
+        {
+          "visible": true,
+          "text": "♂ 男生",
+          "top": 507,
+          "bottom": 551,
+          "left": 27,
+          "right": 191,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "♀ 女生",
+          "top": 507,
+          "bottom": 551,
+          "left": 199,
+          "right": 363,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 560,
+          "bottom": 604,
+          "left": 27,
+          "right": 363,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "手机390x844 / 选角页",
+    "issues": [],
+    "page": {
+      "sh": 844,
+      "ch": 844,
+      "sw": 390,
+      "cw": 390
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 838,
+      "left": 0,
+      "right": 390
+    },
+    "card": {
+      "top": 203,
+      "bottom": 641,
+      "left": 9,
+      "right": 381,
+      "scrollH": 434,
+      "clientH": 434,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "新建角色",
+          "top": 573,
+          "bottom": 617,
+          "left": 39,
+          "right": 191,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 573,
+          "bottom": 617,
+          "left": 200,
+          "right": 351,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-enter": [
+        {
+          "visible": true,
+          "text": "进入游戏",
+          "top": 452,
+          "bottom": 496,
+          "left": 58,
+          "right": 332,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-del": [
+        {
+          "visible": true,
+          "text": "删除角色",
+          "top": 504,
+          "bottom": 534,
+          "left": 58,
+          "right": 332,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "手机390x844 / 主页",
+    "issues": [],
+    "page": {
+      "sh": 844,
+      "ch": 844,
+      "sw": 390,
+      "cw": 390
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 728,
+      "left": 0,
+      "right": 390
+    },
+    "card": null,
+    "buttons": {
+      ".scene-spot": [
+        {
+          "visible": true,
+          "text": "◈商店商店灵兽球 · 活",
+          "top": 248,
+          "bottom": 313,
+          "left": 59,
+          "right": 99,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "❖主线主线下一章：第一章",
+          "top": 191,
+          "bottom": 256,
+          "left": 97,
+          "right": 137,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚑任务任务冒险目标",
+          "top": 335,
+          "bottom": 400,
+          "left": 132,
+          "right": 172,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "✦队伍队伍出战精灵",
+          "top": 407,
+          "bottom": 472,
+          "left": 191,
+          "right": 231,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "▤图鉴图鉴1/33 已捕",
+          "top": 306,
+          "bottom": 371,
+          "left": 299,
+          "right": 339,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚔探索探索前往副本抓精灵",
+          "top": 461,
+          "bottom": 532,
+          "left": 238,
+          "right": 284,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "手机390x844 / 副本选择",
+    "issues": [],
+    "page": {
+      "sh": 844,
+      "ch": 844,
+      "sw": 390,
+      "cw": 390
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 728,
+      "left": 0,
+      "right": 390
+    },
+    "card": null,
+    "buttons": {
+      ".ds-card": [
+        {
+          "visible": true,
+          "text": "01微风草原新手区 · ",
+          "top": 145,
+          "bottom": 271,
+          "left": 19,
+          "right": 371,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "02潺潺溪谷进阶区 · ",
+          "top": 283,
+          "bottom": 409,
+          "left": 19,
+          "right": 371,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "03回声岩洞挑战区 · ",
+          "top": 421,
+          "bottom": 565,
+          "left": 19,
+          "right": 371,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "04霜寒冰原秘境区 · ",
+          "top": 577,
+          "bottom": 721,
+          "left": 19,
+          "right": 371,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "05熔火山地终极区 · ",
+          "top": 733,
+          "bottom": 877,
+          "left": 19,
+          "right": 371,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "06妖精秘境妖精族专属 ",
+          "top": 889,
+          "bottom": 1033,
+          "left": 19,
+          "right": 371,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "07雷霆道馆首领战 · ",
+          "top": 1045,
+          "bottom": 1189,
+          "left": 19,
+          "right": 371,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "08熔火深渊秘境区 · ",
+          "top": 1201,
+          "bottom": 1345,
+          "left": 19,
+          "right": 371,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "09熔火道馆首领战 · ",
+          "top": 1357,
+          "bottom": 1501,
+          "left": 19,
+          "right": 371,
+          "inFrame": false,
+          "hit": false
+        }
+      ]
+    }
+  },
+  {
+    "label": "手机390x844 / 副本探索",
+    "issues": [],
+    "page": {
+      "sh": 844,
+      "ch": 844,
+      "sw": 390,
+      "cw": 390
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 728,
+      "left": 0,
+      "right": 390
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "手机390x844 / 对战页",
+    "issues": [],
+    "page": {
+      "sh": 844,
+      "ch": 844,
+      "sw": 390,
+      "cw": 390
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 728,
+      "left": 0,
+      "right": 390
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "小手机375x667 / 开始页",
+    "issues": [],
+    "page": {
+      "sh": 667,
+      "ch": 667,
+      "sw": 375,
+      "cw": 375
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 661,
+      "left": 0,
+      "right": 375
+    },
+    "card": {
+      "top": 219,
+      "bottom": 448,
+      "left": 12,
+      "right": 363,
+      "scrollH": 225,
+      "clientH": 225,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-card-intro .bigbtn.primary": [
+        {
+          "visible": true,
+          "text": "开始游戏",
+          "top": 365,
+          "bottom": 409,
+          "left": 67,
+          "right": 307,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "小手机375x667 / 登录页",
+    "issues": [],
+    "page": {
+      "sh": 667,
+      "ch": 667,
+      "sw": 375,
+      "cw": 375
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 661,
+      "left": 0,
+      "right": 375
+    },
+    "card": {
+      "top": 99,
+      "bottom": 568,
+      "left": 12,
+      "right": 363,
+      "scrollH": 465,
+      "clientH": 465,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 232,
+          "bottom": 276,
+          "left": 50,
+          "right": 185,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 232,
+          "bottom": 276,
+          "left": 189,
+          "right": 325,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "登录账号",
+          "top": 434,
+          "bottom": 482,
+          "left": 44,
+          "right": 331,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 500,
+          "bottom": 544,
+          "left": 44,
+          "right": 331,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "小手机375x667 / 注册页",
+    "issues": [],
+    "page": {
+      "sh": 667,
+      "ch": 667,
+      "sw": 375,
+      "cw": 375
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 661,
+      "left": 0,
+      "right": 375
+    },
+    "card": {
+      "top": 99,
+      "bottom": 568,
+      "left": 12,
+      "right": 363,
+      "scrollH": 465,
+      "clientH": 465,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-mode .bigbtn": [
+        {
+          "visible": true,
+          "text": "登录",
+          "top": 232,
+          "bottom": 276,
+          "left": 50,
+          "right": 185,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "注册",
+          "top": 232,
+          "bottom": 276,
+          "left": 189,
+          "right": 325,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "注册并登录",
+          "top": 434,
+          "bottom": 482,
+          "left": 44,
+          "right": 331,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "返回",
+          "top": 500,
+          "bottom": 544,
+          "left": 44,
+          "right": 331,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "小手机375x667 / 新建角色页",
+    "issues": [],
+    "page": {
+      "sh": 667,
+      "ch": 667,
+      "sw": 375,
+      "cw": 375
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 661,
+      "left": 0,
+      "right": 375
+    },
+    "card": {
+      "top": 92,
+      "bottom": 575,
+      "left": 8,
+      "right": 367,
+      "scrollH": 480,
+      "clientH": 480,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".account-submit": [
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 471,
+          "bottom": 515,
+          "left": 26,
+          "right": 349,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 515,
+          "bottom": 559,
+          "left": 57,
+          "right": 317,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".role-create-grid .bigbtn": [
+        {
+          "visible": true,
+          "text": "♂ 男生",
+          "top": 418,
+          "bottom": 462,
+          "left": 26,
+          "right": 183,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "♀ 女生",
+          "top": 418,
+          "bottom": 462,
+          "left": 191,
+          "right": 349,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "创建并进入",
+          "top": 471,
+          "bottom": 515,
+          "left": 26,
+          "right": 349,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "小手机375x667 / 选角页",
+    "issues": [],
+    "page": {
+      "sh": 667,
+      "ch": 667,
+      "sw": 375,
+      "cw": 375
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 661,
+      "left": 0,
+      "right": 375
+    },
+    "card": {
+      "top": 114,
+      "bottom": 553,
+      "left": 8,
+      "right": 367,
+      "scrollH": 434,
+      "clientH": 434,
+      "overflowY": "auto",
+      "truncated": false,
+      "inFrame": true
+    },
+    "buttons": {
+      ".title-actions-row .bigbtn": [
+        {
+          "visible": true,
+          "text": "新建角色",
+          "top": 485,
+          "bottom": 529,
+          "left": 38,
+          "right": 183,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "切换账号",
+          "top": 485,
+          "bottom": 529,
+          "left": 192,
+          "right": 337,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-enter": [
+        {
+          "visible": true,
+          "text": "进入游戏",
+          "top": 364,
+          "bottom": 408,
+          "left": 57,
+          "right": 318,
+          "inFrame": true,
+          "hit": true
+        }
+      ],
+      ".char-del": [
+        {
+          "visible": true,
+          "text": "删除角色",
+          "top": 416,
+          "bottom": 446,
+          "left": 57,
+          "right": 318,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "小手机375x667 / 主页",
+    "issues": [],
+    "page": {
+      "sh": 667,
+      "ch": 667,
+      "sw": 375,
+      "cw": 375
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 551,
+      "left": 0,
+      "right": 375
+    },
+    "card": null,
+    "buttons": {
+      ".scene-spot": [
+        {
+          "visible": true,
+          "text": "◈商店商店灵兽球 · 活",
+          "top": 181,
+          "bottom": 246,
+          "left": 56,
+          "right": 96,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "❖主线主线下一章：第一章",
+          "top": 137,
+          "bottom": 202,
+          "left": 93,
+          "right": 133,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚑任务任务冒险目标",
+          "top": 246,
+          "bottom": 311,
+          "left": 126,
+          "right": 166,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "✦队伍队伍出战精灵",
+          "top": 300,
+          "bottom": 365,
+          "left": 182,
+          "right": 222,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "▤图鉴图鉴1/33 已捕",
+          "top": 224,
+          "bottom": 289,
+          "left": 287,
+          "right": 327,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "⚔探索探索前往副本抓精灵",
+          "top": 341,
+          "bottom": 412,
+          "left": 228,
+          "right": 274,
+          "inFrame": true,
+          "hit": true
+        }
+      ]
+    }
+  },
+  {
+    "label": "小手机375x667 / 副本选择",
+    "issues": [],
+    "page": {
+      "sh": 667,
+      "ch": 667,
+      "sw": 375,
+      "cw": 375
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 551,
+      "left": 0,
+      "right": 375
+    },
+    "card": null,
+    "buttons": {
+      ".ds-card": [
+        {
+          "visible": true,
+          "text": "01微风草原新手区 · ",
+          "top": 145,
+          "bottom": 271,
+          "left": 19,
+          "right": 356,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "02潺潺溪谷进阶区 · ",
+          "top": 280,
+          "bottom": 406,
+          "left": 19,
+          "right": 356,
+          "inFrame": true,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "03回声岩洞挑战区 · ",
+          "top": 421,
+          "bottom": 565,
+          "left": 19,
+          "right": 356,
+          "inFrame": false,
+          "hit": true
+        },
+        {
+          "visible": true,
+          "text": "04霜寒冰原秘境区 · ",
+          "top": 577,
+          "bottom": 721,
+          "left": 19,
+          "right": 356,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "05熔火山地终极区 · ",
+          "top": 733,
+          "bottom": 877,
+          "left": 19,
+          "right": 356,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "06妖精秘境妖精族专属 ",
+          "top": 889,
+          "bottom": 1033,
+          "left": 19,
+          "right": 356,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "07雷霆道馆首领战 · ",
+          "top": 1045,
+          "bottom": 1189,
+          "left": 19,
+          "right": 356,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "08熔火深渊秘境区 · ",
+          "top": 1201,
+          "bottom": 1345,
+          "left": 19,
+          "right": 356,
+          "inFrame": false,
+          "hit": false
+        },
+        {
+          "visible": true,
+          "text": "09熔火道馆首领战 · ",
+          "top": 1357,
+          "bottom": 1501,
+          "left": 19,
+          "right": 356,
+          "inFrame": false,
+          "hit": false
+        }
+      ]
+    }
+  },
+  {
+    "label": "小手机375x667 / 副本探索",
+    "issues": [],
+    "page": {
+      "sh": 667,
+      "ch": 667,
+      "sw": 375,
+      "cw": 375
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 551,
+      "left": 0,
+      "right": 375
+    },
+    "card": null,
+    "buttons": {}
+  },
+  {
+    "label": "小手机375x667 / 对战页",
+    "issues": [],
+    "page": {
+      "sh": 667,
+      "ch": 667,
+      "sw": 375,
+      "cw": 375
+    },
+    "frame": {
+      "top": 6,
+      "bottom": 551,
+      "left": 0,
+      "right": 375
+    },
+    "card": null,
+    "buttons": {}
+  }
+]

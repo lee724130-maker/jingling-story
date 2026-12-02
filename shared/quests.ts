@@ -9,6 +9,10 @@ export interface QuestReward {
   ball?: number;
   ball_good?: number;
   ball_best?: number;
+  /** 妖精球系：妖精族剧情奖励（需妖精球对症） */
+  fairy_ball?: number;
+  fairy_ball_good?: number;
+  fairy_ball_best?: number;
   herb?: number;
 }
 

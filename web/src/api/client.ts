@@ -21,6 +21,12 @@ export const api = {
   /** 账号 token：账号级接口（角色列表/新建/选择）用它，不随角色切换改变 */
   setAccountToken(token: string) { localStorage.setItem(ACCOUNT_TOKEN_KEY, token); },
   getAccountToken() { return localStorage.getItem(ACCOUNT_TOKEN_KEY) || ''; },
+  /** 用账号 token 换回账号信息（刷新后恢复登录态用；token 失效会抛 401） */
+  async accountMe(): Promise<{ uid: number; username: string }> {
+    const r = await request<{ uid: number; username: string }>('/api/auth/me', {}, ACCOUNT_TOKEN_KEY);
+    if (r.code !== 0) throw new Error(r.message);
+    return r.data;
+  },
 
   /** 注册账号：返回账号 token，此时账号下还没有角色 */
   async register(username: string, password: string): Promise<LoginResult> {

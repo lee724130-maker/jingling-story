@@ -2,7 +2,7 @@
 
 export type ElementType = 'fire' | 'water' | 'wood' | 'thunder' | 'rock' | 'wind' | 'normal';
 export type Gender = 'male' | 'female' | 'unknown';
-/** 精灵种族：灵兽种（现有 18 只）/ 妖精种（新增 9 只），决定哪种球对症 */
+/** 精灵种族：灵兽种（15 只）/ 妖精种（9 只）/ 道馆世代（9 只），决定哪种球对症 */
 export type Race = 'beast' | 'fairy';
 /** 6 种球的道具 id：灵兽球系 3 档 + 妖精球系 3 档 */
 export type BallId = 'ball' | 'ball_good' | 'ball_best' | 'fairy_ball' | 'fairy_ball_good' | 'fairy_ball_best';
@@ -130,7 +130,7 @@ export interface QuestClaimDto { questId: string; }
 /** 任务领取返回 */
 export interface QuestClaimResult {
   questId: string;
-  reward: { coins?: number; ball?: number; herb?: number };
+  reward: import('./quests').QuestReward;
   version: number;
   data: SaveData;
 }
@@ -139,7 +139,7 @@ export interface QuestClaimResult {
 export interface StoryAdvanceDto { chapterId: string; }
 export interface StoryAdvanceResult {
   chapterId: string;
-  reward: { coins?: number; ball?: number; herb?: number };
+  reward: import('./quests').QuestReward;
   version: number;
   data: SaveData;
 }

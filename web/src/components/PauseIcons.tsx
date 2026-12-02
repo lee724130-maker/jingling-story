@@ -1,7 +1,7 @@
 import React from 'react';
 
 export type PauseIconName =
-  | 'profile' | 'team' | 'bag' | 'dex' | 'story' | 'quest'
+  | 'profile' | 'team' | 'bag' | 'dex' | 'story' | 'world' | 'quest'
   | 'achievement' | 'shop' | 'save' | 'help'
   | 'audioOn' | 'audioOff' | 'volume' | 'close' | 'exit' | 'pause';
 
@@ -35,6 +35,11 @@ export default function PauseIcon({ name, className }: { name: PauseIconName; cl
         return <>
           <path d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z" />
           <path d="M8 9h8M8 13h8M8 17h5" />
+        </>;
+      case 'world':
+        return <>
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M3.5 12h17M12 3.5c2.3 2.3 3.5 5.2 3.5 8.5S14.3 18.2 12 20.5C9.7 18.2 8.5 15.3 8.5 12S9.7 5.8 12 3.5z" />
         </>;
       case 'quest':
         return <>

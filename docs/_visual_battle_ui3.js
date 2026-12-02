@@ -121,14 +121,23 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     if (b) { b.locked = false; b.mode = 'main'; }
     g.useSkill(0);
   });
-  await sleep(80);
-  const cast = await page.evaluate(() => {
-    const scene = document.querySelector('.battle-scene');
-    const active = document.querySelector('.skill-btn.skill-casting');
-    const banner = document.querySelector('.skill-banner');
-    return { scene: !!scene && scene.classList.contains('scene-casting'), skill: !!active, name: active?.textContent || '',
-      bannerType: banner?.getAttribute('data-type') || '',
-      bannerAfter: banner ? getComputedStyle(banner, '::after').content : '' };
+  // 施法态窗口很短（~0.6s），敌方反击定时器可能提前清掉 skillFx；
+  // 用短轮询捕获 first-seen 快照，避免固定 sleep 恰好错过窗口造成偶发失败。
+  const cast = await page.evaluate(async () => {
+    const snap = () => {
+      const scene = document.querySelector('.battle-scene');
+      const active = document.querySelector('.skill-btn.skill-casting');
+      const banner = document.querySelector('.skill-banner');
+      return { scene: !!scene && scene.classList.contains('scene-casting'), skill: !!active, name: active?.textContent || '',
+        bannerType: banner?.getAttribute('data-type') || '',
+        bannerAfter: banner ? getComputedStyle(banner, '::after').content : '' };
+    };
+    for (let i = 0; i < 30; i++) {
+      const s = snap();
+      if (s.scene && s.skill && s.bannerType) return s;
+      await new Promise(r => setTimeout(r, 10));
+    }
+    return snap();
   });
   check('释放技能时场景进入施法脉冲态', cast.scene, cast);
   check('释放技能时对应技能键高亮', cast.skill, cast);

@@ -298,6 +298,8 @@ export function grantExp(m: Monster, amount: number): { exp: number; events: Exp
     if (evo && m.level >= evo.lv) {
       const before = MONSTERS[m.species].name;
       m.species = evo.to; m.skills = [...MONSTERS[m.species].skills];
+      // 进化后技能池变化（2→3/4 条），必须同步重置 PP，否则新增技能槽 pp 为 undefined
+      refillPp(m);
       const old2 = m.maxHp; m.maxHp = maxHpFor(m.species, m.level, m.iv, m.nature); m.hp += (m.maxHp - old2);
       events.push({ type: 'evolve', from: m.species, to: evo.to, text: `${before} 进化成了 ${MONSTERS[m.species].name}！` });
     }

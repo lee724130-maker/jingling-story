@@ -1,6 +1,7 @@
-/* 主线剧情专项 E2E
+/* 主线剧情专项 E2E（12 章）
  * 验证：章节列表渲染 / 未解锁章节服务端拒绝 / 阅读首章对话播放 / 读完发奖+flag写入 /
- *       重复阅读拒绝 / 注入存档后解锁后续章节 / 无页面错误 */
+ *       重复阅读拒绝 / 注入存档后解锁后续章节 / 妖精续章权威发奖 / 无页面错误
+ * 标记：STORY 12 CHAPTERS E2E */
 const { chromium } = require('../tools/playwright-core');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const R = [];
@@ -53,9 +54,9 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
       titles: cards.map(c => c.querySelector('.story-title')?.textContent)
     };
   });
-  check('剧情面板显示 10 章（含熔火续章）', list.total === 10, { total: list.total });
-  check('选宠后第 1 章可阅读', list.ready === 1 && list.locked === 9, { ready: list.ready, locked: list.locked });
-  check('章节标题完整显示', list.titles.length === 10 && list.titles.every(Boolean), { titles: list.titles });
+  check('剧情面板显示 12 章（含妖精秘境续章）', list.total === 12, { total: list.total });
+  check('选宠后第 1 章可阅读', list.ready === 1 && list.locked === 11, { ready: list.ready, locked: list.locked });
+  check('章节标题完整显示', list.titles.length === 12 && list.titles.every(Boolean), { titles: list.titles });
 
   // 服务端权威：直接调 API 阅读未解锁章节（growth 需 Lv10），应被拒
   const lockR = await page.evaluate(async () => {
@@ -130,6 +131,41 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     };
   });
   check('步数达标后第二章解锁（2 章可阅读态）', after.ready === 1 && after.read === 1, after);
+
+  // 12 章服务端权威：注入已读 flag 与妖精族图鉴，验证 11/12 章解锁与妖精球奖励
+  const tail = await page.evaluate(async () => {
+    const token = localStorage.getItem('jingling_token');
+    const post = (path, body) => fetch(path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify(body)
+    }).then(r => r.json());
+    const me = await fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + token } }).then(r => r.json());
+    const charToken = me.data && me.data.token ? me.data.token : token;
+    const flags = ['awaken', 'first_trail', 'first_win', 'bonds', 'growth', 'horizon', 'dojo_call',
+      'dojo_triumph', 'ember_call', 'flame_triumph'].map(id => 'story:' + id + ':read');
+    flags.push('boss:thunder_dojo:cleared', 'boss:flame_dojo:cleared');
+    const save = await fetch('/api/player/save', { headers: { Authorization: 'Bearer ' + charToken } }).then(r => r.json());
+    const data = save.data.data;
+    data.progress.flags = [...new Set([...data.progress.flags, ...flags])];
+    data.pokedex.caught = [...new Set([...data.pokedex.caught, 19, 20, 25])];
+    const put = await fetch('/api/player/save', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + charToken },
+      body: JSON.stringify({ data, version: save.data.version })
+    }).then(r => r.json());
+    const ch11 = await post('/api/game/story/advance', { chapterId: 'fairy_call' });
+    const ch12 = await post('/api/game/story/advance', { chapterId: 'starlight_vow' });
+    const dup11 = await post('/api/game/story/advance', { chapterId: 'fairy_call' });
+    return {
+      putOk: !!put && put.code === 0,
+      ch11: ch11.code === 0 && ch11.data.reward.fairy_ball_good === 4,
+      ch12: ch12.code === 0 && ch12.data.reward.fairy_ball_best === 5,
+      dup11: dup11.code === 3003
+    };
+  });
+  check('注入 12 章前置存档成功', tail.putOk, tail);
+  check('第十一章解锁并发放高级妖球×4', tail.ch11, tail);
+  check('第十二章解锁并发放顶级妖球×5', tail.ch12, tail);
+  check('妖精续章防重复阅读', tail.dup11, tail);
   check('无页面运行时错误', errors.length === 0, { errors: errors.slice(0, 3) });
 
   console.log('\n=== STORY E2E ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');

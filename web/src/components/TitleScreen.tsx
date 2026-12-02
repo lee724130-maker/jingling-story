@@ -28,6 +28,7 @@ export default function TitleScreen({ characters, account, onAccountSubmit, onPi
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const compat = new URLSearchParams(window.location.search).has('autostart');
 
   useEffect(() => {
@@ -74,21 +75,27 @@ export default function TitleScreen({ characters, account, onAccountSubmit, onPi
     <div className="overlay center title-screen">
       <div className={'title-card title-card-' + view + (view === 'select' ? ' title-card-wide' : '')}>
         {view === 'intro' && <>
-          <div className="title-emblem">灵</div>
-          <h1>精灵物语</h1>
-          <p className="tagline">捕获 · 培养 · 进化 · 探索</p>
+          <div className="title-brand">
+            <div className="title-emblem">灵</div>
+            <div className="title-brand-text">
+              <h1>精灵物语</h1>
+              <p className="tagline">晴空之下 · 万物有灵</p>
+            </div>
+          </div>
+          <div className="title-divider"><i />初见 · 青芽村<i /></div>
+          <p className="title-lead">在山与海之间，遇见你的第一只伙伴。<br />捕获、培养、进化，写下属于你的冒险手记。</p>
           <div className="title-actions">
             <button className="bigbtn primary" onClick={() => setView('account')}>开始游戏</button>
           </div>
-          <p className="title-note">使用账号登录后，才能创建和游玩自己的角色<br />原创 IP · 男女双形象 · 服务端存档</p>
+          <p className="title-note">原创 IP · 男女双形象 · 手绘冒险</p>
         </>}
 
         {view === 'account' && <>
           <div className="account-head">
-            <div className="title-emblem">灵</div>
+            <div className="title-emblem small">灵</div>
             <div className="account-head-text">
               <h2 className="title-subtitle">账号登录 / 注册</h2>
-              <p className="title-select-note">不同账号拥有各自独立的角色与存档。</p>
+              <p className="title-select-note">登录后自动记住，下次打开直接进入</p>
             </div>
           </div>
           <div className="title-actions account-form">
@@ -99,21 +106,16 @@ export default function TitleScreen({ characters, account, onAccountSubmit, onPi
                 onClick={() => { setMode('register'); setError(''); }}>注册</button>
             </div>
             <label className="field">
-              <span className="field-tag">账号</span>
               <input className="login-input" value={accountName} maxLength={20}
-                onChange={e => setAccountName(e.target.value)} placeholder="账号名" />
+                onChange={e => setAccountName(e.target.value)} placeholder="请输入账号名" />
             </label>
             <label className="field">
-              <span className="field-tag">密码</span>
               <input className="login-input" type="password" value={password} maxLength={32}
-                onChange={e => setPassword(e.target.value)} placeholder="密码（至少 4 位）" />
+                onChange={e => setPassword(e.target.value)} placeholder="请输入密码（至少 4 位）" />
             </label>
             <button className="bigbtn primary account-submit" disabled={busy || accountName.trim().length < 2 || password.length < 4}
               onClick={submitAccount}>{busy ? '请稍候…' : mode === 'login' ? '登录账号' : '注册并登录'}</button>
             {error && <div className="title-error">{error}</div>}
-          </div>
-          <div className="account-perks">
-            <span>独立角色</span><span>云端存档</span><span>多端同步</span>
           </div>
           <div className="title-actions title-actions-row">
             <button className="bigbtn" onClick={() => setView('intro')}>返回</button>
@@ -125,25 +127,37 @@ export default function TitleScreen({ characters, account, onAccountSubmit, onPi
             <div className="select-badge">训</div>
             <div className="select-head-text">
               <h2 className="title-subtitle">选择角色</h2>
-              <p className="title-select-note">账号「{account?.username || ''}」下的角色彼此独立；每次只进入一个。</p>
+              <p className="title-select-note">账号「{account?.username || ''}」· 角色存档彼此独立</p>
             </div>
             <span className="role-count">{characters.length} 个角色</span>
           </div>
           <div className="char-list">
             {characters.map((c, i) => (
               <div key={c.name} className="char-card">
-                <div className="char-avatar">
-                  {portrait(c.gender)}
-                  <span className="char-order">No.{String(i + 1).padStart(2, '0')}</span>
+                <div className="char-card-top">
+                  <div className="char-avatar">{portrait(c.gender)}</div>
+                  <div className="char-meta">
+                    <span className="char-order">No.{String(i + 1).padStart(2, '0')}</span>
+                    <b>{c.name}</b>
+                    <small>{c.gender === 'male' ? '♂ 男生' : '♀ 女生'}</small>
+                    <small className="char-time">上次进入 {new Date(c.lastPlayedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</small>
+                  </div>
                 </div>
-                <div className="char-meta">
-                  <b>{c.name}</b>
-                  <small>{c.gender === 'male' ? '♂ 男生' : '♀ 女生'} · 上次进入 {new Date(c.lastPlayedAt).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</small>
+                <div className="char-actions">
+                  <button className="bigbtn primary char-enter" disabled={busy}
+                    onClick={() => run(() => onPick(c))}>进入游戏</button>
+                  {confirmDelete === c.name ? (
+                    <div className="char-del-confirm">
+                      <span>确认删除？</span>
+                      <button className="char-del-yes" disabled={busy}
+                        onClick={() => run(async () => { await onDelete(c.name); setConfirmDelete(null); })}>删除</button>
+                      <button className="char-del-no" onClick={() => setConfirmDelete(null)}>取消</button>
+                    </div>
+                  ) : (
+                    <button className="char-del" aria-label={`删除角色 ${c.name}`} disabled={busy}
+                      onClick={() => setConfirmDelete(c.name)}>删除角色</button>
+                  )}
                 </div>
-                <button className="bigbtn primary char-enter" disabled={busy}
-                  onClick={() => run(() => onPick(c))}>进入游戏</button>
-                <button className="char-del" aria-label={`删除角色 ${c.name}`} disabled={busy}
-                  onClick={() => run(() => onDelete(c.name))}>×</button>
               </div>
             ))}
             {!characters.length && <div className="center-note">该账号还没有角色，先创建一个吧。</div>}
@@ -159,7 +173,7 @@ export default function TitleScreen({ characters, account, onAccountSubmit, onPi
           <div className="create-head">
             <div className="title-emblem small">灵</div>
             <h2 className="title-subtitle">新建角色</h2>
-            <p className="title-select-note">角色名与训练师形象在同一页完成，角色只属于当前账号。</p>
+            <p className="title-select-note">角色名与训练师形象在同一页完成，只属于当前账号。</p>
           </div>
           <div className="role-create-grid">
             <div className="role-preview-panel">

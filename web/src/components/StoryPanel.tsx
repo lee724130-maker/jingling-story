@@ -6,6 +6,11 @@ function rewardText(v: StoryView): string {
   const r = v.reward, parts: string[] = [];
   if (r.coins) parts.push(`◈ ${r.coins}`);
   if (r.ball) parts.push(`灵兽球 ×${r.ball}`);
+  if (r.ball_good) parts.push(`高级灵球 ×${r.ball_good}`);
+  if (r.ball_best) parts.push(`顶级灵球 ×${r.ball_best}`);
+  if (r.fairy_ball) parts.push(`妖精球 ×${r.fairy_ball}`);
+  if (r.fairy_ball_good) parts.push(`高级妖球 ×${r.fairy_ball_good}`);
+  if (r.fairy_ball_best) parts.push(`顶级妖球 ×${r.fairy_ball_best}`);
   if (r.herb) parts.push(`活力草 ×${r.herb}`);
   return parts.join(' · ') || '无';
 }

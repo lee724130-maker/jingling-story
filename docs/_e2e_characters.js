@@ -207,7 +207,7 @@ async function exitToSelect(page) {
   }));
   check('错误密码无法登录', wrongPass.stillAccount && wrongPass.error.includes('密码错误'), wrongPass);
 
-  // 刷新总是回开始页，且必须重新账号登录
+  // 切换账号后已清 token：刷新回开始页，需重新登录
   await page.reload({ waitUntil: 'domcontentloaded' }); await sleep(600);
   const afterReload = await page.evaluate(() => ({
     text: document.querySelector('.title-card')?.innerText || '',
@@ -215,7 +215,7 @@ async function exitToSelect(page) {
     accountToken: !!localStorage.getItem('jingling_account_token'),
     roleToken: !!localStorage.getItem('jingling_token')
   }));
-  check('刷新回开始页并清除登录态', afterReload.text.includes('开始游戏')
+  check('切换账号后刷新回开始页且无登录态', afterReload.text.includes('开始游戏')
     && afterReload.inputs === 0 && !afterReload.accountToken && !afterReload.roleToken, afterReload);
 
   check('零页面运行时错误', errors.length === 0, errors);

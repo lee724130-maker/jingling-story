@@ -241,7 +241,9 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
         <div className="card-grid">{save.team.map((m,i) => renderCard(m,i,'team'))}</div>
         <div className="team-sec-title">仓库（{save.storage.length}）</div>
         {save.storage.length ? <div className="card-grid">{save.storage.map((m,i) => renderCard(m,i,'storage'))}</div>
-          : <div className="center-note">仓库空空如也，捕获更多精灵吧！</div>}
+          : <div className="team-empty-hint"><span className="empty-seal">空</span>
+              <div><b>行囊尚未装满</b><p>去副本探索，掷球收服新的伙伴吧。</p></div>
+            </div>}
         <p className="team-tip">提示：拖动不了？用「设为出战 / ↑上移」调整顺序；放生只针对仓库精灵，按等级返还灵石。</p>
       </div>;
     }

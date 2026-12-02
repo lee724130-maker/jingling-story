@@ -67,11 +67,14 @@ export class GameService {
   }
 
   /** 统一发奖：任务/剧情/成就共用的道具白名单，防止新增球种漏发 */
-  private grantReward(save: SaveData, r: { coins?: number; ball?: number; ball_good?: number; ball_best?: number; herb?: number }) {
+  private grantReward(save: SaveData, r: { coins?: number; ball?: number; ball_good?: number; ball_best?: number; fairy_ball?: number; fairy_ball_good?: number; fairy_ball_best?: number; herb?: number }) {
     if (r.coins) save.resources.coins += r.coins;
     if (r.ball) save.bag.ball = (save.bag.ball || 0) + r.ball;
     if (r.ball_good) save.bag.ball_good = (save.bag.ball_good || 0) + r.ball_good;
     if (r.ball_best) save.bag.ball_best = (save.bag.ball_best || 0) + r.ball_best;
+    if (r.fairy_ball) save.bag.fairy_ball = (save.bag.fairy_ball || 0) + r.fairy_ball;
+    if (r.fairy_ball_good) save.bag.fairy_ball_good = (save.bag.fairy_ball_good || 0) + r.fairy_ball_good;
+    if (r.fairy_ball_best) save.bag.fairy_ball_best = (save.bag.fairy_ball_best || 0) + r.fairy_ball_best;
     if (r.herb) save.bag.herb = (save.bag.herb || 0) + r.herb;
   }
 
@@ -480,21 +483,14 @@ export class GameService {
     }
 
     // 发奖（奖励定义来自 shared/achievements 白名单，不信任客户端传值）
-    const r = def.reward;
-    if (r.coins) save.resources.coins += r.coins;
-    if (r.ball) save.bag.ball = (save.bag.ball || 0) + r.ball;
-    if (r.ball_good) save.bag.ball_good = (save.bag.ball_good || 0) + r.ball_good;
-    if (r.ball_best) save.bag.ball_best = (save.bag.ball_best || 0) + r.ball_best;
-    if (r.fairy_ball) save.bag.fairy_ball = (save.bag.fairy_ball || 0) + r.fairy_ball;
-    if (r.fairy_ball_good) save.bag.fairy_ball_good = (save.bag.fairy_ball_good || 0) + r.fairy_ball_good;
-    if (r.fairy_ball_best) save.bag.fairy_ball_best = (save.bag.fairy_ball_best || 0) + r.fairy_ball_best;
-    if (r.herb) save.bag.herb = (save.bag.herb || 0) + r.herb;
+    // 统一走 grantReward，与剧情/任务共用同一套球种白名单，新增道具不再漏改
+    this.grantReward(save, def.reward);
     save.progress.flags.push(achievementFlag(def.id));
 
     const written = await store.putSave(uid, row.version + 1, save);
     return {
       code: ERR.OK, message: 'ok',
-      data: { achievementId: def.id, reward: r, version: written.version, data: written.data }
+      data: { achievementId: def.id, reward: def.reward, version: written.version, data: written.data }
     };
   }
 

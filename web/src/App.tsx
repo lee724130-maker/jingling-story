@@ -680,26 +680,8 @@ export default function App() {
             docked={!!(panel || questOpen || achievementOpen || worldOpen || storyOpen || starterOpen || shopOpen || pauseOpen)} />}
         </div>
 
-        <details className="controls-help">
-          <summary className="help-summary">玩法说明 · 探索 → 选副本 → 搜寻 → 战斗/捕捉</summary>
-          <div className="help-grid">
-            <div><kbd>探索</kbd><span>主面板进入副本选择</span></div>
-            <div><kbd>探索按钮</kbd><span>副本内概率遇精灵/物品</span></div>
-            <div><kbd>战斗</kbd><span>遇精灵后进入回合制对战</span></div>
-            <div><kbd>捕捉</kbd><span>战斗内掷球收服伙伴</span></div>
-            <div><kbd>Esc</kbd><span>关闭面板</span></div>
-          </div>
-          <div className="help-foot">主面板点「探索」→ 选副本（微风草原 / 潺潺溪谷 / 回声岩洞）→ 右下角「探索」按钮搜寻精灵或道具 → 遇到精灵进入对战，获胜或捕捉即可收入队伍。免费无限探索，副本越深精灵越强。</div>
-        </details>
-
-        <footer className="game-intro">
-          <div className="intro-logo">灵</div>
-          <div className="intro-text">
-            <h1>精灵物语</h1>
-            <p>怪物收集养成 · 手游式主面板版</p>
-            <span className="intro-tags">原创 IP · 男女双形象 · 捕捉/养成/对战 · React + TypeScript + NestJS + 服务端存档</span>
-          </div>
-        </footer>
+        {/* 玩法说明与品牌页脚已移除：纵向空间全部留给游戏画框。
+            教程内置在 ☰ 暂停菜单 → 说明（Panel help 视图，12 条完整指引）。 */}
       </div>
     </div>
   );

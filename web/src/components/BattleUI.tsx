@@ -23,8 +23,9 @@ function InfoBox({ m, side, boss }: { m: Monster; side: 'enemy' | 'ally'; boss?:
   return <div className={'battle-info ' + (side === 'enemy' ? 'enemy-info' : 'ally-info') + (boss ? ' is-boss' : '') + (boss?.phase === 2 ? ' boss-rage' : '')}
     style={{ ['--type-color' as any]: type.color }}>
     <div className="bname">
-      <SpiritArt species={m.species} size={30} />
-      <span style={{ flex: 1 }}>{boss ? boss.name : def.name} <span style={{ color: type.color }}>[{type.name}]</span></span>
+      {/* 大立绘已承担形象展示，信息框不再重复放 30px 头像，压到两行 */}
+      <span className="info-name" style={{ flex: 1 }}>{boss ? boss.name : def.name} <span style={{ color: type.color }}>[{type.name}]</span></span>
+      <span className="info-ability" title={`特性 · ${ability.name}：${ability.desc}`} style={{ color: ability.color }}>{ability.icon}</span>
       {boss && <span className="boss-phase-tag">{boss.phase === 2 ? '狂暴' : '首领'}</span>}
       <span className="lv">Lv.{m.level} <b className={'gender ' + (m.gender === 'male' ? 'male' : 'female')}>{m.gender === 'male' ? '♂' : '♀'}</b></span>
     </div>
@@ -35,9 +36,6 @@ function InfoBox({ m, side, boss }: { m: Monster; side: 'enemy' | 'ally'; boss?:
         title={`${STATUS_DEFS[m.status].name} · ${STATUS_DEFS[m.status].desc} · 剩余 ${m.statusTurns || 0} 回合`}>
         {STATUS_DEFS[m.status].icon} {STATUS_DEFS[m.status].name} {m.statusTurns || 0}
       </span>}
-    </div>
-    <div className="ability-line" title={`特性 · ${ability.name}：${ability.desc}`}>
-      <span className="ability-tag">特性</span><b style={{ color: ability.color }}>{ability.icon} {ability.name}</b>
     </div>
   </div>;
 }
@@ -293,6 +291,17 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
                 ['--type-light' as any]: bannerType.light
               }}>{battle.skillName}</div>
             )}
+            {/* 双精灵对峙立绘：敌方右上、我方左下，图集裁切后放大展示对战主体 */}
+            <div className="battle-fighters">
+              <div className={'fighter fighter-enemy' + (battle.damageFx?.side === 'enemy' ? ' fighter-hit' : (battle.skillFx && battle.damageFx?.side !== 'ally' ? ' fighter-cast' : ''))}>
+                <span className="fighter-platform" />
+                <SpiritArt species={enemy.species} size={1} className="fighter-art" />
+              </div>
+              <div className={'fighter fighter-ally' + (battle.damageFx?.side === 'ally' ? ' fighter-hit' : (battle.skillFx && battle.damageFx?.side !== 'enemy' ? ' fighter-cast' : ''))}>
+                <span className="fighter-platform" />
+                <SpiritArt species={ally.species} size={1} className="fighter-art" />
+              </div>
+            </div>
             <DamageFloat battle={battle} />
             <InfoBox m={enemy} side="enemy" boss={battle.boss} />
             <InfoBox m={ally} side="ally" />

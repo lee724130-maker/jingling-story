@@ -1,0 +1,626 @@
+[
+  {
+    "key": "desktop1920",
+    "frame": {
+      "top": 11,
+      "bottom": 863,
+      "h": 852
+    },
+    "layout": {
+      "top": 31,
+      "bottom": 843,
+      "left": 332,
+      "right": 1588,
+      "w": 1256,
+      "h": 812
+    },
+    "left": {
+      "top": 31,
+      "bottom": 624,
+      "left": 332,
+      "right": 1588,
+      "w": 1256,
+      "h": 593
+    },
+    "scene": {
+      "top": 31,
+      "bottom": 541,
+      "left": 332,
+      "right": 1588,
+      "w": 1256,
+      "h": 510
+    },
+    "msgbox": {
+      "top": 556,
+      "bottom": 624,
+      "left": 332,
+      "right": 1588,
+      "w": 1256,
+      "h": 68
+    },
+    "controls": {
+      "top": 638,
+      "bottom": 843,
+      "left": 332,
+      "right": 1588,
+      "w": 1256,
+      "h": 204
+    },
+    "skillbar": {
+      "top": 638,
+      "bottom": 843,
+      "left": 332,
+      "right": 1332,
+      "w": 1000,
+      "h": 204
+    },
+    "rail": {
+      "top": 638,
+      "bottom": 843,
+      "left": 1350,
+      "right": 1588,
+      "w": 238,
+      "h": 204
+    },
+    "enemyInfo": {
+      "top": 31,
+      "bottom": 137,
+      "left": 332,
+      "right": 652,
+      "w": 320,
+      "h": 107
+    },
+    "allyInfo": {
+      "top": 435,
+      "bottom": 541,
+      "left": 1268,
+      "right": 1588,
+      "w": 320,
+      "h": 107
+    },
+    "skillBtns": [
+      {
+        "top": 705,
+        "bottom": 828,
+        "h": 123
+      },
+      {
+        "top": 705,
+        "bottom": 828,
+        "h": 123
+      },
+      {
+        "top": 705,
+        "bottom": 828,
+        "h": 123
+      },
+      {
+        "top": 701,
+        "bottom": 825,
+        "h": 123
+      }
+    ],
+    "pageScroll": 0,
+    "bodyOverflow": "hidden"
+  },
+  {
+    "key": "laptop1366",
+    "frame": {
+      "top": 9,
+      "bottom": 581,
+      "h": 572
+    },
+    "layout": {
+      "top": 27,
+      "bottom": 563,
+      "left": 143,
+      "right": 1224,
+      "w": 1081,
+      "h": 537
+    },
+    "left": {
+      "top": 27,
+      "bottom": 374,
+      "left": 143,
+      "right": 1224,
+      "w": 1081,
+      "h": 347
+    },
+    "scene": {
+      "top": 27,
+      "bottom": 303,
+      "left": 143,
+      "right": 1224,
+      "w": 1081,
+      "h": 276
+    },
+    "msgbox": {
+      "top": 315,
+      "bottom": 374,
+      "left": 143,
+      "right": 1224,
+      "w": 1081,
+      "h": 59
+    },
+    "controls": {
+      "top": 386,
+      "bottom": 563,
+      "left": 143,
+      "right": 1224,
+      "w": 1081,
+      "h": 177
+    },
+    "skillbar": {
+      "top": 386,
+      "bottom": 563,
+      "left": 143,
+      "right": 1003,
+      "w": 861,
+      "h": 177
+    },
+    "rail": {
+      "top": 386,
+      "bottom": 563,
+      "left": 1019,
+      "right": 1224,
+      "w": 205,
+      "h": 177
+    },
+    "enemyInfo": {
+      "top": 27,
+      "bottom": 119,
+      "left": 143,
+      "right": 418,
+      "w": 276,
+      "h": 92
+    },
+    "allyInfo": {
+      "top": 210,
+      "bottom": 303,
+      "left": 948,
+      "right": 1224,
+      "w": 276,
+      "h": 92
+    },
+    "skillBtns": [
+      {
+        "top": 445,
+        "bottom": 551,
+        "h": 106
+      },
+      {
+        "top": 445,
+        "bottom": 551,
+        "h": 106
+      },
+      {
+        "top": 445,
+        "bottom": 551,
+        "h": 106
+      },
+      {
+        "top": 445,
+        "bottom": 551,
+        "h": 106
+      }
+    ],
+    "pageScroll": 0,
+    "bodyOverflow": "hidden"
+  },
+  {
+    "key": "laptop1280",
+    "frame": {
+      "top": 9,
+      "bottom": 533,
+      "h": 524
+    },
+    "layout": {
+      "top": 27,
+      "bottom": 515,
+      "left": 100,
+      "right": 1181,
+      "w": 1081,
+      "h": 489
+    },
+    "left": {
+      "top": 27,
+      "bottom": 329,
+      "left": 100,
+      "right": 1181,
+      "w": 1081,
+      "h": 302
+    },
+    "scene": {
+      "top": 27,
+      "bottom": 258,
+      "left": 100,
+      "right": 1181,
+      "w": 1081,
+      "h": 231
+    },
+    "msgbox": {
+      "top": 270,
+      "bottom": 329,
+      "left": 100,
+      "right": 1181,
+      "w": 1081,
+      "h": 59
+    },
+    "controls": {
+      "top": 341,
+      "bottom": 515,
+      "left": 100,
+      "right": 1181,
+      "w": 1081,
+      "h": 174
+    },
+    "skillbar": {
+      "top": 341,
+      "bottom": 515,
+      "left": 100,
+      "right": 960,
+      "w": 861,
+      "h": 174
+    },
+    "rail": {
+      "top": 341,
+      "bottom": 515,
+      "left": 976,
+      "right": 1181,
+      "w": 205,
+      "h": 174
+    },
+    "enemyInfo": {
+      "top": 27,
+      "bottom": 119,
+      "left": 100,
+      "right": 375,
+      "w": 276,
+      "h": 92
+    },
+    "allyInfo": {
+      "top": 165,
+      "bottom": 258,
+      "left": 905,
+      "right": 1181,
+      "w": 276,
+      "h": 92
+    },
+    "skillBtns": [
+      {
+        "top": 398,
+        "bottom": 504,
+        "h": 106
+      },
+      {
+        "top": 398,
+        "bottom": 504,
+        "h": 106
+      },
+      {
+        "top": 398,
+        "bottom": 504,
+        "h": 106
+      },
+      {
+        "top": 398,
+        "bottom": 504,
+        "h": 106
+      }
+    ],
+    "pageScroll": 0,
+    "bodyOverflow": "hidden"
+  },
+  {
+    "key": "tablet768",
+    "frame": {
+      "top": 6,
+      "bottom": 901,
+      "h": 895
+    },
+    "layout": {
+      "top": 17,
+      "bottom": 890,
+      "left": 11,
+      "right": 757,
+      "w": 746,
+      "h": 873
+    },
+    "left": {
+      "top": 17,
+      "bottom": 767,
+      "left": 11,
+      "right": 757,
+      "w": 746,
+      "h": 750
+    },
+    "scene": {
+      "top": 17,
+      "bottom": 721,
+      "left": 11,
+      "right": 757,
+      "w": 746,
+      "h": 704
+    },
+    "msgbox": {
+      "top": 729,
+      "bottom": 767,
+      "left": 11,
+      "right": 757,
+      "w": 746,
+      "h": 38
+    },
+    "controls": {
+      "top": 775,
+      "bottom": 890,
+      "left": 11,
+      "right": 757,
+      "w": 746,
+      "h": 114
+    },
+    "skillbar": {
+      "top": 775,
+      "bottom": 890,
+      "left": 11,
+      "right": 615,
+      "w": 604,
+      "h": 114
+    },
+    "rail": {
+      "top": 775,
+      "bottom": 890,
+      "left": 625,
+      "right": 757,
+      "w": 132,
+      "h": 114
+    },
+    "enemyInfo": {
+      "top": 17,
+      "bottom": 76,
+      "left": 11,
+      "right": 189,
+      "w": 178,
+      "h": 59
+    },
+    "allyInfo": {
+      "top": 662,
+      "bottom": 721,
+      "left": 579,
+      "right": 757,
+      "w": 178,
+      "h": 59
+    },
+    "skillBtns": [
+      {
+        "top": 812,
+        "bottom": 882,
+        "h": 69
+      },
+      {
+        "top": 812,
+        "bottom": 882,
+        "h": 69
+      },
+      {
+        "top": 812,
+        "bottom": 882,
+        "h": 69
+      },
+      {
+        "top": 812,
+        "bottom": 882,
+        "h": 69
+      }
+    ],
+    "pageScroll": 0,
+    "bodyOverflow": "hidden"
+  },
+  {
+    "key": "phone390",
+    "frame": {
+      "top": 6,
+      "bottom": 728,
+      "h": 722
+    },
+    "layout": {
+      "top": 14,
+      "bottom": 720,
+      "left": 8,
+      "right": 382,
+      "w": 374,
+      "h": 706
+    },
+    "left": {
+      "top": 14,
+      "bottom": 430,
+      "left": 8,
+      "right": 382,
+      "w": 374,
+      "h": 416
+    },
+    "scene": {
+      "top": 14,
+      "bottom": 386,
+      "left": 8,
+      "right": 382,
+      "w": 374,
+      "h": 372
+    },
+    "msgbox": {
+      "top": 392,
+      "bottom": 430,
+      "left": 8,
+      "right": 382,
+      "w": 374,
+      "h": 38
+    },
+    "controls": {
+      "top": 437,
+      "bottom": 720,
+      "left": 8,
+      "right": 382,
+      "w": 374,
+      "h": 283
+    },
+    "skillbar": {
+      "top": 437,
+      "bottom": 626,
+      "left": 8,
+      "right": 382,
+      "w": 374,
+      "h": 189
+    },
+    "rail": {
+      "top": 632,
+      "bottom": 720,
+      "left": 8,
+      "right": 382,
+      "w": 374,
+      "h": 88
+    },
+    "enemyInfo": {
+      "top": 24,
+      "bottom": 83,
+      "left": 8,
+      "right": 158,
+      "w": 150,
+      "h": 59
+    },
+    "allyInfo": {
+      "top": 317,
+      "bottom": 376,
+      "left": 232,
+      "right": 382,
+      "w": 150,
+      "h": 59
+    },
+    "skillBtns": [
+      {
+        "top": 474,
+        "bottom": 544,
+        "h": 69
+      },
+      {
+        "top": 474,
+        "bottom": 544,
+        "h": 69
+      },
+      {
+        "top": 549,
+        "bottom": 618,
+        "h": 69
+      },
+      {
+        "top": 549,
+        "bottom": 618,
+        "h": 69
+      }
+    ],
+    "pageScroll": 0,
+    "bodyOverflow": "hidden"
+  },
+  {
+    "key": "landscape812",
+    "frame": {
+      "top": 6,
+      "bottom": 369,
+      "h": 363
+    },
+    "layout": {
+      "top": 13,
+      "bottom": 362,
+      "left": 7,
+      "right": 805,
+      "w": 798,
+      "h": 349
+    },
+    "left": {
+      "top": 13,
+      "bottom": 244,
+      "left": 7,
+      "right": 805,
+      "w": 798,
+      "h": 231
+    },
+    "scene": {
+      "top": 13,
+      "bottom": 198,
+      "left": 7,
+      "right": 805,
+      "w": 798,
+      "h": 185
+    },
+    "msgbox": {
+      "top": 206,
+      "bottom": 244,
+      "left": 7,
+      "right": 805,
+      "w": 798,
+      "h": 38
+    },
+    "controls": {
+      "top": 250,
+      "bottom": 362,
+      "left": 7,
+      "right": 805,
+      "w": 798,
+      "h": 112
+    },
+    "skillbar": {
+      "top": 250,
+      "bottom": 362,
+      "left": 7,
+      "right": 663,
+      "w": 656,
+      "h": 112
+    },
+    "rail": {
+      "top": 250,
+      "bottom": 362,
+      "left": 673,
+      "right": 805,
+      "w": 132,
+      "h": 112
+    },
+    "enemyInfo": {
+      "top": 13,
+      "bottom": 72,
+      "left": 7,
+      "right": 185,
+      "w": 178,
+      "h": 59
+    },
+    "allyInfo": {
+      "top": 139,
+      "bottom": 198,
+      "left": 627,
+      "right": 805,
+      "w": 178,
+      "h": 59
+    },
+    "skillBtns": [
+      {
+        "top": 286,
+        "bottom": 355,
+        "h": 69
+      },
+      {
+        "top": 286,
+        "bottom": 355,
+        "h": 69
+      },
+      {
+        "top": 286,
+        "bottom": 355,
+        "h": 69
+      },
+      {
+        "top": 286,
+        "bottom": 355,
+        "h": 69
+      }
+    ],
+    "pageScroll": 0,
+    "bodyOverflow": "hidden"
+  }
+]

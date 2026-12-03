@@ -58,8 +58,7 @@ const DEVICES = [
     const m = await page.evaluate(() => {
       const app = document.querySelector('#app').getBoundingClientRect();
       const frame = document.querySelector('.frame').getBoundingClientRect();
-      const intro = document.querySelector('.game-intro');
-      const introVisible = intro ? getComputedStyle(intro).display !== 'none' : false;
+      const introVisible = !!document.querySelector('.game-intro') || !!document.querySelector('.controls-help');
       return {
         appW: Math.round(app.width), centered: Math.abs((app.left + app.right) / 2 - innerWidth / 2) < 3,
         frameW: Math.round(frame.width), frameH: Math.round(frame.height),
@@ -72,7 +71,7 @@ const DEVICES = [
     check(dev.label + ' 窗口宽度达标', m.appW >= dev.minApp, { appW: m.appW, min: dev.minApp });
     check(dev.label + ' 画框可见', m.frameW > 300 && m.frameH > 200, { frameW: m.frameW, frameH: m.frameH });
     if (dev.key === 'phone_landscape') {
-      check(dev.label + ' 横屏隐藏非核心介绍', !m.introVisible, { introVisible: m.introVisible });
+      check(dev.label + ' 画框外页脚已移除', !m.introVisible, { introVisible: m.introVisible });
     }
     await page.screenshot({ path: 'docs/_dev_' + dev.key + '.png' });
 

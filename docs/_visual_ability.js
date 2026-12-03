@@ -49,15 +49,15 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   const weatherTitle = weather ? await weather.evaluate(e => e.title) : '';
   check('天气悬浮说明含修正', /当前天气/.test(weatherTitle), weatherTitle);
 
-  // 双方特性行
-  const abilityLines = await page.$$('.ability-line');
-  check('双方特性行显示（2 条）', abilityLines.length === 2, { count: abilityLines.length });
-  const abilityTexts = await Promise.all(abilityLines.map(e => e.evaluate(x => x.textContent.trim())));
-  check('特性行含「特性」标签与特性名', abilityTexts.every(t => /特性/.test(t) && t.length > 4), abilityTexts);
-  const enemyAbility = abilityTexts[0] || '';  // InfoBox 顺序：敌方在前、我方在后
+  // 双方特性：紧凑化后信息框内是 .info-ability 图标（特性名在 title），
+  // 旧的 .ability-line 已内联缩为图标，两种结构都兼容
+  let abilityLines = await page.$$('.info-ability');
+  if (abilityLines.length < 2) abilityLines = await page.$$('.ability-line');
+  check('双方特性信息显示（2 处）', abilityLines.length === 2, { count: abilityLines.length });
+  const abilityTitles = await Promise.all(abilityLines.map(e => e.evaluate(x => x.title || x.textContent.trim())));
+  check('特性说明含「特性」标签与效果描述', abilityTitles.every(t => /特性/.test(t) && /：/.test(t)), abilityTitles);
+  const enemyAbility = abilityTitles[0] || '';  // InfoBox 顺序：敌方在前、我方在后
   check('敌方木芽兽显示森野之灵特性', /森野之灵/.test(enemyAbility), enemyAbility);
-  const abTitle = abilityLines[0] ? await abilityLines[0].evaluate(e => e.title) : '';
-  check('特性悬浮说明含效果描述', /特性 ·/.test(abTitle) && /：/.test(abTitle), abTitle);
 
   // 技能卡倍率提示：火星(火) 打木芽兽(木) = 属性2 × 同属性(焰苗兽)1.3 × 烈焰1.25 = 3.25
   const effTexts = await page.$$eval('.skill-eff', els => els.map(e => e.textContent.trim()));

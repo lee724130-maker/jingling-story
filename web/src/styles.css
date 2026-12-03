@@ -235,6 +235,7 @@ button,input,select,textarea{ -webkit-tap-highlight-color:transparent; font-fami
 .battle-info::after{ content:''; position:absolute; right:9px; top:-9px; width:17px; height:17px; border-radius:50%;
   background:linear-gradient(180deg,#5c72d6 0%,#3a4fa8 50%,#fff 50%,#fff 100%);
   border:2px solid var(--ball-dark); box-shadow:0 2px 6px rgba(38,44,78,.28); }
+/* 信息与精灵分置对角线：信息框左上/右下，精灵左下/右上，互不遮挡 */
 .enemy-info{ top:0; left:0; } .ally-info{ bottom:0; right:0; }
 /* 道馆 BOSS：金色描边 + 首领/狂暴阶段徽章 */
 .battle-info.is-boss{ border-color:#e0a02c; border-top-color:#f0c14b; box-shadow:0 4px 18px rgba(224,160,44,.32); }
@@ -1063,6 +1064,25 @@ kbd{ display:inline-block; min-width:22px; text-align:center; padding:2px 6px; b
 .battle-layout{ display:flex; flex-direction:column; gap:8px; height:100%; }
 .battle-left{ flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; }
 .battle-left .battle-scene{ flex:1; min-height:140px; border-radius:12px; }
+/* 双精灵对峙立绘：敌右上/我左下，图集裁切放大；平台阴影给出落脚感，施法/受击有朝向动画 */
+.battle-fighters{ position:absolute; inset:0; z-index:3; pointer-events:none; }
+.fighter{ position:absolute; width:clamp(88px,15vh,150px); aspect-ratio:1; }
+.fighter-enemy{ right:18%; top:16%; }
+.fighter-ally{ left:12%; bottom:8%; }
+.fighter-art{ position:absolute; inset:0; width:100% !important; height:100% !important;
+  border-radius:0 !important; background-color:transparent !important;
+  /* 图集为白底，multiply 让白底融入场景只留精灵本体 */
+  mix-blend-mode:multiply; filter:drop-shadow(0 8px 10px rgba(38,44,78,.28));
+  transform-origin:50% 85%; transition:transform .18s ease,filter .18s ease; }
+.fighter-platform{ position:absolute; left:50%; bottom:-6%; width:78%; height:14%; transform:translateX(-50%);
+  border-radius:50%; background:radial-gradient(ellipse,rgba(38,44,78,.32),rgba(38,44,78,0) 72%); }
+.fighter-enemy .fighter-art{ transform:scaleX(-1); } /* 敌方朝向我方（左） */
+.fighter-cast .fighter-art{ animation:fighterCast .5s ease-out; }
+.fighter-enemy.fighter-cast .fighter-art{ animation:fighterCastFlip .5s ease-out; }
+.fighter-hit .fighter-art{ animation:fighterHit .42s ease-out; }
+@keyframes fighterCast{ 0%{ transform:translateX(0); } 30%{ transform:translateX(16px) scale(1.06); } 100%{ transform:translateX(0); } }
+@keyframes fighterCastFlip{ 0%{ transform:scaleX(-1) translateX(0); } 30%{ transform:scaleX(-1) translateX(16px) scale(1.06); } 100%{ transform:scaleX(-1) translateX(0); } }
+@keyframes fighterHit{ 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(-8px) rotate(-4deg); filter:brightness(1.5) drop-shadow(0 0 12px #fff); } 55%{ transform:translateX(6px) rotate(3deg); } }
 .battle-scene.scene-casting{ animation:sceneCastPulse .62s ease-out; }
 @keyframes sceneCastPulse{
   0%{ box-shadow:inset 0 0 0 rgba(255,255,255,0); }
@@ -2014,3 +2034,114 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
   .title-card-select .title-actions-row{ margin-top:8px !important; }
   .title-card-select .title-actions-row .bigbtn{ padding:7px !important; font-size:11px !important; }
 }
+
+/* ==========================================================================
+ * 战斗场景 · 双精灵对峙立绘 + 技能面板压缩（对战主体可见性修复）
+ * --------------------------------------------------------------------------
+ * 问题：battle-scene 只渲染了两个信息框，从未有精灵立绘；技能面板占近 40%
+ * 画框高度，用户看不到“精灵对战”。此处加敌方右上/我方左下的大立绘，
+ * 并把技能表与指令栏压缩到 110-140px，把纵向空间还给场景。
+ * ========================================================================== */
+/* 立绘尺寸按场景高度自适应，信息框对角线错开 */
+.fighter{ width:clamp(80px,17vh,148px); }
+/* 敌方立绘置于中右上、避开左上信息框；我方置于中左下、避开右下信息框 */
+.fighter-enemy{ right:8%; top:8%; }
+.fighter-ally{ left:8%; bottom:4%; }
+/* 信息框缩窄，给立绘让出对角线空间 */
+.battle-left .battle-info{ width:min(200px,44%) !important; padding:7px 10px 7px !important; }
+.battle-left .battle-info .bname{ font-size:12px !important; }
+.battle-left .battle-info .ability-line{ font-size:10px !important; }
+
+/* ---- 技能面板压缩：头部单行精简 + 技能键两行紧凑 + 指令栏 2×2 缩小 ---- */
+.battle-skillbar.battle-actions{ padding:6px 8px 7px !important; }
+.skillbar-head{ margin-bottom:4px !important; }
+.skillbar-tip{ display:none !important; }              /* 长提示移到 title，不再占一行 */
+.skillbar-grid{ gap:5px !important; }
+.battle-skillbar .skill-btn{ padding:5px 7px 6px 9px !important; gap:2px !important; border-radius:9px !important; }
+.skill-main{ font-size:11.5px !important; }
+.skill-main .skill-type-dot{ width:17px !important; height:17px !important; font-size:10px !important; border-radius:6px !important; }
+.skill-nums b{ font-size:10.5px !important; padding:1px 6px !important; }
+.skill-nums em{ font-size:9.5px !important; }
+.battle-rail{ min-height:88px !important; padding:5px !important; gap:5px !important; }
+.battle-rail .rail-btn{ padding:3px 2px !important; border-radius:9px !important; gap:1px !important; }
+.rail-ico{ width:18px !important; height:18px !important; font-size:11px !important; }
+.rail-label b{ font-size:10px !important; }
+.rail-count{ font-size:8px !important; top:2px !important; right:3px !important; }
+
+/* 矮屏：立绘再缩，信息框更紧凑 */
+@media (max-height:760px){
+  .fighter{ width:clamp(72px,15vh,120px); }
+  .battle-left .battle-info{ width:min(176px,42%) !important; padding:6px 9px !important; }
+  .battle-left .battle-info .ability-line{ display:none !important; }
+  .battle-skillbar.battle-actions{ padding:5px 7px 6px !important; }
+  .battle-rail{ min-height:78px !important; }
+}
+/* 手机竖屏：立绘左右分布，信息框压到顶/底角 */
+@media (max-width:560px){
+  .fighter-enemy{ right:8%; top:14%; }
+  .fighter-ally{ left:6%; bottom:10%; }
+  .fighter{ width:clamp(70px,18vh,120px); }
+  .battle-left .battle-info{ width:min(190px,48%) !important; }
+}
+/* 横屏矮屏：立绘压到最小但保持可见 */
+@media (max-height:430px){
+  .fighter{ width:clamp(60px,26vh,92px); }
+  .battle-left .battle-scene{ min-height:96px !important; }
+}
+
+/* ---- 修复：信息框/消息框溢出重叠，立绘与面板争夺空间 ---- */
+/* 消息框强制单行，压缩高度（原 90px 溢出 left 容器并与技能面板重叠） */
+.battle-left .battle-msgbox{ min-height:0 !important; height:38px !important; flex:0 0 38px !important;
+  padding:3px 12px 3px 4px !important; font-size:12px !important; white-space:nowrap; overflow:hidden; }
+.battle-left .msg-avatar{ width:28px !important; height:28px !important; }
+.msg-text{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* 信息框压缩为紧凑两行：名字+血条，隐藏占高的特性行 */
+.battle-left .battle-info{ width:min(180px,40%) !important; padding:5px 8px 6px !important; }
+.battle-left .battle-info .bname{ font-size:11px !important; height:18px !important; line-height:18px !important; overflow:hidden; }
+.battle-left .battle-info .bname .spirit-art{ width:20px !important; height:20px !important; }
+.battle-left .battle-info .ability-line{ display:none !important; }
+.battle-left .battle-info .hpbar{ height:6px !important; margin:2px 0 1px !important; }
+.battle-left .battle-info .hp-foot{ font-size:9px !important; line-height:1.1 !important; }
+/* 立绘缩到能放进场景对角线：约 96-120px */
+.fighter{ width:clamp(72px,13vh,118px) !important; }
+.fighter-enemy{ right:6% !important; top:6% !important; }
+.fighter-ally{ left:5% !important; bottom:5% !important; }
+/* 严格约束：left 内 scene+msgbox 不溢出 */
+.battle-left{ overflow:hidden; }
+.battle-left .battle-scene{ min-height:0 !important; }
+
+/* ---- 信息框两行紧凑化（DOM 已移除 30px 头像，特性内联到 hp-foot） ---- */
+.battle-left .battle-info{ width:min(178px,40%) !important; padding:5px 9px 6px !important; }
+.battle-left .battle-info .bname{ display:flex; align-items:center; gap:5px; height:19px !important; line-height:19px !important; font-size:11px !important; white-space:nowrap; overflow:hidden; }
+.battle-left .battle-info .bname .info-name{ min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.battle-left .battle-info .bname .lv{ font-size:10px !important; flex:none; }
+.battle-left .battle-info .boss-phase-tag{ font-size:9px !important; padding:0 4px !important; flex:none; }
+.battle-left .battle-info .hpbar{ height:6px !important; margin:3px 0 2px !important; }
+.battle-left .battle-info .hp-foot{ display:flex; align-items:center; gap:6px; font-size:9px !important; line-height:12px !important; height:12px !important; overflow:hidden; }
+.battle-left .battle-info .hp-foot .hptext{ flex:none; }
+.battle-left .battle-info .hp-foot .ability-line{ margin-left:auto; font-size:9px !important; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.battle-left .battle-info .hp-foot .ability-line b{ font-size:9px !important; font-weight:700; }
+/* 状态徽章在紧凑框里也缩小 */
+.battle-left .battle-info .status-badge{ font-size:8px !important; padding:0 3px !important; }
+
+/* ---- 立绘改圆形精灵台：白底图集收入圆形底，成为有意的“出战位”设计 ---- */
+.fighter-art{ border-radius:50% !important; background-color:#ffffff !important;
+  mix-blend-mode:normal !important;
+  border:2px solid rgba(91,176,232,.65); box-shadow:0 6px 18px rgba(38,44,78,.28),inset 0 0 0 3px rgba(255,255,255,.8);
+  filter:none !important; }
+.fighter-platform{ bottom:-10% !important; width:60% !important; height:10% !important; }
+@keyframes fighterCast{ 0%{ transform:translateX(0); } 30%{ transform:translateX(14px) scale(1.08); } 100%{ transform:translateX(0); } }
+@keyframes fighterCastFlip{ 0%{ transform:scaleX(-1) translateX(0); } 30%{ transform:scaleX(-1) translateX(14px) scale(1.08); } 100%{ transform:scaleX(-1) translateX(0); } }
+@keyframes fighterHit{ 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(-8px) rotate(-4deg); filter:brightness(1.4); } 55%{ transform:translateX(6px) rotate(3deg); } }
+
+/* 信息框名字行的特性小图标（悬停看详情），避免 hp-foot 拥挤 */
+.battle-left .battle-info .info-ability{ flex:none; font-size:11px !important; line-height:19px !important;
+  cursor:help; text-shadow:0 1px 2px rgba(255,255,255,.8); }
+.battle-left .battle-info .hp-foot .ability-line{ display:none !important; }
+
+/* 环境 chip 缩到图标优先，避免压住右上敌方立绘 */
+.env-chip-stack{ right:8px !important; top:6px !important; gap:2px !important; opacity:.92; }
+.weather-chip,.terrain-chip{ padding:2px 6px 2px 4px !important; font-size:9px !important; }
+/* 敌方立绘下移到 chip 下方、信息框上方中间地带 */
+.fighter-enemy{ right:4% !important; top:20% !important; }
+.fighter-ally{ left:3% !important; bottom:5% !important; }

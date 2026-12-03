@@ -30,13 +30,13 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
       bg: screen ? getComputedStyle(screen).backgroundImage : '',
       bgSize: screen ? getComputedStyle(screen).backgroundSize : '',
       card: card ? box(card) : null, frame: frame ? box(frame) : null, btn: btn ? box(btn) : null,
-      introHidden: getComputedStyle(document.querySelector('.controls-help')).display === 'none',
+      introHidden: !document.querySelector('.controls-help') && !document.querySelector('.game-intro'),
       scrollW: document.documentElement.scrollWidth, vw: window.innerWidth
     };
   });
   check('Agnes 背景图已铺满标题屏', /title_bg(?:_ink|_sky)?\.png/.test(intro.bg) && /cover/.test(intro.bgSize),
     { img: intro.bg.slice(0, 100), size: intro.bgSize });
-  check('入口画框进入沉浸模式且帮助条隐藏', !!intro.frame && intro.introHidden, intro.introHidden);
+  check('入口画框进入沉浸模式且页脚已移除', !!intro.frame && intro.introHidden, intro.introHidden);
   check('首页卡片紧凑（高度≤画框 65%）', !!intro.card && !!intro.frame && intro.card.h <= intro.frame.h * 0.65,
     { cardH: intro.card?.h, frameH: intro.frame?.h });
   check('开始按钮触摸目标≥40px', !!intro.btn && intro.btn.w >= 100 && intro.btn.h >= 40, intro.btn);

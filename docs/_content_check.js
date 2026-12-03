@@ -218,9 +218,10 @@ check('宽屏大窗口分级等比放大（zoom）', /@media \(min-width:980px\)
 check('宽屏大窗口视觉验收脚本存在', fs.existsSync(path.join(__dirname, '_visual_large.js')));
 const appSource = read('web/src/App.tsx');
 const appStyles = read('web/src/styles.css');
-check('顶部栏移除且品牌介绍移到窗口下方', !/className="topbar"/.test(appSource)
-  && !/存档 v\{version\}/.test(appSource) && /className="game-intro"/.test(appSource)
-  && /\.game-intro\{/.test(appStyles));
+check('顶部栏与画框外页脚已移除（空间全给游戏）', !/className="topbar"/.test(appSource)
+  && !/存档 v\{version\}/.test(appSource) && !/className="game-intro"/.test(appSource)
+  && !/className="controls-help"/.test(appSource)
+  && /玩法说明与品牌页脚已移除/.test(appSource));
 const viewportMeta = read('web/index.html');
 check('viewport 含 viewport-fit=cover 与 Apple 状态栏配置', /viewport-fit=cover/.test(viewportMeta)
   && /apple-mobile-web-app-capable/.test(viewportMeta));
@@ -429,7 +430,7 @@ check('引擎演出统一走共享 calcDamage', /calcDamage\(attacker, defender,
   && !/const atk = effectiveStats\(attacker\)\.atk/.test(abilityEngine));
 check('战斗视图带 weather 且两处入口按种子设置', /weather: WeatherId/.test(abilityEngine)
   && (abilityEngine.match(/weather: weatherForSeed\(this\.battleSeed\)/g) || []).length === 2);
-check('UI 显示特性行与天气条', /ability-line/.test(abilityUI) && /monsterAbility\(m\)/.test(abilityUI)
+check('UI 显示特性信息与天气条', /(ability-line|info-ability)/.test(abilityUI) && /monsterAbility\(m\)/.test(abilityUI)
   && /weather-chip/.test(abilityUI) && /WEATHERS\[battle\.weather\]/.test(abilityUI));
 check('技能卡倍率提示传入天气', /monsterTypeMultiplier\(sk\.type, ally, enemy, battle\.weather(, battle\.terrain)?\)/.test(abilityUI));
 check('特性/天气样式落地（靛蓝青绿主题）', /\.ability-line/.test(abilityStyles) && /\.weather-chip/.test(abilityStyles)
@@ -618,8 +619,7 @@ const titleUI = read('web/src/App.tsx');
 const titleCss = read('web/src/styles.css');
 const titleVis = read('docs/_visual_title.js');
 check('入口页沉浸布局与 Agnes 背景图落地', /title-stage/.test(titleUI) && /title-frame/.test(titleUI)
-  && /url\('\/art\/title_bg\.png'\)/.test(titleCss) && /\.frame\.title-frame/.test(titleCss)
-  && /\.stage\.title-stage \.controls-help/.test(titleCss));
+  && /url\('\/art\/title_bg\.png'\)/.test(titleCss) && /\.frame\.title-frame/.test(titleCss));
 check('登录注册卡片与按钮样式精修', /backdrop-filter:blur\(12px\)/.test(titleCss)
   && /\.login-input:focus/.test(titleCss) && /\.bigbtn\.primary:hover/.test(titleCss));
 check('入口页专项视觉 E2E 已落地', /TITLE VISUAL/.test(titleVis));
@@ -813,6 +813,27 @@ check('全设备适配探针覆盖多视口多页面态',
   /ADAPTIVE AUDIT/.test(adaptProbe)
   && /横屏手机812x375/.test(adaptProbe) && /小手机375x667/.test(adaptProbe)
   && /选角页/.test(adaptProbe) && /卡片内容被裁/.test(adaptProbe));
+
+/* ===== 对战场景双精灵对峙立绘 + 技能面板压缩 ===== */
+const fightSrc = read('web/src/components/BattleUI.tsx');
+const fightCss = read('web/src/styles.css');
+const fightVis = read('docs/_visual_battle_fighters.js');
+check('教程内置到暂停菜单说明面板',
+  /key: 'help'/.test(read('web/src/components/PauseMenu.tsx'))
+  && /name === 'help'/.test(read('web/src/components/Panel.tsx'))
+  && /玩法说明/.test(read('web/src/components/Panel.tsx')));
+check('战斗场景已渲染敌我双方精灵立绘',
+  /battle-fighters/.test(fightSrc) && /fighter-enemy/.test(fightSrc) && /fighter-ally/.test(fightSrc)
+  && /SpiritArt species=\{enemy\.species\}/.test(fightSrc) && /SpiritArt species=\{ally\.species\}/.test(fightSrc));
+check('立绘带施法/受击朝向动画与平台阴影',
+  /fighterCast/.test(fightCss) && /fighterHit/.test(fightCss)
+  && /fighter-platform/.test(fightCss) && /info-ability/.test(fightSrc));
+check('信息框紧凑化：移除重复头像、特性改图标',
+  /className="info-name"/.test(fightSrc) && !/SpiritArt species=\{m\.species\} size=\{30\}/.test(fightSrc)
+  && /\.info-ability/.test(fightCss));
+check('技能面板压缩且双精灵视觉 E2E 已固化',
+  /skillbar-tip\{ display:none/.test(fightCss) && /BATTLE FIGHTERS VISUAL/.test(fightVis)
+  && /双方精灵立绘已渲染/.test(fightVis) && /场景主导于技能面板/.test(fightVis));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

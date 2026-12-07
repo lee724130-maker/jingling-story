@@ -6,6 +6,7 @@
 
 import type { SaveData } from './types';
 import type { EggId } from './eggs';
+import type { QuestReward } from './quests';
 
 export interface ArenaOpponent {
   id: string;
@@ -62,6 +63,85 @@ export function arenaShopItem(id: string): ArenaShopItem | undefined {
   return ARENA_SHOP.find(i => i.id === id);
 }
 
+/* ===== 赛季与周榜（2026-12-07 · 包2d）=====
+ * 赛季以自然周为单位（周一为界），weekKey 为周一日期 YYYY-MM-DD。
+ * 每个赛季维护独立的 seasonPoints / seasonWins，跨周由服务端清零；
+ * 历史总积分 points 与总战绩保留不清。周榜把玩家与预设 AI 对手的
+ * 本周模拟战绩放在一起排序——冷启动也有榜单，无需真实玩家在线。 */
+
+/** 赛季周键：返回所在周的周一日期 YYYY-MM-DD（本地时区） */
+export function seasonWeekKey(ts: number = Date.now()): string {
+  const d = new Date(ts);
+  const day = d.getDay();                    // 0=周日
+  const diff = (day === 0 ? -6 : 1 - day);   // 回退到周一
+  const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+  const y = monday.getFullYear();
+  const m = String(monday.getMonth() + 1).padStart(2, '0');
+  const day2 = String(monday.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day2}`;
+}
+
+/** 赛季里程碑：本周累计积分达到阈值可领一次奖励（服务端权威） */
+export interface SeasonMilestone {
+  id: string;
+  points: number;
+  reward: QuestReward;
+  desc: string;
+}
+export const SEASON_MILESTONES: SeasonMilestone[] = [
+  { id: 'season_60', points: 60, reward: { ball_good: 3 }, desc: '优质灵兽球 ×3' },
+  { id: 'season_150', points: 150, reward: { coins: 400, herb: 5 }, desc: '灵石 ×400 · 活力草 ×5' },
+  { id: 'season_300', points: 300, reward: { ball_best: 3 }, desc: '顶级灵兽球 ×3' }
+];
+export function seasonMilestone(id: string): SeasonMilestone | undefined {
+  return SEASON_MILESTONES.find(m => m.id === id);
+}
+
+/** 周榜条目 */
+export interface LeaderboardEntry {
+  name: string;
+  points: number;
+  wins: number;
+  isPlayer: boolean;
+  tier?: ArenaOpponent['tier'];
+}
+
+/** 预设 AI 对手的本周模拟积分：由对手流派强度 + 周键派生，稳定可复算、每周变化。
+ *  玩家用自己的 seasonPoints 与这些"幽灵成绩"竞争名次。 */
+function aiWeeklyScore(opp: ArenaOpponent, weekKey: string): { points: number; wins: number } {
+  let h = 5381;
+  const s = `${opp.id}|${weekKey}`;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  // 基准：越强的对手基准分越高；周键带来的哈希波动 ±20%
+  const base = opp.winPoints * 8;
+  const factor = 0.8 + (h % 41) / 100; // 0.80 ~ 1.20
+  const points = Math.round(base * factor);
+  const wins = Math.max(1, Math.round(points / 18));
+  return { points, wins };
+}
+
+/** 计算周榜：玩家（本周赛季积分）+ 全部预设 AI 对手，按积分降序，同名次并列。 */
+export function leaderboard(save: SaveData): LeaderboardEntry[] {
+  const week = seasonWeekKey();
+  const rows: LeaderboardEntry[] = ARENA_OPPONENTS.map(o => {
+    const score = aiWeeklyScore(o, week);
+    return { name: o.name, points: score.points, wins: score.wins, isPlayer: false, tier: o.tier };
+  });
+  const sp = save.arena?.season;
+  const playerPoints = sp && sp.week === week ? Math.max(0, Math.floor(sp.points || 0)) : 0;
+  const playerWins = sp && sp.week === week ? Math.max(0, Math.floor(sp.wins || 0)) : 0;
+  rows.push({ name: save.profile?.name || '训练家', points: playerPoints, wins: playerWins, isPlayer: true });
+  rows.sort((a, b) => b.points - a.points || b.wins - a.wins);
+  return rows;
+}
+
+/** 玩家在周榜中的名次（1 起） */
+export function playerRank(save: SaveData): number {
+  const rows = leaderboard(save);
+  const idx = rows.findIndex(r => r.isPlayer);
+  return idx < 0 ? rows.length : idx + 1;
+}
+
 /** 当日剩余挑战次数（老存档按满额处理） */
 export function arenaRemaining(save: SaveData): number {
   const used = save.arena?.challenges;
@@ -77,9 +157,23 @@ export interface ArenaView {
   limit: number;
   opponents: ArenaOpponent[];
   shop: ArenaShopItem[];
+  /** 本赛季信息 */
+  season: {
+    weekKey: string;
+    points: number;
+    wins: number;
+    milestones: SeasonMilestone[];
+    claimed: string[];
+  };
+  /** 本周排行榜 */
+  leaderboard: LeaderboardEntry[];
+  rank: number;
 }
 
 export function arenaView(save: SaveData): ArenaView {
+  const weekKey = seasonWeekKey();
+  const sp = save.arena?.season;
+  const active = !!sp && sp.week === weekKey;
   return {
     points: Math.max(0, Math.floor(save.arena?.points || 0)),
     wins: Math.max(0, Math.floor(save.arena?.wins || 0)),
@@ -87,6 +181,15 @@ export function arenaView(save: SaveData): ArenaView {
     remaining: arenaRemaining(save),
     limit: ARENA_DAILY_LIMIT,
     opponents: ARENA_OPPONENTS,
-    shop: ARENA_SHOP
+    shop: ARENA_SHOP,
+    season: {
+      weekKey,
+      points: active ? Math.max(0, Math.floor(sp!.points || 0)) : 0,
+      wins: active ? Math.max(0, Math.floor(sp!.wins || 0)) : 0,
+      milestones: SEASON_MILESTONES,
+      claimed: active && Array.isArray(sp!.claimed) ? sp!.claimed : []
+    },
+    leaderboard: leaderboard(save),
+    rank: playerRank(save)
   };
 }

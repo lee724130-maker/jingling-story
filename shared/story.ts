@@ -211,7 +211,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
   },
   {
     id: 'starlight_vow', stage: 12,
-    title: '终章 · 群星之约',
+    title: '星语之约',
     subtitle: '妖精族守护者 花音',
     speaker: '妖精族守护者 花音',
     portrait: '/art/npc_fairy_elder.png',
@@ -227,6 +227,45 @@ export const STORY_CHAPTERS: StoryChapter[] = [
       met: (s) => s.progress.flags.includes('story:fairy_call:read')
         && s.pokedex.caught.filter(id => id >= 19 && id <= 27).length >= 3 },
     reward: { coins: 1200, fairy_ball_best: 5 }
+  },
+  {
+    id: 'new_life', stage: 13,
+    title: '破壳之日',
+    subtitle: '村长 木老',
+    speaker: '村长 木老',
+    portrait: '/art/npc_fairy_elder.png',
+    scene: '/art/scene_village.png',
+    lines: [
+      '听说你带回了一枚蛋，村里的小孩都跑来围观了。',
+      '我年轻时也孵过蛋。那时没有图鉴，只能每天抱着蛋走路，猜壳里到底是谁。',
+      '现在你有图鉴、有队伍，也有一群愿意陪你走下去的伙伴——但等待的心情，和从前一模一样。',
+      '裂开那一刻，先看见的不是它有多强，而是它正看着你。那份眼神，比任何对战结果都珍贵。',
+      '把它编进队伍吧。新的生命，需要一个新的名字和一段新的旅程。'
+    ],
+    require: { text: '读完星语之约并成功孵化至少 1 枚精灵蛋后开启',
+      met: (s) => s.progress.flags.includes('story:starlight_vow:read')
+        && s.progress.flags.includes('egg:hatched') },
+    reward: { coins: 800, herb: 5 }
+  },
+  {
+    id: 'together_again', stage: 14,
+    title: '终章 · 万象同行',
+    subtitle: '向导 小岚',
+    speaker: '向导 小岚',
+    portrait: '/art/npc_fairy_elder.png',
+    scene: '/art/scene_sky.png',
+    lines: [
+      '天空竞技场的公告栏上，你的名字已经被写进本赛季的荣誉榜了。',
+      '十场胜利——那可不是靠运气能堆出来的。每次挑战，你都在和自己的极限较量。',
+      '还记得你刚到青芽村时，连球都投不准吗？看看现在的你。',
+      '精灵蛋会孵出新的伙伴，竞技场会迎来新的对手，明天总会有新的路等着我们。',
+      '但不管走多远，记得回头看看——村里的灯、秘境的花、还有一直在这里等你的人。',
+      '那么，下一站见，训练家。'
+    ],
+    require: { text: '读完破壳之日并在天空竞技场累计胜 10 场后开启',
+      met: (s) => s.progress.flags.includes('story:new_life:read')
+        && (s.arena?.wins || 0) >= 10 },
+    reward: { coins: 1500, ball_best: 5 }
   }
 ];
 

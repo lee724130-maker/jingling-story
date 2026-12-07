@@ -57,6 +57,13 @@ export interface SaveData {
     losses: number;
     challenges: number;
     date: string;
+    /** 赛季（自然周）：week 为周一日期 YYYY-MM-DD，跨周由服务端清零 points/wins/claimed */
+    season?: {
+      week: string;
+      points: number;
+      wins: number;
+      claimed: string[];
+    };
   };
   /** 精灵蛋：服务端权威发放，探索步数推进孵化；旧档缺省 */
   eggs?: EggItem[];
@@ -198,6 +205,27 @@ export interface EggHatchDto { eggUid: string; }
 export interface EggHatchResult {
   monster: Monster;
   /** 孵化后的剩余蛋列表（已移除该枚） */
+  eggs: EggItem[];
+  version: number;
+  data: SaveData;
+  text: string;
+}
+
+/** 赛季里程碑领奖：客户端只上报里程碑 id，赛季积分与领取状态由服务端权威校验 */
+export interface SeasonClaimDto { milestoneId: string; }
+export interface SeasonClaimResult {
+  milestoneId: string;
+  reward: import('./quests').QuestReward;
+  version: number;
+  data: SaveData;
+}
+
+/** 暖石加速孵化：客户端只上报蛋 uid，步数推进与道具扣除由服务端权威执行 */
+export interface EggWarmDto { eggUid: string; }
+export interface EggWarmResult {
+  eggUid: string;
+  stepsAdvanced: number;
+  ready: boolean;
   eggs: EggItem[];
   version: number;
   data: SaveData;

@@ -72,6 +72,8 @@ export default function App() {
   const [arenaOpen, setArenaOpen] = useState(false);
   const [eggOpen, setEggOpen] = useState(false);
   const [hatching, setHatching] = useState<string | null>(null);
+  const [warming, setWarming] = useState<string | null>(null);
+  const [claimingSeason, setClaimingSeason] = useState<string | null>(null);
   const [achievementOpen, setAchievementOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [worldOpen, setWorldOpen] = useState(false);
@@ -407,6 +409,7 @@ export default function App() {
     setCharacters([]);
     setStage('title');
     setPanel(null); setPauseOpen(false); setQuestOpen(false); setDailyOpen(false); setArenaOpen(false); setEggOpen(false); setShopOpen(false);
+    setHatching(null); setWarming(null); setClaimingSeason(null);
     setDialog([]); setDialogDone(null); setDialogSpeaker(undefined); setDialogPortrait(undefined); setDialogScene(undefined);
     setStoryOpen(false); setWorldOpen(false); setReading(null);
   };
@@ -440,6 +443,7 @@ export default function App() {
     setEngineState(null);
     setStage('title');
     setPanel(null); setPauseOpen(false); setQuestOpen(false); setDailyOpen(false); setArenaOpen(false); setEggOpen(false); setShopOpen(false);
+    setHatching(null); setWarming(null); setClaimingSeason(null);
     setDialog([]); setDialogDone(null); setDialogSpeaker(undefined); setDialogPortrait(undefined); setDialogScene(undefined);
     setStoryOpen(false); setWorldOpen(false); setReading(null);
     audio.setBgm('village');
@@ -497,6 +501,23 @@ export default function App() {
     }
   };
 
+  // 赛季里程碑领奖：服务端按本周赛季积分权威校验
+  const handleClaimSeason = async (milestoneId: string) => {
+    const eng = engineRef.current;
+    if (!eng || claimingSeason) return;
+    setClaimingSeason(milestoneId);
+    try {
+      const r = await api.claimSeason({ milestoneId });
+      if (!r.ok || !r.result) { showToast(r.message || '领取失败'); return; }
+      eng.applySave(r.result.data, r.result.version);
+      showToast('赛季奖励已领取');
+    } catch (e: any) {
+      showToast('领取失败: ' + e.message);
+    } finally {
+      setClaimingSeason(null);
+    }
+  };
+
   // 竞技场：关闭面板并进入 AI 对手战斗（引擎用竞技场模式，不走常规结算）
   const handleArenaChallenge = (opponentId: string) => {
     const eng = engineRef.current;
@@ -539,6 +560,22 @@ export default function App() {
       showToast('孵化失败: ' + e.message);
     } finally {
       setHatching(null);
+    }
+  };
+
+  const handleWarmEgg = async (eggUid: string) => {
+    const eng = engineRef.current;
+    if (!eng || warming) return;
+    setWarming(eggUid);
+    try {
+      const r = await api.warmEgg({ eggUid });
+      if (!r.ok || !r.result) { showToast(r.message || '加温失败'); return; }
+      eng.applySave(r.result.data, r.result.version);
+      showToast(r.result.text);
+    } catch (e: any) {
+      showToast('加温失败: ' + e.message);
+    } finally {
+      setWarming(null);
     }
   };
 
@@ -751,7 +788,10 @@ export default function App() {
               claimable={claimableCount(engSave)} onOpenQuest={() => setQuestOpen(true)} showControls={false} />}
 
           {inBattle && engineState?.battle && <BattleUI battle={engineState.battle} onAction={battleAction}
-            onSwitch={switchAlly} onUseItem={useBattleItem} save={engSave!} />}
+            onSwitch={switchAlly} onUseItem={useBattleItem} save={engSave!}
+            fxSpeed={engineState.battle.fxSpeed ?? 1}
+            onFxSpeed={() => engineRef.current?.toggleFxSpeed()}
+            onSkipFx={() => engineRef.current?.skipFx()} />}
 
           {panel && (stage === 'home' || stage === 'dungeons' || stage === 'dungeon') && engSave &&
             <Panel name={panel} save={engSave} onClose={() => setPanel(null)} busy={panelBusy}
@@ -772,10 +812,12 @@ export default function App() {
 
           {arenaOpen && engSave && <ArenaPanel save={engSave}
             onClose={() => setArenaOpen(false)} onChallenge={handleArenaChallenge}
-            onExchange={handleArenaExchange} busy={panelBusy} />}
+            onExchange={handleArenaExchange} onClaimSeason={handleClaimSeason}
+            busy={panelBusy} claimingSeason={claimingSeason} />}
 
           {eggOpen && engSave && <EggPanel save={engSave}
-            onClose={() => setEggOpen(false)} onHatch={handleHatch} hatching={hatching} />}
+            onClose={() => setEggOpen(false)} onHatch={handleHatch} hatching={hatching}
+            onWarm={handleWarmEgg} warming={warming} />}
 
           {achievementOpen && engSave && <AchievementPanel save={engSave}
             onClose={() => setAchievementOpen(false)} onClaim={handleClaimAchievement} claiming={claiming} />}

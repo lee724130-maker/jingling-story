@@ -162,7 +162,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     reward: { coins: 150, herb: 3 }
   },
   {
-    id: 'story_all', title: '传说续写', desc: '读完全部 12 章主线剧情',
+    id: 'story_all', title: '传说续写', desc: `读完全部 ${STORY_CHAPTERS.length} 章主线剧情`,
     category: 'story', tier: 'gold', goal: STORY_CHAPTERS.length,
     progress: (s) => s.progress.flags.filter(f => /^story:.+:read$/.test(f)).length,
     reward: { coins: 500, ball_best: 3 }

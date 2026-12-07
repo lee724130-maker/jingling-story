@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { SaveData, Monster, BallId, Race } from '@shared/types';
 import type { BattleView } from '../game/engine';
 import { MONSTERS, TYPES, SKILLS, BALLS, ITEMS, HEAL_ITEMS, ENERGY_ITEMS, STATUS_DEFS, CURE_ITEMS, isStatusId, speciesRace, ABILITIES, WEATHERS, TERRAINS } from '../game/config';
-import { captureRate, monsterTypeMultiplier, monsterAbility, multiplierText } from '@shared/rules';
+import { captureRate, monsterTypeMultiplier, monsterAbility, multiplierText, hitChance } from '@shared/rules';
 import SpiritArt from './SpiritArt';
 
 const hpPct = (m: Monster) => Math.max(0, m.hp / m.maxHp * 100);
@@ -254,12 +254,15 @@ function MissFloat({ battle }: { battle: BattleView }) {
   return <div key={fx.seq} className={'miss-float miss-' + fx.side}>MISS</div>;
 }
 
-export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }: {
+export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, fxSpeed, onFxSpeed, onSkipFx }: {
   battle: BattleView;
   onAction: (a: any, idx?: number, ballId?: BallId) => void;
   onSwitch: (idx: number) => void;
   onUseItem: (item: string) => void;
   save: SaveData;
+  fxSpeed: number;
+  onFxSpeed: () => void;
+  onSkipFx: () => void;
 }) {
   const ally = battle.ally, enemy = battle.enemy;
   const [showBossIntro, setShowBossIntro] = useState(false);
@@ -315,6 +318,7 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
             <InfoBox m={ally} side="ally" />
           </div>
           <div className="battle-msgbox">
+            {battle.allyMissStreak >= 2 && <span className="pity-hint">连续落空 2 次 · 下一击必中</span>}
             <span className="msg-avatar"><SpiritArt species={ally.species} size={44} /></span>
             <span className="msg-text">{battle.message}</span>
           </div>
@@ -325,7 +329,12 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
             <div className="skillbar-head">
               <span className="skillbar-title">技能</span>
               <span className="skillbar-sub">{MONSTERS[ally.species].name} · Lv.{ally.level}</span>
-              <span className="skillbar-tip">威力 / 剩余次数 · 用尽后用精力草补充</span>
+              <span className="skillbar-tip">威力 / 剩余次数 · 命中率按当前速度差计算</span>
+              <span className="fx-controls">
+                <button className={'fx-speed-btn' + (fxSpeed >= 2 ? ' active' : '')} onClick={onFxSpeed}
+                  title="切换演出速度（1x / 2x）">{fxSpeed}×</button>
+                <button className="fx-skip-btn" onClick={onSkipFx} title="跳过当前回合演出">跳过</button>
+              </span>
             </div>
             <div className="skillbar-grid">
               {ally.skills.map((sid, i) => {
@@ -339,14 +348,16 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
                 const eff = multiplierText(mult);
                 const effCls = mult >= 2 ? ' eff-super' : mult <= 0.5 ? ' eff-weak' : '';
                 const statusTag = sk.status ? STATUS_DEFS[sk.status].icon : '';
+                const acc = hitChance(ally, enemy, sid, battle.allyMissStreak);
+                const guaranteed = battle.allyMissStreak >= 2;
                 return <button key={i} className={'actbtn skill-btn' + (empty ? ' pp-empty' : '') + (casting ? ' skill-casting' : '')}
                   style={{ ['--type-color' as any]: t.color, ['--type-light' as any]: t.light,
                     ['--pp-pct' as any]: Math.round(Math.max(0, Math.min(1, cur / max)) * 100) + '%' }}
                   disabled={empty} title={empty ? `${sk.name} 次数已用尽，使用精力草补充` :
-                    `${sk.name}：威力 ${sk.power || '-'}，剩余 ${cur}/${max}${eff ? `，对 ${MONSTERS[enemy.species].name} ${eff}` : ''}${sk.status ? `，${Math.round((sk.statusRate || 0) * 100)}% 概率造成${STATUS_DEFS[sk.status].name}` : ''}`}
+                    `${sk.name}：威力 ${sk.power || '-'}，命中 ${acc}%${guaranteed ? '（保底必中）' : ''}，剩余 ${cur}/${max}${eff ? `，对 ${MONSTERS[enemy.species].name} ${eff}` : ''}${sk.status ? `，${Math.round((sk.statusRate || 0) * 100)}% 概率造成${STATUS_DEFS[sk.status].name}` : ''}`}
                   onClick={() => onAction('skill', i)}>
                   <span className="skill-main"><span className="skill-type-dot" data-type={t.name} />{sk.name}{statusTag && <i className="skill-status-tag">{statusTag}</i>}</span>
-                  <span className="skill-nums"><b>{sk.kind === 'heal' ? '回复' : sk.power}</b><em>PP {cur}/{max}</em></span>
+                  <span className="skill-nums"><b>{sk.kind === 'heal' ? '回复' : sk.power}</b><em>PP {cur}/{max}</em><i className={'skill-acc' + (guaranteed ? ' acc-guaranteed' : '')}>{guaranteed ? '必中' : `命中${acc}%`}</i></span>
                   {eff && <span className={'skill-eff' + effCls}>{eff} ×{Number(mult.toFixed(2))}</span>}
                 </button>;
               })}

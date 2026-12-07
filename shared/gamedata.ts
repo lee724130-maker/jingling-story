@@ -303,7 +303,8 @@ export const ITEMS = {
   tm_fireblade: { id: 'tm_fireblade', name: '技能机·炎刃', desc: '让精灵学会炎刃' },
   reroll_stone: { id: 'reroll_stone', name: '洗练石', desc: '重算个体值 IV，可锁定不想改变的项目' },
   ability_capsule: { id: 'ability_capsule', name: '特性胶囊', desc: '把精灵特性切换为指定的 8 种特性之一' },
-  forget_stone: { id: 'forget_stone', name: '遗忘石', desc: '遗忘所学技能，回忆物种初始技能并补满 PP' }
+  forget_stone: { id: 'forget_stone', name: '遗忘石', desc: '遗忘所学技能，回忆物种初始技能并补满 PP' },
+  warm_stone: { id: 'warm_stone', name: '暖石', desc: '让一枚培育中的精灵蛋立即推进 3 步孵化进度' }
 };
 
 /** 方向C 成长道具白名单（服务端权威消费，前端背包/商店分组） */

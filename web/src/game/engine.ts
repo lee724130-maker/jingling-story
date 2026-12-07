@@ -58,6 +58,11 @@ export interface BattleView {
   shakeFx: { seq: number; power: number; startAt: number } | null;
   /** 未命中飘字：序号变化时重播 MISS 动画，side 为被攻击方 */
   missFx: { seq: number; side: 'enemy' | 'ally'; startAt: number } | null;
+  /** 连续未命中次数（0/1/2）：2 时下一次必中，UI 用它提示保底 */
+  allyMissStreak: number;
+  enemyMissStreak: number;
+  /** 当前演出速度（1 或 2），由 UI 切换 */
+  fxSpeed: number;
   locked?: boolean;    // 敌方抢先出手动画期间锁定玩家操作（速度先手）
   /** 道馆 BOSS 战状态（普通战斗为 undefined） */
   boss?: { id: string; name: string; phase: 1 | 2; phase2At: number };
@@ -120,6 +125,31 @@ export class GameEngine {
   private enemyMissStreak = 0;
   /** 测试专用：强制命中结果，null 为正常掷骰（E2E 用它稳定复现 MISS 链路） */
   testHitOverride: 'hit' | 'miss' | null = null;
+  /** 演出速度档位：1 正常 / 2 加速；与「跳过本回合」叠加 */
+  private fxSpeedSetting = 1;
+  private skipTurnFx = false;
+  private skipArmedAt = 0;
+
+  /** UI：切换演出速度 1x / 2x */
+  toggleFxSpeed() {
+    this.fxSpeedSetting = this.fxSpeedSetting === 1 ? 2 : 1;
+    if (this.state.battle) this.state.battle.fxSpeed = this.skipTurnFx ? 8 : this.fxSpeedSetting;
+    return this.fxSpeedSetting;
+  }
+
+  /** UI：跳过当前回合剩余演出。下一回合玩家可操作时自动恢复原速度 */
+  skipFx() {
+    if (!this.state.battle) return;
+    this.skipTurnFx = true;
+    this.skipArmedAt = performance.now();
+    this.state.battle.fxSpeed = 8;
+  }
+
+  /** 所有战斗演出定时器统一走这里：受 1x/2x 与跳过影响 */
+  private later(fn: () => void, ms: number) {
+    const scale = this.skipTurnFx ? 0.02 : 1 / Math.max(1, this.fxSpeedSetting);
+    return globalThis.setTimeout(fn, Math.max(0, Math.round(ms * scale)));
+  }
   private herbsUsed = 0;
   private ppUsed: number[] = [];   // 本场各技能槽释放次数，结算时服务端权威扣减 PP
   /** 最近一次服务端权威 PP 快照：战斗中的本地扣减只用于展示，不能随自动存档回写，否则结算会二次扣除 */
@@ -210,6 +240,12 @@ export class GameEngine {
     else if (this.state.scene === 'summon') this.updateSummon(dt);
     else if (this.state.scene === 'battle') {
       const b = this.state.battle;
+      // 跳过演出只在当前回合生效，玩家重新可操作时恢复设定速度
+      if (this.skipTurnFx && performance.now() - this.skipArmedAt > 250
+          && b?.mode === 'main' && !b.locked) {
+        this.skipTurnFx = false;
+        b.fxSpeed = this.fxSpeedSetting;
+      }
       if (b?.ballFx) b.ballFx.t += dt;
       if (b?.skillFx) {
         b.skillFx.t = performance.now() - b.skillFx.startAt;
@@ -372,7 +408,7 @@ export class GameEngine {
       this.save.lastHeal = { x: col, y: row };
       this.save.team.forEach(m => m.hp = m.maxHp);
       this.onDialog(['疗伤石碑亮起柔和的光芒……', '全队精灵的生命已完全恢复！']);
-      setTimeout(() => this.healUsed = false, 100);
+      this.later(() => this.healUsed = false, 100);
       this.onSaveDirty();
     }
     if (ch === 'E' && this.cooldown <= 0) {
@@ -466,7 +502,7 @@ export class GameEngine {
     this.captureSeq = 0;
     this.activeBossId = '';
     this.rounds = 0; this.herbsUsed = 0; this.ppUsed = []; this.settled = false;
-    this.allyMissStreak = 0; this.enemyMissStreak = 0;
+    this.allyMissStreak = 0; this.enemyMissStreak = 0; this.skipTurnFx = false;
   }
 
   private enterBattle() {
@@ -484,7 +520,7 @@ export class GameEngine {
       enemy, ally: this.save.team[this.allyIndex], message: `野生的 ${base.name} 出现了！`,
       options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: '',
-      damageFx: null, shakeFx: null, missFx: null,
+      damageFx: null, shakeFx: null, missFx: null, allyMissStreak: 0, enemyMissStreak: 0, fxSpeed: this.fxSpeedSetting,
       weather: weatherForSeed(this.battleSeed), terrain: terrainForDungeon(undefined)
     };
     this.maybeEnemyFirst();
@@ -513,7 +549,7 @@ export class GameEngine {
       enemy, ally: this.save.team[this.allyIndex], message: boss ? boss.intro : `野生的 ${base.name} 出现了！`,
       options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: '',
-      damageFx: null, shakeFx: null, missFx: null,
+      damageFx: null, shakeFx: null, missFx: null, allyMissStreak: 0, enemyMissStreak: 0, fxSpeed: this.fxSpeedSetting,
       boss: boss ? { id: boss.id, name: boss.name, phase: 1, phase2At: boss.phase2At } : undefined,
       weather: weatherForSeed(this.battleSeed),
       terrain: terrainForDungeon(dungeonId)
@@ -557,12 +593,21 @@ export class GameEngine {
   /** 命中判定：走 shared/rules.rollHit（技能 acc + 速度差 + 连续未命中保底），并维护连续未命中计数。
    *  testHitOverride 仅供 E2E 稳定复现 MISS 链路，正常战斗为 null。 */
   private resolveHit(attacker: Monster, defender: Monster, skillId: string, side: 'ally' | 'enemy') {
-    if (this.testHitOverride === 'hit') return { hit: true, chance: 100 };
-    if (this.testHitOverride === 'miss') return { hit: false, chance: 0 };
     const streak = side === 'ally' ? this.allyMissStreak : this.enemyMissStreak;
+    // 测试覆盖也维护保底计数，保证 E2E 能走完整的「落空→必中」链路
+    if (this.testHitOverride) {
+      const hit = this.testHitOverride === 'hit';
+      const next = hit ? 0 : streak + 1;
+      if (side === 'ally') this.allyMissStreak = next; else this.enemyMissStreak = next;
+      const b = this.state.battle;
+      if (b) { b.allyMissStreak = this.allyMissStreak; b.enemyMissStreak = this.enemyMissStreak; }
+      return { hit, chance: hit ? 100 : 0 };
+    }
     const r = rollHit(attacker, defender, skillId, Math.random, streak);
     if (side === 'ally') this.allyMissStreak = r.hit ? 0 : streak + 1;
     else this.enemyMissStreak = r.hit ? 0 : streak + 1;
+    const b = this.state.battle;
+    if (b) { b.allyMissStreak = this.allyMissStreak; b.enemyMissStreak = this.enemyMissStreak; }
     return r;
   }
 
@@ -659,7 +704,7 @@ export class GameEngine {
     const sid = b.ally.skills[idx], sk = SKILLS[sid];
     // 睡眠 / 麻痹阻断：不消耗 PP 与回合，直接交给对手行动
     if (this.blockedByStatus(b.ally, MONSTERS[b.ally.species].name)) {
-      setTimeout(() => { if (!this.state.battle || this.settled) return; this.enemyTurn(); }, 420);
+      this.later(() => { if (!this.state.battle || this.settled) return; this.enemyTurn(); }, 420);
       return;
     }
     if (!Array.isArray(b.ally.pp) || b.ally.pp.length !== b.ally.skills.length) refillPp(b.ally);
@@ -670,7 +715,7 @@ export class GameEngine {
     b.skillName = sk.name;
     b.allyFx = 'attack'; b.enemyFx = 'idle';
     this.spawnSkillFx(sid, 'ally');
-    setTimeout(() => {
+    this.later(() => {
       if (!this.state.battle) return;
       b.allyFx = 'idle';
       if (sk.kind === 'heal') {
@@ -679,13 +724,13 @@ export class GameEngine {
         b.allyFx = 'heal';
         this.spawnHitFx('ally', heal, 'heal');
         this.setBattleMsg(`${MONSTERS[b.ally.species].name} 回复了生命！`);
-        setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; this.enemyTurn(); }, 500);
+        this.later(() => { if (!this.state.battle) return; b.allyFx = 'idle'; this.enemyTurn(); }, 500);
       } else {
         const hit = this.resolveHit(b.ally, b.enemy, sid, 'ally');
         if (!hit.hit) {
           this.showMiss('enemy');
           this.setBattleMsg(`${sk.name}没有命中！`);
-          setTimeout(() => { if (!this.state.battle) return; b.enemyFx = 'idle'; this.enemyTurn(); }, 480);
+          this.later(() => { if (!this.state.battle) return; b.enemyFx = 'idle'; this.enemyTurn(); }, 480);
           return;
         }
         const res = this.damage(b.ally, b.enemy, sid);
@@ -696,12 +741,12 @@ export class GameEngine {
         let msg = `造成 ${res.dmg} 点伤害`;
         if (res.mult >= 2) msg += '，效果拔群！'; else if (res.mult <= 0.5) msg += '，效果不佳…'; else msg += '。';
         this.setBattleMsg(msg);
-        if (b.enemy.hp <= 0) { setTimeout(() => this.win(), 700); return; }
+        if (b.enemy.hp <= 0) { this.later(() => this.win(), 700); return; }
         this.maybeBossPhase2();
         // 命中后按技能配置概率附加异常状态（状态提示会覆盖伤害文本，保留伤害条数在消息前缀）
         const st = this.tryInflictStatus(b.enemy, sid, 'enemy');
         if (st) this.setBattleMsg(`造成 ${res.dmg} 点伤害，${MONSTERS[b.enemy.species].name} 陷入了${STATUS_DEFS[st].name}状态！`);
-        setTimeout(() => {
+        this.later(() => {
           if (!this.state.battle) return;
           b.enemyFx = 'idle';
           this.enemyTurn();
@@ -715,12 +760,12 @@ export class GameEngine {
     if (!first) this.rounds++;
     // 敌方状态回合末结算（中毒扣血 / 倒计时递减）
     if (this.tickStatus(b.enemy, `${b.boss ? '首领' : '野生'} ${MONSTERS[b.enemy.species].name}`)) {
-      if (b.enemy.hp <= 0) { setTimeout(() => this.win(), 500); return; }
+      if (b.enemy.hp <= 0) { this.later(() => this.win(), 500); return; }
     }
     this.maybeBossPhase2();
     // 睡眠 / 麻痹阻断敌方行动
     if (this.blockedByStatus(b.enemy, `野生 ${MONSTERS[b.enemy.species].name}`)) {
-      setTimeout(() => { if (!this.state.battle || this.settled) return; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 420);
+      this.later(() => { if (!this.state.battle || this.settled) return; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 420);
       return;
     }
     const pool = b.enemy.skills.filter(s => SKILLS[s] && SKILLS[s].kind === 'dmg');
@@ -731,14 +776,14 @@ export class GameEngine {
     b.skillName = SKILLS[sid].name;
     b.enemyFx = 'attack';
     this.spawnSkillFx(sid, 'enemy');
-    setTimeout(() => {
+    this.later(() => {
       if (!this.state.battle) return;
       b.enemyFx = 'idle';
       const hit = this.resolveHit(b.enemy, b.ally, sid, 'enemy');
       if (!hit.hit) {
         this.showMiss('ally');
         this.setBattleMsg(`野生 ${MONSTERS[b.enemy.species].name} 的攻击没有命中！`);
-        setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 480);
+        this.later(() => { if (!this.state.battle) return; b.allyFx = 'idle'; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 480);
         return;
       }
       const res = this.damage(b.enemy, b.ally, sid);
@@ -749,14 +794,14 @@ export class GameEngine {
       let msg = `受到 ${res.dmg} 点伤害`;
       if (res.mult >= 2) msg += '，效果拔群！'; else if (res.mult <= 0.5) msg += '，效果不佳…'; else msg += '。';
       this.setBattleMsg(msg);
-      if (b.ally.hp <= 0) { b.ally.hp = 0; b.locked = false; setTimeout(() => this.allyFainted(), 700); return; }
+      if (b.ally.hp <= 0) { b.ally.hp = 0; b.locked = false; this.later(() => this.allyFainted(), 700); return; }
       const st = this.tryInflictStatus(b.ally, sid, 'ally');
       if (st) this.setBattleMsg(`受到 ${res.dmg} 点伤害，${MONSTERS[b.ally.species].name} 陷入了${STATUS_DEFS[st].name}状态！`);
       // 我方状态回合末结算
       if (this.tickStatus(b.ally, MONSTERS[b.ally.species].name)) {
-        b.ally.hp = 0; b.locked = false; setTimeout(() => this.allyFainted(), 700); return;
+        b.ally.hp = 0; b.locked = false; this.later(() => this.allyFainted(), 700); return;
       }
-      setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 420);
+      this.later(() => { if (!this.state.battle) return; b.allyFx = 'idle'; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 420);
     }, 380);
   }
 
@@ -765,7 +810,7 @@ export class GameEngine {
     const b = this.state.battle; if (!b) return;
     if (isFaster(b.enemy, b.ally, b.terrain)) {
       b.locked = true;
-      setTimeout(() => { if (this.state.battle && !this.settled && b.enemy.hp > 0) this.enemyTurn(true); }, 650);
+      this.later(() => { if (this.state.battle && !this.settled && b.enemy.hp > 0) this.enemyTurn(true); }, 650);
     }
   }
 
@@ -805,7 +850,7 @@ export class GameEngine {
       ? api.settleCapture(dto).catch(() => null)
       : Promise.resolve(null);
 
-    setTimeout(async () => {
+    this.later(async () => {
       if (!this.state.battle) return;
       b.ballFx = null;
       const res = await settlePromise;
@@ -817,7 +862,7 @@ export class GameEngine {
           this.onSfx('catch');
           this.setBattleMsg(`啪！捕获成功！${MONSTERS[enemySpecies].name} 加入了队伍。`);
           authoritative.events.filter(e => e.type !== 'info').forEach(e => this.onDialog([e.text]));
-          setTimeout(() => this.endBattle(), 1100);
+          this.later(() => this.endBattle(), 1100);
         } else {
           // 捕获失败：战斗继续，可立即再次投球。保持精灵引用为权威存档对象，恢复主操作态。
           this.onSfx('miss');
@@ -825,7 +870,7 @@ export class GameEngine {
           b.ally = this.save.team[this.allyIndex] || ally;
           b.mode = 'main';
           this.onSaveDirty();
-          setTimeout(() => { if (this.state.battle && !this.settled) this.enemyTurn(); }, 700);
+          this.later(() => { if (this.state.battle && !this.settled) this.enemyTurn(); }, 700);
         }
       } else {
         // 降级：网络失败时本地判定（保证可玩）
@@ -839,14 +884,14 @@ export class GameEngine {
           if (this.save.team.length < 6) this.save.team.push(c); else this.save.storage.push(c);
           this.gainExp(ally, Math.floor(b.enemy.level * 8));
           this.onSaveDirty();
-          setTimeout(() => this.endBattle(), 1100);
+          this.later(() => this.endBattle(), 1100);
         } else {
           this.onSfx('miss');
           this.setBattleMsg(`可惜！它挣脱了${ball.name}！再掷一颗试试？`);
           b.ally = this.save.team[this.allyIndex] || ally;
           b.mode = 'main';
           this.onSaveDirty();
-          setTimeout(() => { if (this.state.battle && !this.settled) this.enemyTurn(); }, 700);
+          this.later(() => { if (this.state.battle && !this.settled) this.enemyTurn(); }, 700);
         }
       }
     }, 1900);
@@ -861,7 +906,7 @@ export class GameEngine {
     b.ally.hp = Math.min(b.ally.maxHp, b.ally.hp + heal);
     b.allyFx = 'heal';
     this.setBattleMsg(`${MONSTERS[b.ally.species].name} 回复了 ${heal} 点生命！`);
-    setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; this.enemyTurn(); }, 900);
+    this.later(() => { if (!this.state.battle) return; b.allyFx = 'idle'; this.enemyTurn(); }, 900);
   }
 
   /** 战斗内使用道具（活力草系 / 精力草系）：服务端权威扣除并改血/补 PP，即时同步存档。
@@ -885,7 +930,7 @@ export class GameEngine {
       if (fresh && this.state.battle) this.state.battle.ally = fresh;
       this.setBattleMsg(r.result.message);
       b.allyFx = 'heal';
-      setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; this.enemyTurn(); }, 750);
+      this.later(() => { if (!this.state.battle) return; b.allyFx = 'idle'; this.enemyTurn(); }, 750);
     } catch { this.setBattleMsg('使用道具失败'); }
   }
 
@@ -953,13 +998,13 @@ export class GameEngine {
       this.onSfx('select');
       this.setBattleMsg('成功逃跑了！');
       const settle = this.settleBattleResult('run', b.enemy.species, b.enemy.level);
-      setTimeout(async () => {
+      this.later(async () => {
         const res = await settle;
         if (res && res.ok && res.result) this.applyAuthoritative(res.result);
         else { this.save.bag.herb = Math.max(0, this.save.bag.herb - this.herbsUsed); this.onSaveDirty(); }
         this.endBattle();
       }, 700);
-    } else { this.onSfx('fail'); this.setBattleMsg('没能逃走！'); setTimeout(() => this.enemyTurn(), 600); }
+    } else { this.onSfx('fail'); this.setBattleMsg('没能逃走！'); this.later(() => this.enemyTurn(), 600); }
   }
 
   private win() {
@@ -973,7 +1018,7 @@ export class GameEngine {
       this.onSfx('win');
       this.setBattleMsg('挑战成功！');
       this.arenaOpponentId = '';
-      setTimeout(async () => {
+      this.later(async () => {
         await this.onArenaResult(oppId, 'win', challengeId, seed); // 先同步权威存档，再触发 dirty
         this.endBattle();
       }, 900);
@@ -984,7 +1029,7 @@ export class GameEngine {
     this.onSfx('win');
     this.setBattleMsg(`获胜！获得 ${coinsPreview} 灵石。`);
     const settle = this.settleBattleResult('win', enemySpecies, enemyLevel);
-    setTimeout(async () => {
+    this.later(async () => {
       const res = await settle;
       if (res && res.ok && res.result) {
         const authoritative = res.result;
@@ -1035,7 +1080,7 @@ export class GameEngine {
       this.arenaOpponentId = '';
       this.save.team.forEach(m => { m.hp = m.maxHp; m.status = null; m.statusTurns = 0; });
       this.setBattleMsg('挑战失败，精灵们已恢复体力。');
-      setTimeout(async () => {
+      this.later(async () => {
         await this.onArenaResult(oppId, 'faint', challengeId, seed); // 先同步权威存档，再触发 dirty
         this.endBattle();
       }, 900);
@@ -1045,7 +1090,7 @@ export class GameEngine {
       this.setBattleMsg('全队都失去了战斗能力……');
       const enemy = this.state.battle?.enemy;
       const settle = enemy ? this.settleBattleResult('faint', enemy.species, enemy.level) : Promise.resolve(null);
-      setTimeout(async () => {
+      this.later(async () => {
         const res = await settle;
         if (res && res.ok && res.result) {
           this.applyAuthoritative(res.result);
@@ -1087,7 +1132,7 @@ export class GameEngine {
     this.setBattleMsg(`回来吧！上吧，${MONSTERS[next.species].name}！`);
     // 换人占用回合：对手反击（若对手已被击败则不再出手）
     b.locked = true;
-    setTimeout(() => {
+    this.later(() => {
       if (this.state.battle && !this.settled && b.enemy.hp > 0) this.enemyTurn();
       else if (this.state.battle) b.locked = false;
     }, 550);

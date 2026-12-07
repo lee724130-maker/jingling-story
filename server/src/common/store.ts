@@ -5,7 +5,7 @@ import { config } from './config';
 import { SaveData } from '../../../shared/types';
 import { SKILLS, GROWTH_CONFIG, isAbilityId } from '../../../shared/gamedata';
 import { dateKey } from '../../../shared/dailies';
-import { ARENA_DAILY_LIMIT } from '../../../shared/arena';
+import { ARENA_DAILY_LIMIT, seasonWeekKey } from '../../../shared/arena';
 import { EGGS, MAX_EGGS, isEggId } from '../../../shared/eggs';
 
 /** 存档读取时补齐精灵派生字段（老存档兼容），不写库，仅保证内存对象结构完整。
@@ -46,7 +46,8 @@ function ensureSaveShape(data: SaveData): SaveData {
 
   // 竞技场：旧档补齐；挑战次数按天重置（积分/战绩保留）
   if (!data.arena || typeof data.arena !== 'object') {
-    data.arena = { points: 0, wins: 0, losses: 0, challenges: 0, date: today };
+    data.arena = { points: 0, wins: 0, losses: 0, challenges: 0, date: today,
+      season: { week: seasonWeekKey(), points: 0, wins: 0, claimed: [] } };
   } else {
     if (!Number.isFinite(data.arena.points) || data.arena.points < 0) data.arena.points = 0;
     if (!Number.isFinite(data.arena.wins) || data.arena.wins < 0) data.arena.wins = 0;
@@ -59,6 +60,18 @@ function ensureSaveShape(data: SaveData): SaveData {
     }
     // 上限裁剪，防止篡改存档写入超额次数
     if (data.arena.challenges > ARENA_DAILY_LIMIT) data.arena.challenges = ARENA_DAILY_LIMIT;
+
+    // 赛季（自然周）：旧档补齐；跨周清零 season points/wins/claimed，历史总积分保留
+    const week = seasonWeekKey();
+    const sp = data.arena.season;
+    if (!sp || typeof sp !== 'object' || sp.week !== week) {
+      data.arena.season = { week, points: 0, wins: 0, claimed: [] };
+    } else {
+      if (!Number.isFinite(sp.points) || sp.points < 0) sp.points = 0;
+      if (!Number.isFinite(sp.wins) || sp.wins < 0) sp.wins = 0;
+      if (!Array.isArray(sp.claimed)) sp.claimed = [];
+      sp.claimed = sp.claimed.filter((x: unknown) => typeof x === 'string');
+    }
   }
 
   // 精灵蛋：旧档补齐；非法蛋 id 丢弃，进度裁剪到 [0, need]，最多持有 MAX_EGGS 枚

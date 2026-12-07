@@ -72,15 +72,15 @@ check('cavern 解锁标记已修复为 veteran', /id: 'cavern'[\s\S]*?unlockFlag
 // 6) 图鉴任务目标已提升
 check('图鉴大师目标提升到 12', /id: 'collector'[\s\S]*?goal: 12/.test(qs));
 
-// 7) 主线剧情：12 章，id/stage 唯一连续，每章有多段台词、奖励、解锁条件，服务端接口接通
+// 7) 主线剧情：14 章，id/stage 唯一连续，每章有多段台词、奖励、解锁条件，服务端接口接通
 const st = read('shared/story.ts');
 const chapterIds = [...st.matchAll(/id:\s*'([^']+)',\s*stage:\s*(\d+)/g)].map(m => ({ id: m[1], stage: Number(m[2]) }));
-check('主线章节 12 章', chapterIds.length === 12, { count: chapterIds.length, ids: chapterIds.map(c => c.id) });
+check('主线章节 14 章', chapterIds.length === 14, { count: chapterIds.length, ids: chapterIds.map(c => c.id) });
 check('章节 id 唯一', new Set(chapterIds.map(c => c.id)).size === chapterIds.length);
-check('章节 stage 为 1-12 连续', chapterIds.map(c => c.stage).sort((a,b)=>a-b).every((v, i) => v === i + 1));
+check('章节 stage 为 1-14 连续', chapterIds.map(c => c.stage).sort((a,b)=>a-b).every((v, i) => v === i + 1));
 const lineCounts = [...st.matchAll(/lines:\s*\[([\s\S]*?)\],\s*\n\s*require:/g)].map(m => (m[1].match(/'/g) || []).length / 2);
-check('每章至少 3 段对话台词', lineCounts.length === 12 && lineCounts.every(n => n >= 3), { lineCounts });
-check('每章都有解锁条件与奖励', (st.match(/require:\s*\{/g) || []).length === 12 && (st.match(/reward:\s*\{/g) || []).length === 12);
+check('每章至少 3 段对话台词', lineCounts.length === 14 && lineCounts.every(n => n >= 3), { lineCounts });
+check('每章都有解锁条件与奖励', (st.match(/require:\s*\{/g) || []).length === 14 && (st.match(/reward:\s*\{/g) || []).length === 14);
 check('剧情已读标记格式为 story:<id>:read', /story:\$\{id\}:read/.test(st));
 const svc = read('server/src/game/game.service.ts');
 const ctrl = read('server/src/game/game.controller.ts');
@@ -639,13 +639,20 @@ check('剧情 11/12 章（妖精秘境 + 终章）落地',
   /id: 'fairy_call', stage: 11/.test(dStory) && /id: 'starlight_vow', stage: 12/.test(dStory)
   && /story:fairy_call:read/.test(dStory) && /story:flame_triumph:read/.test(dStory)
   && /fairy_ball_good: 4/.test(dStory) && /fairy_ball_best: 5/.test(dStory));
+check('剧情 13/14 章（孵化 + 竞技场终章）落地',
+  /id: 'new_life', stage: 13/.test(dStory) && /id: 'together_again', stage: 14/.test(dStory)
+  && /story:starlight_vow:read/.test(dStory) && /egg:hatched/.test(dStory)
+  && /story:new_life:read/.test(dStory) && /s\.arena\?\.wins \|\| 0\) >= 10/.test(dStory)
+  && /ball_best: 5/.test(dStory));
+check('孵化写入 egg:hatched 剧情标记',
+  /progress\.flags\.includes\('egg:hatched'\)/.test(cService));
 check('剧情章节支持 NPC 立绘与场景字段',
   /portrait\?: string/.test(dStory) && /scene\?: string/.test(dStory)
   && /npc_fairy_elder\.png/.test(dStory) && /scene_fairy\.png/.test(dStory)
   && /portrait: def\.portrait, scene: def\.scene/.test(dStory));
 check('服务端剧情发奖白名单含妖精球',
   /if \(r\.fairy_ball_good\)/.test(cService) && /if \(r\.fairy_ball_best\)/.test(cService));
-check('剧情成就目标跟随章节总数', /goal: STORY_CHAPTERS\.length/.test(dAch) && /读完全部 12 章/.test(dAch));
+check('剧情成就目标跟随章节总数', /goal: STORY_CHAPTERS\.length/.test(dAch) && /读完全部 \$\{STORY_CHAPTERS\.length\} 章/.test(dAch));
 check('奖励文案覆盖三种妖精球',
   /高级妖球/.test(read('web/src/components/StoryPanel.tsx'))
   && /顶级妖球/.test(read('web/src/components/StoryPanel.tsx'))
@@ -663,7 +670,7 @@ check('对话支持 NPC 头像与章节场景背景',
   && /dialogSceneIn/.test(dVisCss) && /dialogLineIn/.test(dVisCss)
   && /setDialogPortrait\(chapter\.portrait\)/.test(dApp2));
 check('方向D专项 E2E 与视觉验收已落地',
-  /STORY 12 CHAPTERS E2E/.test(dStoryE2e) && /WORLD LORE VISUAL/.test(dWorldVis)
+  /STORY 14 CHAPTERS E2E/.test(dStoryE2e) && /WORLD LORE VISUAL/.test(dWorldVis)
   && /剧情对话/.test(dStoryVis));
 
 /* ===== 全项目大检查：布局巡检 + 一致性修复 ===== */
@@ -675,7 +682,7 @@ check('剧情场景铺满整个画框且对话时隐藏暂停键',
   /\.dialog-scened\{ top:0; min-height:100%/.test(auditCss)
   && /\.frame\.dialog-active \.menu-in-frame\{ display:none/.test(auditCss)
   && /dialog\.length > 0 \? ' dialog-active'/.test(auditApp));
-check('12 章全部配置场景插画', (dStory.match(/scene: '\/art\/scene_/g) || []).length >= 12);
+check('14 章全部配置场景插画', (dStory.match(/scene: '\/art\/scene_/g) || []).length >= 14);
 check('进化后 PP 同步重置', /进化后技能池变化/.test(cRules) && /refillPp\(m\)/.test(cRules));
 check('图鉴成就目标与物种总数同源', /SPECIES_TOTAL/.test(read('shared/achievements.ts'))
   && /goal: SPECIES_TOTAL/.test(read('shared/achievements.ts')));
@@ -964,6 +971,79 @@ check('备份回滚预案文档完整（演练/决策表/自检）',
   && /回滚决策表/.test(fs.readFileSync(bakDoc, 'utf8')) && /RPO/.test(fs.readFileSync(bakDoc, 'utf8')));
 check('备份预案专项 E2E 已固化',
   fs.existsSync(bakTest) && /DB BACKUP E2E/.test(fs.readFileSync(bakTest, 'utf8')));
+
+/* ---- 战斗体验打磨（2026-12-07 · 包1）---- */
+const battleUxSrc = read('web/src/components/BattleUI.tsx');
+const battleUxE2E = path.join(__dirname, '_e2e_battle_ux.js');
+check('技能卡显示当前命中率与保底必中',
+  /hitChance\(ally, enemy, sid, battle\.allyMissStreak\)/.test(battleUxSrc)
+  && /skill-acc/.test(battleUxSrc) && /guaranteed \? '必中'/.test(battleUxSrc));
+check('连续落空保底提示已渲染',
+  /pity-hint/.test(battleUxSrc) && /下一击必中/.test(battleUxSrc));
+check('演出速度切换与跳过按钮已接线',
+  /fx-speed-btn/.test(battleUxSrc) && /fx-skip-btn/.test(battleUxSrc)
+  && /toggleFxSpeed/.test(engineSrc) && /skipFx/.test(engineSrc));
+check('引擎定时器统一走速度控制器',
+  /private later\(/.test(engineSrc) && /this\.later\(/.test(engineSrc));
+check('战斗体验专项 E2E 已固化',
+  fs.existsSync(battleUxE2E) && /BATTLE UX E2E/.test(fs.readFileSync(battleUxE2E, 'utf8')));
+
+/* ---- 精灵蛋稀有度（2026-12-07 · 包2a）---- */
+const eggRaritySrc = read('shared/eggs.ts');
+check('四种蛋均配置稀有度 1~3',
+  (eggRaritySrc.match(/rarity: [123], need:/g) || []).length === 4
+  && /rarity: 1 \| 2 \| 3/.test(eggRaritySrc));
+check('稀有度星级工具函数已提供', /export function eggStars/.test(eggRaritySrc));
+check('蛋卡展示稀有度星级',
+  /eggStars\(def\.rarity\)/.test(eggPanelSrc) && /egg-rarity rarity-/.test(eggPanelSrc)
+  && /\.egg-rarity\.rarity-3/.test(read('web/src/styles.css')));
+
+/* ---- 暖石孵化加速（2026-12-07 · 包2b）---- */
+const warmSvc = read('server/src/game/game.service.ts');
+const warmCtrl = read('server/src/game/game.controller.ts');
+const warmClient = read('web/src/api/client.ts');
+check('暖石道具已定义并上架商店',
+  /warm_stone:\s*\{ id: 'warm_stone'/.test(read('shared/gamedata.ts'))
+  && /warm_stone:\s*\{ name: '暖石/.test(read('shared/maps.ts')));
+check('暖石 DTO 与权威接口已定义',
+  /EggWarmDto/.test(read('shared/types.ts')) && /async warmEgg/.test(warmSvc)
+  && /@Post\('egg\/warm'\)/.test(warmCtrl));
+check('暖石服务端权威校验（库存/完成/伪造）',
+  /applyWarmStone\(egg\)/.test(warmSvc) && /WARM_STONE_ID\] \|\| 0\) < 1/.test(warmSvc)
+  && /eggReady\(egg\)/.test(warmSvc));
+check('暖石前端接线完成',
+  /async warmEgg/.test(warmClient) && /onWarm=\{handleWarmEgg\}/.test(read('web/src/App.tsx'))
+  && /egg-warm/.test(eggPanelSrc));
+check('暖石与稀有度专项 E2E 已固化',
+  /EGG WARM LOGIC E2E/.test(read('docs/_e2e_egg_warm_logic.js'))
+  && /EGG WARM E2E/.test(read('docs/_e2e_egg_warm.js'))
+  && /EGG WARM UI E2E/.test(read('docs/_e2e_egg_warm_ui.js')));
+
+/* ---- 竞技场赛季与周榜（2026-12-07 · 包2d）---- */
+const seasonArena = read('shared/arena.ts');
+const seasonSvc = read('server/src/game/game.service.ts');
+const seasonStore = read('server/src/common/store.ts');
+check('赛季周键与里程碑定义',
+  /export function seasonWeekKey/.test(seasonArena) && /SEASON_MILESTONES/.test(seasonArena)
+  && /export function seasonMilestone/.test(seasonArena));
+check('周榜与名次函数已定义',
+  /export function leaderboard/.test(seasonArena) && /export function playerRank/.test(seasonArena)
+  && /leaderboard: leaderboard\(save\)/.test(seasonArena));
+check('赛季存档字段与跨周清零',
+  /season\?: \{/.test(read('shared/types.ts')) && /seasonWeekKey\(\)/.test(seasonStore)
+  && /sp\.week !== week/.test(seasonStore));
+check('挑战累计赛季积分与里程碑权威领奖',
+  /save\.arena\.season\.points \+= pointsGained/.test(seasonSvc)
+  && /async claimSeasonReward/.test(seasonSvc)
+  && /@Post\('arena\/season\/claim'\)/.test(warmCtrl));
+check('赛季 UI 标签页与周榜渲染',
+  /arena-tabs/.test(read('web/src/components/ArenaPanel.tsx'))
+  && /leaderboard/.test(read('web/src/components/ArenaPanel.tsx'))
+  && /\.leader-row/.test(read('web/src/styles.css')));
+check('赛季专项 E2E 已固化',
+  /ARENA SEASON LOGIC E2E/.test(read('docs/_e2e_arena_season_logic.js'))
+  && /ARENA SEASON E2E/.test(read('docs/_e2e_arena_season.js'))
+  && /ARENA SEASON UI E2E/.test(read('docs/_e2e_arena_season_ui.js')));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

@@ -137,7 +137,8 @@ export const SHOP_ITEMS: Record<string, { name: string; price: number }> = {
   tm_fireblade: { name: '技能机·炎刃', price: 380 },
   reroll_stone: { name: '洗练石（重算 IV）', price: 180 },
   ability_capsule: { name: '特性胶囊（切换特性）', price: 260 },
-  forget_stone: { name: '遗忘石（回忆初始技能）', price: 160 }
+  forget_stone: { name: '遗忘石（回忆初始技能）', price: 160 },
+  warm_stone: { name: '暖石（蛋孵化+3步）', price: 48 }
 };
 
 export function isMapId(v: string): v is MapId { return v === 'qingya' || v === 'grassland'; }

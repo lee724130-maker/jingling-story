@@ -13,7 +13,8 @@ import {
   GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult,
   GrowthResetDto, GrowthResetResult,
   DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult,
-  ArenaExchangeDto, ArenaExchangeResult, EggHatchDto, EggHatchResult
+  ArenaExchangeDto, ArenaExchangeResult, SeasonClaimDto, SeasonClaimResult,
+  EggHatchDto, EggHatchResult, EggWarmDto, EggWarmResult
 } from '../../../shared/types';
 import { seededRandom, captureRate, grantExp, makeMonster, checksum, refillPp, restorePp, ppMax, applyStatus, clearStatus,
   gainBond, rerollIv, monsterAbility, maxHpFor } from '../../../shared/rules';
@@ -26,8 +27,8 @@ import { STARTER_CHOICES, SHOP_ITEMS } from '../../../shared/maps';
 import { DUNGEONS, isDungeonId, isDungeonUnlocked, pickWeighted, type DungeonId } from '../../../shared/dungeons';
 import { BOSSES, isBossId, bossClearedFlag } from '../../../shared/bosses';
 import { DAILIES, dateKey } from '../../../shared/dailies';
-import { arenaOpponent, arenaShopItem, ARENA_DAILY_LIMIT } from '../../../shared/arena';
-import { EGGS, EGG_DROP_RATE, MAX_EGGS, eggReady, isEggId, makeEgg, pickEggSpecies, rollEggDrop, tickEggs, type EggId } from '../../../shared/eggs';
+import { arenaOpponent, arenaShopItem, ARENA_DAILY_LIMIT, seasonWeekKey, seasonMilestone } from '../../../shared/arena';
+import { EGGS, EGG_DROP_RATE, MAX_EGGS, WARM_STONE_ID, eggReady, isEggId, makeEgg, pickEggSpecies, rollEggDrop, tickEggs, applyWarmStone, type EggId } from '../../../shared/eggs';
 
 type ExpEventLike = { type: string; text: string };
 
@@ -380,6 +381,13 @@ export class GameService {
     save.arena.points += pointsGained;
     save.arena.challenges += 1;
     if (dto.result === 'win') save.arena.wins += 1; else save.arena.losses += 1;
+    // 赛季（自然周）：跨周清零，本周积分/胜场随挑战累加（历史总量在上面已加）
+    const week = seasonWeekKey();
+    if (!save.arena.season || save.arena.season.week !== week) {
+      save.arena.season = { week, points: 0, wins: 0, claimed: [] };
+    }
+    save.arena.season.points += pointsGained;
+    if (dto.result === 'win') save.arena.season.wins += 1;
     this.bumpDaily(save, 'arena');
 
     const written = await store.putSave(uid, row.version + 1, save);
@@ -419,6 +427,33 @@ export class GameService {
     };
   }
 
+  /** 赛季里程碑领奖：服务端从权威存档实时计算本周赛季积分，校验阈值与防重复，
+   *  奖励走 grantReward 白名单。跨周后 claimed 已清零，旧里程碑需重新达成。 */
+  async claimSeasonReward(uid: number, dto: SeasonClaimDto): Promise<{ code: number; message: string; data: SeasonClaimResult | null }> {
+    if (!uid || !dto?.milestoneId) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    const m = seasonMilestone(dto.milestoneId);
+    if (!m) return { code: ERR.BAD_PARAMS, message: '里程碑不存在', data: null };
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const week = seasonWeekKey();
+    const sp = save.arena?.season;
+    if (!sp || sp.week !== week) return { code: ERR.BAD_PARAMS, message: '本赛季尚未开始挑战', data: null };
+    if (!Array.isArray(sp.claimed)) sp.claimed = [];
+    if (sp.claimed.includes(m.id)) return { code: ERR.DUPLICATE_SETTLE, message: '该奖励已领取', data: null };
+    const points = Math.max(0, Math.floor(sp.points || 0));
+    if (points < m.points) return { code: ERR.BAD_PARAMS, message: `赛季积分不足（需 ${m.points}）`, data: null };
+
+    sp.claimed.push(m.id);
+    save.arena!.season = sp;
+    this.grantReward(save, m.reward);
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { milestoneId: m.id, reward: m.reward, version: written.version, data: written.data }
+    };
+  }
+
   /** 精灵蛋孵化：校验蛋存在且进度已满，服务端按种子生成精灵放入仓库（不自动占队伍位），
    *  同步图鉴与版本号。客户端只上报蛋 uid，物种/个体值不可伪造。 */
   async hatchEgg(uid: number, dto: EggHatchDto): Promise<{ code: number; message: string; data: EggHatchResult | null }> {
@@ -440,6 +475,8 @@ export class GameService {
     save.storage.push(monster);
     if (!save.pokedex.seen.includes(species)) save.pokedex.seen.push(species);
     if (!save.pokedex.caught.includes(species)) save.pokedex.caught.push(species);
+    // 首次孵化标记：主线第 13 章「破壳之日」的解锁条件
+    if (!save.progress.flags.includes('egg:hatched')) save.progress.flags.push('egg:hatched');
 
     const written = await store.putSave(uid, row.version + 1, save);
     return {
@@ -447,6 +484,38 @@ export class GameService {
       data: {
         monster, eggs: list, version: written.version, data: written.data,
         text: `蛋壳裂开，${MONSTERS[species].name} 孵化出来了！`
+      }
+    };
+  }
+
+  /** 暖石加速孵化：服务端权威校验蛋存在、未完成、暖石库存，推进固定步数并扣道具。
+   *  伪造 uid / 无库存 / 已孵化完成均拒绝，防止刷进度。 */
+  async warmEgg(uid: number, dto: EggWarmDto): Promise<{ code: number; message: string; data: EggWarmResult | null }> {
+    if (!uid || !dto?.eggUid) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const list = save.eggs || [];
+    const egg = list.find(e => e.uid === dto.eggUid);
+    if (!egg) return { code: ERR.BAD_PARAMS, message: '没有这枚精灵蛋', data: null };
+    if (eggReady(egg)) return { code: ERR.BAD_PARAMS, message: '这枚蛋已经可以孵化了', data: null };
+    if ((save.bag[WARM_STONE_ID] || 0) < 1) {
+      return { code: ERR.BAD_PARAMS, message: `没有${ITEMS[WARM_STONE_ID].name}了`, data: null };
+    }
+    const r = applyWarmStone(egg);
+    if (!r.ok) return { code: ERR.BAD_PARAMS, message: '这枚蛋无法加速', data: null };
+
+    save.bag[WARM_STONE_ID] = (save.bag[WARM_STONE_ID] || 0) - 1;
+    this.bumpDaily(save, 'train');
+    const written = await store.putSave(uid, row.version + 1, save);
+    const text = r.ready
+      ? `暖石让${EGGS[egg.egg].name}温度上升，蛋壳裂开了——现在可以孵化！`
+      : `暖石让${EGGS[egg.egg].name}推进了 ${r.steps} 步孵化进度。`;
+    return {
+      code: ERR.OK, message: 'ok',
+      data: {
+        eggUid: dto.eggUid, stepsAdvanced: r.steps, ready: r.ready,
+        eggs: list, version: written.version, data: written.data, text
       }
     };
   }

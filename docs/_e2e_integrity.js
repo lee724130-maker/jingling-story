@@ -67,10 +67,10 @@ function main() {
 
   // 4) 剧情章节场景字段齐全、标题唯一
   const chapters = story.STORY_CHAPTERS;
-  check('12 章全部配置场景插画', chapters.length === 12 && chapters.every(c => !!c.scene),
+  check('14 章全部配置场景插画', chapters.length === 14 && chapters.every(c => !!c.scene),
     chapters.map(c => c.id + ':' + !!c.scene));
   const finals = chapters.filter(c => c.title.includes('终章'));
-  check('仅最后一章标题为终章', finals.length === 1 && finals[0].stage === 12,
+  check('仅最后一章标题为终章', finals.length === 1 && finals[0].stage === 14,
     finals.map(c => c.stage + ':' + c.title));
 
   const pass = R.filter(x => x.pass).length;

@@ -1114,6 +1114,13 @@ kbd{ display:inline-block; min-width:22px; text-align:center; padding:2px 6px; b
   background:linear-gradient(135deg,#6c80df,#4255b4); box-shadow:0 2px 6px rgba(66,85,180,.3),inset 0 1px 0 rgba(255,255,255,.35); }
 .skillbar-sub{ font-size:11px; color:var(--text); font-weight:800; }
 .skillbar-tip{ margin-left:auto; font-size:10px; color:var(--muted); }
+/* 战斗演出控制：1x/2x 加速 + 跳过本回合（包1） */
+.fx-controls{ display:flex; align-items:center; gap:4px; margin-left:6px; }
+.fx-speed-btn,.fx-skip-btn{ border:1px solid #d8e2f0; background:#f8fbff; color:#5a6c8a;
+  font-size:10px; font-weight:800; padding:2px 7px; border-radius:8px; cursor:pointer; line-height:1.4; }
+.fx-speed-btn.active{ background:#e6f4ff; border-color:#8cc4ec; color:#2f7bb3; }
+.fx-skip-btn{ color:#b5752c; border-color:#f0dcb8; background:#fffaf0; }
+.fx-speed-btn:active,.fx-skip-btn:active{ transform:translateY(1px); }
 .skillbar-grid{ flex:1; display:grid; grid-template-columns:repeat(4,1fr); gap:7px; align-items:stretch; }
 /* 技能键：属性色徽标 + 左侧色脊 + 立体下沿 + PP 细条 */
 .battle-skillbar .skill-btn{ position:relative; display:flex; flex-direction:column; gap:3px; text-align:left;
@@ -1137,6 +1144,9 @@ kbd{ display:inline-block; min-width:22px; text-align:center; padding:2px 6px; b
 .skill-nums b{ font-size:11.5px; font-weight:900; color:#fff; padding:1px 7px; border-radius:8px;
   background:var(--type-color,var(--accent)); box-shadow:0 2px 5px rgba(38,44,78,.18); }
 .skill-nums em{ font-style:normal; font-size:10px; color:var(--muted); white-space:nowrap; }
+.skill-acc{ font-style:normal; font-size:9.5px; font-weight:800; color:#6b86a8; white-space:nowrap;
+  padding:1px 4px; border-radius:6px; background:#eef5fc; }
+.skill-acc.acc-guaranteed{ color:#2f9e63; background:#e8f7ee; }
 .skill-nums::after{ content:''; position:absolute; left:0; right:0; bottom:0; height:3px; border-radius:3px;
   background:linear-gradient(90deg,var(--type-color,var(--accent)) var(--pp-pct,100%),#e9edf8 var(--pp-pct,100%)); opacity:.8; }
 .skill-btn.skill-casting::after{ content:''; position:absolute; inset:0; border-radius:11px; pointer-events:none;
@@ -2066,6 +2076,8 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 .battle-skillbar.battle-actions{ padding:6px 8px 7px !important; }
 .skillbar-head{ margin-bottom:4px !important; }
 .skillbar-tip{ display:none !important; }              /* 长提示移到 title，不再占一行 */
+.fx-controls{ margin-left:auto !important; }
+.fx-speed-btn,.fx-skip-btn{ font-size:9.5px !important; padding:1px 6px !important; }
 .skillbar-grid{ gap:5px !important; }
 .battle-skillbar .skill-btn{ padding:5px 7px 6px 9px !important; gap:2px !important; border-radius:9px !important; }
 .skill-main{ font-size:11.5px !important; }
@@ -2198,10 +2210,42 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
   padding:5px 10px; font-size:11px; cursor:pointer; }
 .arena-buy:hover{ filter:brightness(1.06); }
 .arena-buy:disabled{ opacity:.5; cursor:default; }
+
+/* 竞技场赛季与周榜（2026-12-07 · 包2d） */
+.arena-tabs{ display:flex; gap:6px; margin:2px 0 10px; border-bottom:2px solid #d8ecdf; }
+.arena-tabs button{ flex:1; border:0; background:transparent; cursor:pointer; padding:7px 4px;
+  font-size:12.5px; font-weight:700; color:#6a7a72; border-bottom:2px solid transparent; margin-bottom:-2px; }
+.arena-tabs button.active{ color:#2c6e8f; border-bottom-color:#4a9fe0; }
+.season-intro{ font-size:12px; color:#5b7a6a; background:#fbfcff; border:1px solid #d8ecdf;
+  border-radius:9px; padding:8px 10px; margin-bottom:6px; line-height:1.6; }
+.season-intro b{ color:#c9471f; }
+.season-milestones{ display:flex; flex-direction:column; gap:7px; }
+.season-milestone{ display:flex; align-items:center; gap:8px; background:var(--panel2);
+  border:1.5px solid #d8e4d2; border-radius:11px; padding:7px 10px; }
+.season-milestone.reached{ border-color:#8fd08a; background:#f4fbf2; }
+.season-milestone.claimed{ opacity:.62; border-color:#cfe6d2; }
+.season-ms-info{ flex:1; min-width:0; }
+.season-ms-title{ font-size:12.5px; font-weight:700; color:#2c3e50; }
+.season-ms-desc{ font-size:10.5px; color:#6a7a72; margin-top:1px; }
+.season-ms-claim{ flex:none; border:0; border-radius:8px; padding:5px 11px; font-size:11px; font-weight:700;
+  color:#fff; background:linear-gradient(180deg,#8fd08a,#6ab04c); cursor:pointer; }
+.season-ms-claim:disabled{ background:#c3d3c6; cursor:default; }
+.leaderboard{ display:flex; flex-direction:column; gap:4px; padding-bottom:12px; }
+.leader-row{ display:flex; align-items:center; gap:8px; background:var(--panel2);
+  border:1px solid #dce9e4; border-radius:9px; padding:5px 10px; font-size:12px; }
+.leader-row.me{ border-color:#4a9fe0; background:#eaf5ff; font-weight:700; }
+.leader-rank{ flex:none; width:22px; text-align:center; color:#7a8f9e; font-weight:700; }
+.leader-row.me .leader-rank{ color:#2c6e8f; }
+.leader-name{ flex:1; min-width:0; color:#2c3e50; }
+.leader-name em{ font-style:normal; color:#2c6e8f; font-size:11px; }
+.leader-wins{ flex:none; font-size:11px; color:#6a7a72; }
+.leader-pts{ flex:none; font-size:12px; color:#c9471f; font-weight:700; min-width:48px; text-align:right; }
 @media (max-width:560px){
   .arena-opponents,.arena-shop{ grid-template-columns:1fr; }
   .arena-summary{ gap:5px; }
   .arena-stat b{ font-size:16px; }
+  .leader-wins{ display:none; }
+  .arena-tabs button{ font-size:11.5px; }
 }
 
 /* ---- 横屏矮屏：敌方立绘与环境图标错位，避免图标压住精灵头部 ----
@@ -2237,7 +2281,12 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 .egg-spot.s3{ width:6px; height:5px; left:24px; top:52px; }
 @keyframes eggFloat{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-4px); } }
 @keyframes eggWobble{ 0%,100%{ transform:rotate(-4deg); } 50%{ transform:rotate(4deg); } }
-.egg-name{ font-size:13.5px; font-weight:800; color:#2f4358; text-align:center; }
+.egg-name{ font-size:13.5px; font-weight:800; color:#2f4358; text-align:center;
+  display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap; }
+.egg-rarity{ font-size:11px; letter-spacing:-1px; white-space:nowrap; }
+.egg-rarity.rarity-1{ color:#8aa0b4; }
+.egg-rarity.rarity-2{ color:#4a9fe0; text-shadow:0 0 5px rgba(74,159,224,.35); }
+.egg-rarity.rarity-3{ color:#c08a2e; text-shadow:0 0 6px rgba(224,168,60,.5); }
 .egg-desc{ font-size:11px; line-height:1.5; color:var(--muted); min-height:32px; }
 .egg-bar{ height:6px; border-radius:6px; background:#eef3f8; overflow:hidden; }
 .egg-bar i{ display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#7cc4ee,#5bb0e8);
@@ -2246,6 +2295,11 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 .egg-foot{ display:flex; align-items:center; justify-content:space-between; gap:6px; }
 .egg-progress{ font-size:11px; color:var(--muted); }
 .egg-wait{ font-size:11px; color:#9aa9bb; }
+.egg-actions{ display:flex; align-items:center; gap:6px; }
+.egg-warm{ border:0; cursor:pointer; font-size:11px; font-weight:800; color:#fff; padding:4px 9px; border-radius:8px;
+  background:linear-gradient(180deg,#f0a860,#e07a3c); box-shadow:0 3px 0 #b85c26, 0 5px 10px rgba(224,122,60,.28); white-space:nowrap; }
+.egg-warm:active{ transform:translateY(1px); box-shadow:0 2px 0 #b85c26; }
+.egg-warm:disabled{ opacity:.5; cursor:default; box-shadow:none; }
 .egg-hatch{ border:0; cursor:pointer; font-size:12px; font-weight:800; color:#fff; padding:5px 14px; border-radius:9px;
   background:linear-gradient(180deg,#8fd08a,#6ab04c); box-shadow:0 3px 0 #54923a, 0 5px 12px rgba(106,176,76,.32); }
 .egg-hatch:active{ transform:translateY(1px); box-shadow:0 2px 0 #54923a; }
@@ -2254,3 +2308,8 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
   .egg-grid{ grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
   .egg-desc{ display:none; }
 }
+
+/* 保底提示：连续两次落空后浮在消息框上沿（包1） */
+.pity-hint{ position:absolute; right:12px; top:-12px; z-index:4; font-size:10px; font-weight:800;
+  color:#fff; background:linear-gradient(135deg,#6ab04c,#4d9b62); padding:2px 9px; border-radius:9px;
+  box-shadow:0 3px 8px rgba(77,155,98,.35); white-space:nowrap; pointer-events:none; }

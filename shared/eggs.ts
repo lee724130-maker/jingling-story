@@ -13,6 +13,8 @@ export interface EggDef {
   id: EggId;
   name: string;
   desc: string;
+  /** 稀有度 1~3（UI 星级展示） */
+  rarity: 1 | 2 | 3;
   /** 孵化所需探索步数 */
   need: number;
   /** 可孵化物种池（id 必须在 MONSTERS 中） */
@@ -27,26 +29,37 @@ export interface EggDef {
 export const EGGS: Record<EggId, EggDef> = {
   leaf_egg: {
     id: 'leaf_egg', name: '青芽蛋', desc: '蛋壳上浮着细小的叶脉纹路，偶尔轻轻摇晃。',
-    need: 8, pool: [1, 3, 6, 9], color: '#5aa86a', light: '#eaf7ec', dropWeight: 46
+    rarity: 1, need: 8, pool: [1, 3, 6, 9], color: '#5aa86a', light: '#eaf7ec', dropWeight: 46
   },
   flame_egg: {
     id: 'flame_egg', name: '焰心蛋', desc: '蛋壳温热，凑近能听见细碎的噼啪声。',
-    need: 10, pool: [2, 5, 7, 10], color: '#e07a3c', light: '#fff1e6', dropWeight: 24
+    rarity: 2, need: 10, pool: [2, 5, 7, 10], color: '#e07a3c', light: '#fff1e6', dropWeight: 24
   },
   tide_egg: {
     id: 'tide_egg', name: '潮汐蛋', desc: '壳面泛着水光，像被海浪反复打磨过。',
-    need: 10, pool: [4, 8, 11, 12], color: '#3c8ce8', light: '#e9f3ff', dropWeight: 22
+    rarity: 2, need: 10, pool: [4, 8, 11, 12], color: '#3c8ce8', light: '#e9f3ff', dropWeight: 22
   },
   mystic_egg: {
     id: 'mystic_egg', name: '星辉蛋', desc: '壳上有星屑般的斑点，在暗处会自己发亮。',
-    need: 14, pool: [21, 24, 27, 31], color: '#9a7be0', light: '#f4efff', dropWeight: 8
+    rarity: 3, need: 14, pool: [21, 24, 27, 31], color: '#9a7be0', light: '#f4efff', dropWeight: 8
   }
 };
 
 export const EGG_IDS = Object.keys(EGGS) as EggId[];
 
+/** 稀有度星级文案（1~3 星），用于 UI 展示 */
+export function eggStars(rarity: number): string {
+  const n = Math.max(1, Math.min(3, Math.floor(rarity) || 1));
+  return '★'.repeat(n) + '☆'.repeat(3 - n);
+}
+
 /** 背包最多同时持有的蛋数量（防止存档无限膨胀） */
 export const MAX_EGGS = 6;
+
+/** 暖石道具 id：使用后让一枚未孵化的蛋立即推进若干步 */
+export const WARM_STONE_ID = 'warm_stone';
+/** 每颗暖石推进的孵化步数 */
+export const WARM_STONE_STEPS = 3;
 
 /** 探索时触发蛋掉落的概率（在怪物/物品/空结果判定之后独立掷一次） */
 export const EGG_DROP_RATE = 0.08;
@@ -105,4 +118,26 @@ export function tickEggs(save: Pick<SaveData, 'eggs'>): number {
 /** 当前可孵化的蛋数量（UI 红点用） */
 export function readyEggCount(save: Pick<SaveData, 'eggs'>): number {
   return (save.eggs || []).filter(eggReady).length;
+}
+
+/** 暖石推进结果 */
+export interface WarmEggResult {
+  ok: boolean;
+  steps: number;
+  capped: boolean;   // 是否因封顶而未用满 WARM_STONE_STEPS
+  ready: boolean;    // 推进后是否刚好可孵化
+}
+/** 对单枚蛋应用暖石（纯函数，改传入对象）；已孵化完成的蛋不接受。
+ *  服务端权威调用，客户端 ui 也可复用做进度预览。 */
+export function applyWarmStone(egg: EggItem, steps = WARM_STONE_STEPS): WarmEggResult {
+  if (!egg || eggReady(egg)) return { ok: false, steps: 0, capped: false, ready: false };
+  const before = egg.steps;
+  egg.steps = Math.min(egg.need, egg.steps + steps);
+  const advanced = egg.steps - before;
+  return {
+    ok: true,
+    steps: advanced,
+    capped: advanced < steps,
+    ready: eggReady(egg)
+  };
 }

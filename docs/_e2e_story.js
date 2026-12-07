@@ -1,7 +1,7 @@
-/* 主线剧情专项 E2E（12 章）
+/* 主线剧情专项 E2E（14 章）
  * 验证：章节列表渲染 / 未解锁章节服务端拒绝 / 阅读首章对话播放 / 读完发奖+flag写入 /
- *       重复阅读拒绝 / 注入存档后解锁后续章节 / 妖精续章权威发奖 / 无页面错误
- * 标记：STORY 12 CHAPTERS E2E */
+ *       重复阅读拒绝 / 注入存档后解锁后续章节 / 妖精续章权威发奖 / 孵化与竞技场终章解锁 / 无页面错误
+ * 标记：STORY 14 CHAPTERS E2E */
 const { chromium } = require('../tools/playwright-core');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const R = [];
@@ -54,9 +54,9 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
       titles: cards.map(c => c.querySelector('.story-title')?.textContent)
     };
   });
-  check('剧情面板显示 12 章（含妖精秘境续章）', list.total === 12, { total: list.total });
-  check('选宠后第 1 章可阅读', list.ready === 1 && list.locked === 11, { ready: list.ready, locked: list.locked });
-  check('章节标题完整显示', list.titles.length === 12 && list.titles.every(Boolean), { titles: list.titles });
+  check('剧情面板显示 14 章（含孵化与竞技场终章）', list.total === 14, { total: list.total });
+  check('选宠后第 1 章可阅读', list.ready === 1 && list.locked === 13, { ready: list.ready, locked: list.locked });
+  check('章节标题完整显示', list.titles.length === 14 && list.titles.every(Boolean), { titles: list.titles });
 
   // 服务端权威：直接调 API 阅读未解锁章节（growth 需 Lv10），应被拒
   const lockR = await page.evaluate(async () => {
@@ -155,17 +155,66 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     const ch11 = await post('/api/game/story/advance', { chapterId: 'fairy_call' });
     const ch12 = await post('/api/game/story/advance', { chapterId: 'starlight_vow' });
     const dup11 = await post('/api/game/story/advance', { chapterId: 'fairy_call' });
+    // 第 13 章前置：读完星语之约 + 已孵化标记。此时还没有 egg:hatched，应被拒。
+    const ch13Locked = await post('/api/game/story/advance', { chapterId: 'new_life' });
     return {
       putOk: !!put && put.code === 0,
       ch11: ch11.code === 0 && ch11.data.reward.fairy_ball_good === 4,
       ch12: ch12.code === 0 && ch12.data.reward.fairy_ball_best === 5,
-      dup11: dup11.code === 3003
+      dup11: dup11.code === 3003,
+      ch13Locked: ch13Locked.code !== 0
     };
   });
   check('注入 12 章前置存档成功', tail.putOk, tail);
   check('第十一章解锁并发放高级妖球×4', tail.ch11, tail);
   check('第十二章解锁并发放顶级妖球×5', tail.ch12, tail);
   check('妖精续章防重复阅读', tail.dup11, tail);
+  check('未孵化时第十三章服务端拒绝', tail.ch13Locked, tail);
+
+  // 13/14 章服务端权威：补 egg:hatched 与竞技场 10 胜，验证解锁链与奖励
+  const tail2 = await page.evaluate(async () => {
+    const token = localStorage.getItem('jingling_token');
+    const post = (path, body) => fetch(path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify(body)
+    }).then(r => r.json());
+    const me = await fetch('/api/auth/me', { headers: { Authorization: 'Bearer ' + token } }).then(r => r.json());
+    const charToken = me.data && me.data.token ? me.data.token : token;
+    const save = await fetch('/api/player/save', { headers: { Authorization: 'Bearer ' + charToken } }).then(r => r.json());
+    const data = JSON.parse(JSON.stringify(save.data.data));
+    if (!data.progress.flags.includes('egg:hatched')) data.progress.flags.push('egg:hatched');
+    // 确保竞技场胜场归零，先验证「读完破壳之日但胜场不足」时终章仍锁定
+    data.arena = { ...(data.arena || { points: 0, challenges: 0, date: '' }), wins: 0 };
+    const put = await fetch('/api/player/save', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + charToken },
+      body: JSON.stringify({ data, version: save.data.version })
+    }).then(r => r.json());
+    const ch13 = await post('/api/game/story/advance', { chapterId: 'new_life' });
+    // ch13 已读后胜场仍为 0 → 终章应被拒
+    const ch14Locked = await post('/api/game/story/advance', { chapterId: 'together_again' });
+    // 再把胜场补到 10
+    const save2 = await fetch('/api/player/save', { headers: { Authorization: 'Bearer ' + charToken } }).then(r => r.json());
+    const data2 = JSON.parse(JSON.stringify(save2.data.data));
+    data2.arena = { ...(data2.arena || { points: 0, challenges: 0, date: '' }), wins: 10 };
+    const put2 = await fetch('/api/player/save', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + charToken },
+      body: JSON.stringify({ data: data2, version: save2.data.version })
+    }).then(r => r.json());
+    const ch14 = await post('/api/game/story/advance', { chapterId: 'together_again' });
+    const dup13 = await post('/api/game/story/advance', { chapterId: 'new_life' });
+    return {
+      putOk: !!put && put.code === 0 && !!put2 && put2.code === 0,
+      ch14Locked: ch14Locked.code !== 0,
+      ch13: ch13.code === 0 && ch13.data.reward.coins === 800 && ch13.data.reward.herb === 5,
+      ch14: ch14.code === 0 && ch14.data.reward.coins === 1500 && ch14.data.reward.ball_best === 5,
+      dup13: dup13.code === 3003
+    };
+  });
+  check('注入孵化与竞技场前置存档成功', tail2.putOk, tail2);
+  check('竞技场胜场不足时终章服务端拒绝', tail2.ch14Locked, tail2);
+  check('第十三章解锁并发放灵石×800/活力草×5', tail2.ch13, tail2);
+  check('第十四章终章解锁并发放灵石×1500/顶级球×5', tail2.ch14, tail2);
+  check('孵化续章防重复阅读', tail2.dup13, tail2);
   check('无页面运行时错误', errors.length === 0, { errors: errors.slice(0, 3) });
 
   console.log('\n=== STORY E2E ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');

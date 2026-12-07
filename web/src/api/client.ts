@@ -1,5 +1,5 @@
 /* API 客户端：账号/角色登录 + 存档（对接 NestJS 后端） */
-import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult, GrowthResetDto, GrowthResetResult, DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult, ArenaExchangeDto, ArenaExchangeResult, EggHatchDto, EggHatchResult, AccountCharacter, Gender } from '@shared/types';
+import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult, GrowthResetDto, GrowthResetResult, DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult, ArenaExchangeDto, ArenaExchangeResult, SeasonClaimDto, SeasonClaimResult, EggHatchDto, EggHatchResult, EggWarmDto, EggWarmResult, AccountCharacter, Gender } from '@shared/types';
 
 const TOKEN_KEY = 'jingling_token';
 const ACCOUNT_TOKEN_KEY = 'jingling_account_token';
@@ -128,9 +128,19 @@ export const api = {
     const r = await request<ArenaExchangeResult>('/api/game/arena/exchange', { method: 'POST', body: JSON.stringify(dto) });
     return { ok: r.code === 0, result: r.data, message: r.message };
   },
+  /** 赛季里程碑领奖（服务端按本周赛季积分权威校验） */
+  async claimSeason(dto: SeasonClaimDto): Promise<{ ok: boolean; result: SeasonClaimResult | null; message: string }> {
+    const r = await request<SeasonClaimResult>('/api/game/arena/season/claim', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
   /** 精灵蛋孵化（服务端按种子生成精灵，只上报蛋 uid） */
   async hatchEgg(dto: EggHatchDto): Promise<{ ok: boolean; result: EggHatchResult | null; message: string }> {
     const r = await request<EggHatchResult>('/api/game/egg/hatch', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 暖石加速孵化（服务端权威推进步数并扣道具，只上报蛋 uid） */
+  async warmEgg(dto: EggWarmDto): Promise<{ ok: boolean; result: EggWarmResult | null; message: string }> {
+    const r = await request<EggWarmResult>('/api/game/egg/warm', { method: 'POST', body: JSON.stringify(dto) });
     return { ok: r.code === 0, result: r.data, message: r.message };
   },
   /** 选择初始伙伴（服务端权威生成） */

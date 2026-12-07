@@ -114,10 +114,22 @@ node server/scripts/db-restore.js --file server/backups/jingling_story_20261207_
 ## 7. 验收记录
 
 - `node docs/_e2e_db_backup.js` → **23/23 PASS**（参数/命名/保留策略/校验和/拒绝无 `--yes`/dry-run/CLI 退出码/密码不外泄）。
-- 本机当前未运行 MySQL，真实 dump/restore 留待切换 `STORAGE_MODE=mysql` 前按第 5 节演练并补记录。
+- **真实 dump/restore 演练已完成（2026-12-07）**，见下方记录；演练在独立库 `jingling_story_drill` 上进行，生产库 `jingling_story` 全程未改动。
 
-### 演练记录（待填）
+### 演练记录
 
 | 日期 | 库 | 备份文件 | 大小 | 备份耗时 | 恢复耗时 | 结果 |
 |---|---|---|---|---|---|---|
-| - | - | - | - | - | - | - |
+| 2026-12-07 | jingling_story_drill | `jingling_story_drill_20261207_171232.sql` | 3.5 MB | 0.28s | 0.80s | 通过 |
+
+**演练过程与结论（按第 5 节 7 步）**：
+
+1. **准备**：`DROP/CREATE DATABASE jingling_story_drill`，从生产库 `mysqldump | mysql` 灌入同结构数据（users 2875 / saves 2634 行，与生产一致）。备份脚本用环境变量 `MYSQL_DATABASE=jingling_story_drill` 覆盖 `.env`，不碰生产库。
+2. **备份**：`db-backup.js --out /tmp/jl-drill-bak` 生成 `.sql` + `.sha256`，3.5 MB / 0.28s，内容头为 `MySQL dump 10.13 Distrib 8.4.9`。
+3. **破坏**：把 `saves.uid=1` 的 `coins` 从 100 改为 1，接口读到异常值确认破坏生效。
+4. **校验**：`--dry-run` 三态全过——① 篡改 `.sha256` 后拒绝（exit 1，「校验和不符」）；② 无 `--yes` 拒绝写库（exit 1）；③ 正确 `.sha256` + `--dry-run` 通过（exit 0）。
+5. **恢复**：`db-restore.js --file ... --yes`，0.80s 完成；自动生成回滚前快照 `server/backups/jingling_story_drill_20261207_171258.sql`（含 `.sha256`）。
+6. **验证**：`coins` 从 1 恢复为 100；演练库行数仍 2875/2634；指向演练库的后端跑 `_e2e_settle`（pass=true、versionUp、coinsUp）与 `_e2e_explore`（19/19）全绿；生产库 `saves.uid=1` coins 仍为 100，确认未受影响。
+7. **结论**：备份→校验→恢复链路完整可用，RPO ≤ 24h / RTO ≤ 15min 目标达成（实测恢复 0.8s，远小于 15min）。恢复后务必重启后端重建连接池；演练结束已切回生产库 `jingling_story`。
+
+> 注意：演练依赖 MySQL 客户端在 PATH。本机客户端位于 `C:\Program Files\MySQL\MySQL Server 8.4\bin`，演练前需 `export PATH="$PATH:/c/Program Files/MySQL/MySQL Server 8.4/bin"`（Windows 则把该目录加入系统 PATH），否则 `mysqldump: command not found`（见第 6 节）。

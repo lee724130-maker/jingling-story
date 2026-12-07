@@ -2145,3 +2145,63 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 /* 敌方立绘下移到 chip 下方、信息框上方中间地带 */
 .fighter-enemy{ right:4% !important; top:20% !important; }
 .fighter-ally{ left:3% !important; bottom:5% !important; }
+
+/* ==========================================================================
+ * 每日任务 · 天空竞技场（内容扩充 2026-12-04）
+ * 晴空绘本风格：天蓝/草绿/暖橙圆角卡片，复用 quest 基础样式
+ * ========================================================================== */
+.arena-box{ width:min(860px,94%) !important; }
+.arena-body{ padding:10px 14px !important; }
+.arena-summary{ display:flex; gap:10px; margin-bottom:8px; }
+.arena-stat{ flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+  background:linear-gradient(160deg,#eef8ff,#e2f3e6); border:1.5px solid #a9d8bd;
+  border-radius:12px; padding:8px 6px; }
+.arena-stat span{ font-size:11px; color:#5b7a6a; }
+.arena-stat b{ font-size:19px; color:#2c6e8f; }
+.arena-intro{ font-size:12px; color:#5b7a6a; background:#fbfcff; border:1px solid #d8ecdf;
+  border-radius:9px; padding:7px 10px; margin-bottom:10px; line-height:1.5; }
+.arena-intro b{ color:#c9471f; }
+.arena-subtitle{ font-size:14px; color:#2c6e8f; margin:10px 0 6px; font-weight:500; }
+.arena-opponents{ display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+.arena-opp{ display:flex; align-items:center; gap:9px; background:var(--panel2);
+  border:1.5px solid #cfe6d2; border-radius:12px; padding:7px 9px; }
+.arena-opp.tier-master{ border-color:#e8c87a; background:#fffdf3; }
+.arena-opp.tier-adept{ border-color:#a9d8bd; }
+.arena-opp-art{ flex:none; width:56px; height:56px; border-radius:50%; overflow:hidden;
+  background:#fff; border:2px solid #a9d8bd; }
+.arena-opp-info{ flex:1; min-width:0; }
+.arena-opp-name{ font-size:13px; font-weight:500; color:#2c3e50; }
+.arena-opp-title{ font-size:11px; margin-left:4px; }
+.arena-opp-desc{ font-size:11px; color:#6a7a72; line-height:1.35; }
+.arena-opp-pts{ font-size:10px; color:#c9471f; margin-top:2px; }
+.arena-challenge{ flex:none; background:linear-gradient(160deg,#5bb0e8,#2c6e8f); color:#fff;
+  border:none; border-radius:9px; padding:7px 13px; font-size:12px; cursor:pointer; }
+.arena-challenge:hover{ filter:brightness(1.06); }
+.arena-challenge:disabled{ opacity:.5; cursor:default; }
+.arena-shop{ display:grid; grid-template-columns:repeat(2,1fr); gap:8px; padding-bottom:12px; }
+.arena-shop-item{ display:flex; align-items:center; gap:8px; background:var(--panel2);
+  border:1.5px solid #cfe6d2; border-radius:11px; padding:7px 10px; }
+.arena-shop-item.poor{ opacity:.55; }
+.arena-shop-name{ font-size:12px; font-weight:500; color:#2c3e50; flex:none; }
+.arena-shop-desc{ font-size:10px; color:#6a7a72; flex:1; min-width:0; }
+.arena-buy{ flex:none; background:#e8663d; color:#fff; border:none; border-radius:8px;
+  padding:5px 10px; font-size:11px; cursor:pointer; }
+.arena-buy:hover{ filter:brightness(1.06); }
+.arena-buy:disabled{ opacity:.5; cursor:default; }
+@media (max-width:560px){
+  .arena-opponents,.arena-shop{ grid-template-columns:1fr; }
+  .arena-summary{ gap:5px; }
+  .arena-stat b{ font-size:16px; }
+}
+
+/* ---- 横屏矮屏：敌方立绘与环境图标错位，避免图标压住精灵头部 ----
+   812x375 下场景仅约 198px，chip 占顶部约 54px；原 top:20% 让精灵落在 chip 底部
+   重叠约 392px²。下移到 32% 让精灵整体处于 chip 下方，且仍在场景内不碰消息框。 */
+@media (max-height:430px){
+  .fighter-enemy{ right:4% !important; top:28% !important; }
+  .fighter-ally{ left:3% !important; bottom:4% !important; }
+  .env-chip-stack{ right:6px !important; top:4px !important; }
+  .weather-chip,.terrain-chip{ padding:1px 5px 1px 3px !important; }
+  /* 我方信息框在右下，压到最底并缩窄，给右上敌方立绘让出垂直空隙 */
+  .battle-left .ally-info{ width:min(160px,38%) !important; }
+}

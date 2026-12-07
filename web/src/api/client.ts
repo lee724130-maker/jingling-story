@@ -1,5 +1,5 @@
 /* API 客户端：账号/角色登录 + 存档（对接 NestJS 后端） */
-import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult, GrowthResetDto, GrowthResetResult, AccountCharacter, Gender } from '@shared/types';
+import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult, GrowthResetDto, GrowthResetResult, DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult, ArenaExchangeDto, ArenaExchangeResult, AccountCharacter, Gender } from '@shared/types';
 
 const TOKEN_KEY = 'jingling_token';
 const ACCOUNT_TOKEN_KEY = 'jingling_account_token';
@@ -111,6 +111,21 @@ export const api = {
   /** 任务奖励领取（服务端权威校验条件） */
   async claimQuest(dto: QuestClaimDto): Promise<{ ok: boolean; result: QuestClaimResult | null; message: string }> {
     const r = await request<QuestClaimResult>('/api/game/quest/claim', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 每日任务奖励领取（服务端按当日权威计数校验） */
+  async claimDaily(dto: DailyClaimDto): Promise<{ ok: boolean; result: DailyClaimResult | null; message: string }> {
+    const r = await request<DailyClaimResult>('/api/game/daily/claim', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 竞技场挑战结算（服务端按白名单+每日限次权威发积分） */
+  async challengeArena(dto: ArenaChallengeDto): Promise<{ ok: boolean; result: ArenaChallengeResult | null; message: string }> {
+    const r = await request<ArenaChallengeResult>('/api/game/arena/challenge', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 竞技场积分兑换 */
+  async exchangeArena(dto: ArenaExchangeDto): Promise<{ ok: boolean; result: ArenaExchangeResult | null; message: string }> {
+    const r = await request<ArenaExchangeResult>('/api/game/arena/exchange', { method: 'POST', body: JSON.stringify(dto) });
     return { ok: r.code === 0, result: r.data, message: r.message };
   },
   /** 选择初始伙伴（服务端权威生成） */

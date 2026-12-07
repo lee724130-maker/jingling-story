@@ -4,6 +4,8 @@ import * as path from 'path';
 import { config } from './config';
 import { SaveData } from '../../../shared/types';
 import { SKILLS, GROWTH_CONFIG, isAbilityId } from '../../../shared/gamedata';
+import { dateKey } from '../../../shared/dailies';
+import { ARENA_DAILY_LIMIT } from '../../../shared/arena';
 
 /** 存档读取时补齐精灵派生字段（老存档兼容），不写库，仅保证内存对象结构完整。
  *  方向C 新增：羁绊度 bond、个体特性覆盖 abilityOverride。 */
@@ -26,6 +28,38 @@ function ensureSaveShape(data: SaveData): SaveData {
     m.abilityOverride = isAbilityId(m.abilityOverride) ? m.abilityOverride : null;
   }
   if (rebalance && flags) flags.push('balance:pp_v2');
+
+  // 每日任务：旧档补齐；跨天清零 counters/claimed 并刷新 date
+  const today = dateKey();
+  if (!data.daily || typeof data.daily !== 'object') {
+    data.daily = { date: today, counters: {}, claimed: [] };
+  } else {
+    if (!data.daily.counters || typeof data.daily.counters !== 'object') data.daily.counters = {};
+    if (!Array.isArray(data.daily.claimed)) data.daily.claimed = [];
+    if (data.daily.date !== today) {
+      data.daily.counters = {};
+      data.daily.claimed = [];
+      data.daily.date = today;
+    }
+  }
+
+  // 竞技场：旧档补齐；挑战次数按天重置（积分/战绩保留）
+  if (!data.arena || typeof data.arena !== 'object') {
+    data.arena = { points: 0, wins: 0, losses: 0, challenges: 0, date: today };
+  } else {
+    if (!Number.isFinite(data.arena.points) || data.arena.points < 0) data.arena.points = 0;
+    if (!Number.isFinite(data.arena.wins) || data.arena.wins < 0) data.arena.wins = 0;
+    if (!Number.isFinite(data.arena.losses) || data.arena.losses < 0) data.arena.losses = 0;
+    if (!Number.isFinite(data.arena.challenges) || data.arena.challenges < 0) data.arena.challenges = 0;
+    if (!data.arena.date) data.arena.date = today;
+    if (data.arena.date !== today) {
+      data.arena.challenges = 0;
+      data.arena.date = today;
+    }
+    // 上限裁剪，防止篡改存档写入超额次数
+    if (data.arena.challenges > ARENA_DAILY_LIMIT) data.arena.challenges = ARENA_DAILY_LIMIT;
+  }
+
   return data;
 }
 

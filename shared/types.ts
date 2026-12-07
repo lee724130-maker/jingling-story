@@ -44,6 +44,20 @@ export interface SaveData {
   progress: { map: string; flags: string[] };
   pokedex: { seen: number[]; caught: number[] };
   lastHeal: { x: number; y: number };
+  /** 每日任务：date 为 YYYY-MM-DD，跨天由服务端清零 counters/claimed；旧档缺省 */
+  daily?: {
+    date: string;
+    counters: Record<string, number>;
+    claimed: string[];
+  };
+  /** 竞技场：积分累积，challenges/date 每日挑战次数跨天重置；旧档缺省 */
+  arena?: {
+    points: number;
+    wins: number;
+    losses: number;
+    challenges: number;
+    date: string;
+  };
 }
 
 /** API 统一响应 */
@@ -131,6 +145,40 @@ export interface QuestClaimDto { questId: string; }
 export interface QuestClaimResult {
   questId: string;
   reward: import('./quests').QuestReward;
+  version: number;
+  data: SaveData;
+}
+
+/** 每日任务领奖上报：只需任务 id，进度由服务端按当日权威计数校验 */
+export interface DailyClaimDto { dailyId: string; }
+export interface DailyClaimResult {
+  dailyId: string;
+  reward: import('./quests').QuestReward;
+  version: number;
+  data: SaveData;
+}
+
+/** 竞技场挑战结算上报：客户端打完 AI 对手战斗后上报，服务端按白名单+每日限次权威发积分 */
+export interface ArenaChallengeDto {
+  challengeId: string;   // 幂等键
+  opponentId: string;    // 白名单校验
+  result: 'win' | 'faint';
+  seed: number;
+  clientChecksum: string;
+}
+export interface ArenaChallengeResult {
+  opponentId: string;
+  result: 'win' | 'faint';
+  pointsGained: number;
+  version: number;
+  data: SaveData;
+}
+
+/** 竞技场积分兑换上报 */
+export interface ArenaExchangeDto { itemId: string; }
+export interface ArenaExchangeResult {
+  itemId: string;
+  cost: number;
   version: number;
   data: SaveData;
 }

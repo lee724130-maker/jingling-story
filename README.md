@@ -328,7 +328,7 @@ Vite 已配 `/api` 代理到后端 **3001**（端口 3000 被 AI Anime 主项目
 - `docs/_settle_test.js`：服务端权威结算防作弊测试（17/17 PASS）
 - `docs/_e2e_settle.js`：前端结算 E2E（金币 100→130、version 递增、零错误）
 - `docs/_e2e_3d.js`：第三人称 3D E2E（WebGL 渲染 / WASD 移动 / 野怪存在 / 可进入 summon+battle / 零错误）
-- `docs/_e2e_battle.js`：战斗演出 E2E（AI 精灵贴图渲染 / 技能特效触发与进度 / 横幅 / 结束后清除 / 零错误）
+- `docs/_e2e_battle.js`：战斗演出 E2E（**两只 DOM 立绘已渲染 / 静止时 canvas 无精灵像素（防双份渲染回归）/ 技能特效 canvas 粒子峰值 / 特效进度推进 / 结束后清除 / 零错误**）
 - `docs/_e2e_quest.js`：任务系统 E2E（面板渲染 / 权威领奖金币+30 / 防重复 3003 / 未完成 3001 / 刷新持久化 / 零错误）
 - `docs/_e2e_explore.js`：**v2 玩法 E2E（19/19 PASS：新用户引导/三选一/场景化主面板 6 地标热点含剧情入口/副本选择/5 副本卡片/解锁判断/静态场景/探索按钮/12 次探索权威判定/三态覆盖/校验和篡改拒绝/幂等/锁定副本拒绝/UI 探索/零错误）**
 - `docs/_e2e_village.js`：新手村系统 E2E（旧第三人称玩法，19 项全过，v2 后不再作为回归项）
@@ -438,7 +438,11 @@ Vite 已配 `/api` 代理到后端 **3001**（端口 3000 被 AI Anime 主项目
 
 45. ~~**移除画框外页脚 · 教程内置菜单（P2-布局）**~~ ✅ **已完成（2026-12-03）**：用户指出对战面板仍被画框下方的「玩法说明」折叠条和「精灵物语」品牌页脚压缩，要求直接删除、教程移到菜单栏查看。诊断发现教程**早已完整存在于暂停菜单「说明」入口**（`Panel.tsx` help 视图 12 条，比页脚 5 条更详细），页脚纯属冗余。删除 `App.tsx` 中 `details.controls-help` 与 `footer.game-intro` 两块，纵向空间全部归还画框。效果：1280×720 场景区 231→**409px**（+77%）、画框 524→701px；1920 场景 510→746px；手机 372→573px。测试同步：`_content_check.js` 顶部栏断言改为「页脚已移除」并新增「教程内置菜单」断言（289/289）；`_visual_title.js` 断言页脚 DOM 不存在、`_visual_devices.js` 同改；`_viewport_probe.js` 的 box 函数本就安全返回 null 无需改。全量回归全绿。详见「移除画框外页脚」章节。
 
-**回归基线**：每次改动后跑 `node docs/_content_check.js` + `docs/_e2e_{story,explore,newcontent,audio,portrait,battle,settle,quest,team,capture_retry}.js` + 妖精族专项 `docs/_e2e_ball_matrix.js`（纯 HTTP 概率矩阵，需 3001 新代码）+ 成就专项 `docs/_e2e_achievement.js`（纯 HTTP）+ `docs/_e2e_achievement_ui.js`（UI）+ 养成专项 `docs/_e2e_skill_machine.js`（纯 HTTP）+ `docs/_e2e_skill_machine_ui.js`（UI）+ `docs/_visual_fairy_ui.js`（UI 视觉，需 5180+3001）+ PP/道具专项 `docs/_e2e_pp_items.js`（17/17）+ 移动端视觉专项 `docs/_visual_mobile.js`（375×812，17/17）+ 异常状态专项 `docs/_e2e_status.js`（16/16）+ `docs/_e2e_status_ui.js`（7/7）+ 宽屏大窗口视觉 `docs/_visual_large.js`（1440×1000）+ 跨设备 `docs/_visual_devices.js`（8 视口，61/61）+ MySQL 专项 `docs/_e2e_mysql.js`（21/21，需 3001 以 mysql 模式启动）+ 暂停图标视觉 `docs/_visual_pause.js`（15/15）+ 账号密码与账号下多角色 `docs/_e2e_characters.js`（14/14）+ 道馆 BOSS 专项 `docs/_e2e_boss.js`（46/46，纯 HTTP，含雷霆+熔火两场）+ BOSS 视觉 `docs/_visual_boss.js`（22/22，需 5180+3001）+ 特性天气专项 `docs/_e2e_ability.js`（25/25，esbuild 转译 shared 纯逻辑，无需服务）+ 特性天气视觉 `docs/_visual_ability.js`（12/12，需 5180+3001）+ 场地专项 `docs/_e2e_terrain.js`（22/22，纯逻辑）+ 场地视觉 `docs/_visual_terrain.js`（13/13，需 5180+3001）+ 战斗演出视觉 `docs/_visual_battle_fx.js`（13/13，需 5180+3001）+ 主界面场景视觉 `docs/_visual_home_scene.js`（13/13，需 5180+3001）+ 养成扩充专项 `docs/_e2e_growth_expansion.js`（34/34，纯逻辑 + HTTP）+ `docs/_visual_growth_expansion.js`（17/17，需 5180+3001）+ 对战界面 3.0 视觉 `docs/_visual_battle_ui3.js`（22/22，需 5180+3001）+ 入口页视觉 `docs/_visual_title.js`（16/16，需 5180+3001）+ 方向D剧情 12 章 `docs/_e2e_story.js`（16/16）+ 世界志视觉 `docs/_visual_world.js`（13/13）+ 剧情对话视觉 `docs/_visual_story_dialog.js`（8/8）+ 一致性专项 `docs/_e2e_integrity.js`（9/9，纯逻辑）+ 布局巡检 `docs/_visual_layout_audit.js`（48/48，桌面+移动端逐页）+ 首屏标题专项 `docs/_visual_home_title.js`（18/18，需 5180+3001）全绿；视觉 2.0 与单屏适配后上述脚本全部复跑通过，另加单屏无滚动专项 `docs/_visual_noscroll.js`（54/54，6 视口 × 8 页面态）、立绘专项 `docs/_e2e_portrait.js`（7/7，需 5180+3001）、记住登录专项 `docs/_e2e_remember_login.js`（10/10，需 5180+3001）、方案预览脚本 `docs/_style_proposals.js`（4 套主题注入截图，不改主代码）、全设备适配专项 `docs/_visual_adaptive_all.js`（11 视口 × 9 页面态，99/99，需 5180+3001）、双精灵对峙视觉 `docs/_visual_battle_fighters.js`（6 视口 × 10 断言，60/60，需 5180+3001）；内容检查当前基线 **289/289**；`_e2e_3d/village/interact` 针对已移除的第三人称玩法（`onNpcInteract` 回调在 v2 未接线），不再作回归项。性能基线用 `node docs/_perf_probe.js`，当前基线：满帧 60fps / JS 堆 ~21MB / 零长任务。
+46. ~~**每日任务 + 天空竞技场（P2-内容扩充）**~~ ✅ **已完成（2026-12-04）**：新一天开工先推送远端 2 个提交（`b1ea6c0`、`2b321c6`）了结遗留，再由用户选定「每日任务 + 竞技场」方向。按架构方案落地：① 存档新增 `daily{date,counters,claimed}` 与 `arena{points,wins,losses,challenges,date}`，`ensureSaveShape` 里跨天清零、`challenges` 上限裁剪；② 服务端在探索/战斗胜利/捕获/四项养成结算处权威累加 daily counter，新增 `daily/claim`（防重复）、`arena/challenge`（对手白名单+每日限次+幂等）、`arena/exchange`（积分兑换）三个接口；③ 5 条每日任务（探索/首胜/捕获/竞技场/养成）+ 11 位预设流派 AI 对手（新秀→大师三档，覆盖全属性与四世代）+ 5 件积分商品，对手为单只强力精灵直接复用 `startBattle`，冷启动即有对手；④ 引擎加 `startArenaBattle`/`onArenaResult`，竞技场战斗**不走常规 battle settle**避免刷金币经验，禁逃跑，结束由 App 上报积分；⑤ 暂停菜单新增每日/竞技场入口（11→13）与红点，帮助视图补至 14 条。新增专项：纯逻辑 **33/33**、E2E **25/25**（含限次拒绝、防重复、积分累计、兑换扣费、真实 UI 挑战链路的本地/服务端一致性）；内容检查 289→**298/298**，`_visual_pause.js` 入口数同步 13。**顺带修复通用竞态**：服务端权威结算后旧的防抖存档提交回来时，conflict 分支原先只同步 version 不同步 save，导致本地存档回退覆盖结算结果（竞技场积分本地显示 0 但服务端 12）；改为 conflict 时整体 `applySave` 服务端权威存档，战斗/任务/竞技场结算全部受益。构建与全量回归全绿。详见「每日任务与天空竞技场」章节。
+
+47. ~~**对战精灵遮挡修复：canvas 双份精灵清除 + 特效坐标重映射（P2-战斗视觉）**~~ ✅ **已完成（2026-12-04）**：用户反馈对战时精灵仍被其它元素阻挡。写 `docs/_battle_overlap.js` 量化审计（7 视口 × 精灵矩形 vs 信息框/消息框/技能面板/图标重叠）后发现根因并非 CSS 遮挡，而是 **canvas 与 DOM 双套精灵同时渲染**——`App.tsx` 渲染循环里 `drawBattleSpirit` 仍在画旧版 canvas 精灵（固定站位 470,130 / 165,300），与第 44 项新增的 DOM `.fighter` 立绘重复，且我方 canvas 精灵（逻辑 y=300）被消息框压住只露半身，画面出现 3~4 只狐狸。修复：① 移除 canvas 两处 `drawBattleSpirit`，DOM 立绘成为唯一精灵来源；② 技能/捕捉特效改为按 DOM 立绘实际屏幕位置动态映射到 canvas 逻辑坐标，并给 `SkillFx` 加显式 `caster` 字段（不再靠坐标大小猜施法方），特效从精灵身上发出命中对方；③ 横屏 812×375 敌方精灵与环境 chip/我方信息框重叠，下移到 28% 并缩窄信息框。新增 `docs/_battle_overlap.js` 断言（精灵图集元素恰好 3 个、敌我立绘均渲染、与所有 UI 元素零遮挡、立绘在场景内、零错误）**35/35**；内容检查 298→**301/301**。构建与全量回归全绿。详见「对战精灵遮挡修复」章节。
+
+**回归基线**：每次改动后跑 `node docs/_content_check.js` + `docs/_e2e_{story,explore,newcontent,audio,portrait,battle,settle,quest,team,capture_retry}.js` + 妖精族专项 `docs/_e2e_ball_matrix.js`（纯 HTTP 概率矩阵，需 3001 新代码）+ 成就专项 `docs/_e2e_achievement.js`（纯 HTTP）+ `docs/_e2e_achievement_ui.js`（UI）+ 养成专项 `docs/_e2e_skill_machine.js`（纯 HTTP）+ `docs/_e2e_skill_machine_ui.js`（UI）+ `docs/_visual_fairy_ui.js`（UI 视觉，需 5180+3001）+ PP/道具专项 `docs/_e2e_pp_items.js`（17/17）+ 移动端视觉专项 `docs/_visual_mobile.js`（375×812，17/17）+ 异常状态专项 `docs/_e2e_status.js`（16/16）+ `docs/_e2e_status_ui.js`（7/7）+ 宽屏大窗口视觉 `docs/_visual_large.js`（1440×1000）+ 跨设备 `docs/_visual_devices.js`（8 视口，61/61）+ MySQL 专项 `docs/_e2e_mysql.js`（21/21，需 3001 以 mysql 模式启动）+ 暂停图标视觉 `docs/_visual_pause.js`（15/15）+ 账号密码与账号下多角色 `docs/_e2e_characters.js`（14/14）+ 道馆 BOSS 专项 `docs/_e2e_boss.js`（46/46，纯 HTTP，含雷霆+熔火两场）+ BOSS 视觉 `docs/_visual_boss.js`（22/22，需 5180+3001）+ 特性天气专项 `docs/_e2e_ability.js`（25/25，esbuild 转译 shared 纯逻辑，无需服务）+ 特性天气视觉 `docs/_visual_ability.js`（12/12，需 5180+3001）+ 场地专项 `docs/_e2e_terrain.js`（22/22，纯逻辑）+ 场地视觉 `docs/_visual_terrain.js`（13/13，需 5180+3001）+ 战斗演出视觉 `docs/_visual_battle_fx.js`（13/13，需 5180+3001）+ 主界面场景视觉 `docs/_visual_home_scene.js`（13/13，需 5180+3001）+ 养成扩充专项 `docs/_e2e_growth_expansion.js`（34/34，纯逻辑 + HTTP）+ `docs/_visual_growth_expansion.js`（17/17，需 5180+3001）+ 对战界面 3.0 视觉 `docs/_visual_battle_ui3.js`（22/22，需 5180+3001）+ 入口页视觉 `docs/_visual_title.js`（16/16，需 5180+3001）+ 方向D剧情 12 章 `docs/_e2e_story.js`（16/16）+ 世界志视觉 `docs/_visual_world.js`（13/13）+ 剧情对话视觉 `docs/_visual_story_dialog.js`（8/8）+ 一致性专项 `docs/_e2e_integrity.js`（9/9，纯逻辑）+ 布局巡检 `docs/_visual_layout_audit.js`（48/48，桌面+移动端逐页）+ 首屏标题专项 `docs/_visual_home_title.js`（18/18，需 5180+3001）全绿；视觉 2.0 与单屏适配后上述脚本全部复跑通过，另加单屏无滚动专项 `docs/_visual_noscroll.js`（54/54，6 视口 × 8 页面态）、立绘专项 `docs/_e2e_portrait.js`（7/7，需 5180+3001）、记住登录专项 `docs/_e2e_remember_login.js`（10/10，需 5180+3001）、方案预览脚本 `docs/_style_proposals.js`（4 套主题注入截图，不改主代码）、全设备适配专项 `docs/_visual_adaptive_all.js`（11 视口 × 9 页面态，99/99，需 5180+3001）、双精灵对峙视觉 `docs/_visual_battle_fighters.js`（6 视口 × 10 断言，60/60，需 5180+3001）、每日任务竞技场纯逻辑 `docs/_e2e_daily_arena_logic.js`（33/33，无需服务）+ HTTP/UI 专项 `docs/_e2e_daily_arena.js`（25/25，需 5180+3001）+ 对战精灵遮挡审计 `docs/_battle_overlap.js`（7 视口 × 5 断言，35/35，需 5180+3001）；内容检查当前基线 **301/301**；`_e2e_3d/village/interact` 针对已移除的第三人称玩法（`onNpcInteract` 回调在 v2 未接线），不再作回归项。性能基线用 `node docs/_perf_probe.js`，当前基线：满帧 60fps / JS 堆 ~21MB / 零长任务。
 
 **服务端改动联调提醒**：`server/` 源码改动后需 `cd server && npm run build` 并重启 3001 进程（非 watch 模式），否则跑的是 `dist/` 旧代码。`npm run start:dev` 才是 --watch 热重载。
 
@@ -701,6 +705,41 @@ Vite 已配 `/api` 代理到后端 **3001**（端口 3000 被 AI Anime 主项目
 - **效果实测**（删除前后同视口）：1280×720 场景 231→**409px**（+77%）、画框 524→701px；1920×1080 场景 510→746px、画框 852→1058px；390×844 手机场景 372→573px、画框 722→832px；812×375 横屏场景 185→198px、画框不变（已占满）。所有场景都更高，双精灵立绘与技能面板的间距更从容。
 - **测试同步**：`_content_check.js` 「顶部栏移除且品牌介绍移到窗口下方」改为「顶部栏与画框外页脚已移除」（反向断言 `game-intro`/`controls-help` 均不存在），并新增「教程内置到暂停菜单说明面板」断言；入口页断言去掉对 `.stage.title-stage .controls-help` CSS 的依赖；`_visual_title.js` 的 `introHidden` 改为检查两个页脚 DOM 均不存在；`_visual_devices.js` 的 `introVisible` 同改；`_viewport_probe.js` 的 `box()` 本就对 null 安全，无需改。内容检查 288→**289/289**。
 - **验证**：`npm run build` 通过；全量回归全绿——双精灵 60/60、对战 UI 22/22、战斗演出 13/13、特性视觉 11/11、场地 13/13、BOSS 22/22、无滚动 54/54、跨设备 61/61、布局 48/48、全设备适配 99/99、入口 16/16、首页 17/17 等。`_visual_boss.js` 偶发 18/22（3 次中 1 次），连续复跑 4 次全绿，属既有时序抖动非本轮回归。
+
+## 每日任务与天空竞技场（2026-12-04 · 内容扩充）
+
+> A→B→C→D 四方向收官后，用户选择「每日任务 + 竞技场」补日常回访理由。开工先推送远端 2 个遗留提交（`b1ea6c0`、`2b321c6`）。
+
+**设计取舍**：竞技场对手来源有真实玩家池 / 预设 AI 阵容 / 混合三方案，用户选**预设 AI 阵容**——冷启动即有对手、离线可测、无空场，后续可平滑升级接真人快照池。对手是单只强力精灵（复用 `startBattle`），不做多只连续对战以避免大改引擎。
+
+**每日任务**：5 条（今日探索 5 次 / 胜 2 场 / 捕获 1 只 / 竞技场 3 次 / 养成 2 次）。进度全部由服务端在权威结算里累加 `save.daily.counters`，客户端只发 id 领奖、无法伪造。`dateKey()` 本地日期跨天在 `ensureSaveShape` 里清零 counters 与 claimed。面板显示距 0 点倒计时与红点。
+
+**竞技场**：11 位流派对手分新秀/好手/大师三档（芽芽·木角兽 → 焚天·焚天炎帝），胜 +12~42 分、负 +3~12 分。每日 5 次免费挑战，积分商店 5 件商品（活力草/灵兽球/灵石/优质球/大师球）。服务端按对手白名单校验、challengeId 幂等、每日限次，权威发积分——**不打常规金币/经验**，避免刷资源。引擎的 `startArenaBattle` + `onArenaResult` 回调把战斗结果交回 App 上报。
+
+**关键文件**：`shared/dailies.ts`（任务定义+跨天规则）、`shared/arena.ts`（对手/商店/积分）、`shared/types.ts`（SaveData 新字段+4 组 DTO）、`server/src/common/store.ts`（存档兼容+跨天）、`server/src/game/game.service.ts`（埋点+3 接口）、`web/src/game/engine.ts`（竞技场模式）、`web/src/components/DailyPanel.tsx` / `ArenaPanel.tsx`、`web/src/App.tsx`（接线）。
+
+**通用竞态修复**：真实 UI 挑战测试暴露了一个影响所有权威结算的旧 bug——结算接口（如 arena/challenge）写入服务端并 version+1 后，战斗结束 `endBattle → onSaveDirty` 的旧存档防抖提交晚回来，收到 conflict 时 `markDirty` 只同步 version 不更新 save，导致本地存档停留在结算前，下一次 dirty 又把旧值提交。修复：conflict 分支整体 `applySave(r.result.data, r.result.version)` 对齐服务端权威存档。
+
+**验收**：纯逻辑 33/33、E2E 25/25（菜单入口/面板渲染/权威领奖/防重复/限次/积分累计/兑换扣费/真实 UI 挑战本地服务端一致性/零错误）、内容检查 298/298、构建与全量回归全绿。截图 `docs/_arena_panel.png` / `docs/_daily_panel.png` / `docs/_pause_13_*.png`。
+
+## 对战精灵遮挡修复（2026-12-04 · 战斗视觉）
+
+> 用户反馈对战时精灵仍被其它元素阻挡。没有直接调 CSS，而是先写量化探针定位真因。
+
+**诊断方法**：`docs/_battle_overlap.js` 在 7 个视口进入真实战斗，测量两只 `.fighter` 立绘与信息框/消息框/技能面板/环境图标的矩形重叠面积，并统计精灵图集元素数量。
+
+**根因（不是 CSS 遮挡）**：第 44 项加了 DOM `.fighter` 立绘，但 `App.tsx` 的 canvas 渲染循环里**旧版 `drawBattleSpirit` 从未移除**——它按固定逻辑坐标（敌 470,130 / 我 165,300）拉伸绘制另一套精灵。两套精灵叠加 → 画面出现 3~4 只狐狸；我方 canvas 精灵落在消息框位置被压住只露半身（用户看到的就是"精灵被挡住"）。DOM 立绘本身矩形审计几乎零重叠。
+
+**修复**：
+1. 移除 canvas 两处 `drawBattleSpirit`，DOM `.fighter` 成为唯一精灵来源。
+2. 技能/捕捉特效改为按 DOM 立绘的实际屏幕位置动态映射到 canvas 640×448 逻辑坐标（`fighterAt()`），特效从施法方精灵发出、命中目标方；`SkillFx` 新增显式 `caster: 'ally' | 'enemy'` 字段（engine 的 `spawnSkillFx` 透传），不再靠 `fromX < toX` 坐标大小猜施法方。
+3. 横屏 812×375：敌方精灵与环境 chip 重叠 392px²、下移后又与我方信息框重叠 7%，最终 `top:28%` + 信息框缩窄到 160px / 38%，彻底错开。
+
+**验收**：`docs/_battle_overlap.js` 35/35（7 视口 × 精灵数=3 / 敌我均渲染 / 零遮挡 / 立绘在场景内 / 零错误）；内容检查 298→**301/301**（新增 3 条断言固化"canvas 不再画精灵 + 特效对齐 DOM + 遮挡审计已固化"）；构建与全量回归全绿（对战 UI 22/22、战斗演出 13/13、双精灵 60/60、无滚动 54/54、跨设备 61/61、布局 48/48、全设备适配 99/99、每日竞技场 25/25+33/33 等）。截图 `docs/_battle_overlap_*.png`、`docs/_battle_fx_mapped.png`。
+
+**测试同步**：`docs/_e2e_battle.js` 原断言「canvas 彩色像素 > 3000」在移除 canvas 精灵后必然为 0，已重写为「两只 DOM 立绘已渲染 + 静止 canvas 像素 < 500（无重复绘制）+ 技能飞行期 canvas 粒子峰值 > 120」，把本次修复固化成可回归的断言。
+
+> 注：`_visual_boss.js` 存在既有的半血阶段时序抖动（偶发 18/22，连续复跑 22/22），非本次改动引入。
 
 ## 后续开工建议（2026-12-01 用户确认方向）
 

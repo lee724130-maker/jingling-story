@@ -42,31 +42,52 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(900);
   await page.screenshot({ path: path.join(OUT, 'battle_01_ai_sprites.png') });
 
-  // 贴图像素校验：战斗区中心应出现非背景的彩色像素（AI 精灵）
-  const px = await page.evaluate(() => {
+  // 精灵渲染校验：立绘已改为 DOM（.fighter-art），canvas 只画特效不画精灵。
+  // 因此这里断言「两只 DOM 立绘已渲染」+「静止时 canvas 无精灵像素（无重复绘制）」。
+  const idle = await page.evaluate(() => {
+    const arts = [...document.querySelectorAll('.fighter-art')];
     const cv = document.querySelector('canvas.fx-canvas');
-    const ctx = cv.getContext('2d');
-    const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
     let colored = 0;
-    for (let i = 0; i < d.length; i += 4) {
-      if (d[i + 3] > 40 && (d[i] > 60 || d[i + 1] > 60 || d[i + 2] > 60)) colored++;
+    if (cv) {
+      const ctx = cv.getContext('2d');
+      const d = ctx.getImageData(0, 0, cv.width, cv.height).data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] > 40 && (d[i] > 60 || d[i + 1] > 60 || d[i + 2] > 60)) colored++;
+      }
     }
-    return colored;
+    return {
+      artCount: arts.length,
+      artsOk: arts.every(e => { const r = e.getBoundingClientRect(); return r.width > 40 && r.height > 40; }),
+      canvasColored: colored,
+    };
   });
+  const px = idle.canvasColored;
 
   // 施放技能：4 技能已直接展示在主面板，点第二个（火星，fire 属性彩色粒子更明显）
   const skillBtns = await page.$$('.skillbar-grid .skill-btn');
   await skillBtns[Math.min(1, skillBtns.length - 1)].click();
 
-  // 轮询等待特效进入飞行中段（渲染进度 now-startAt ≈ 260ms），再抓帧
+  // 轮询等待特效进入飞行中段（渲染进度 now-startAt ≈ 260ms），同时采样 canvas 特效像素
   let fxMid1 = {};
+  let fxPx = 0;
   for (let i = 0; i < 40; i++) {
-    fxMid1 = await page.evaluate(() => {
+    const snap = await page.evaluate(() => {
       const b = window.__game.state.battle;
       const rt = b?.skillFx ? Math.round(performance.now() - b.skillFx.startAt) : 0;
+      let colored = 0;
+      const cv = document.querySelector('canvas.fx-canvas');
+      if (cv) {
+        const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        for (let j = 0; j < d.length; j += 4) {
+          if (d[j + 3] > 40 && (d[j] > 60 || d[j + 1] > 60 || d[j + 2] > 60)) colored++;
+        }
+      }
       return { hasFx: !!b?.skillFx, type: b?.skillFx?.type, kind: b?.skillFx?.kind,
-        t: rt, name: b?.skillName };
+        t: rt, name: b?.skillName, colored };
     });
+    const { colored, ...state } = snap;
+    fxMid1 = state;
+    if (colored > fxPx) fxPx = colored;
     if (fxMid1.hasFx && fxMid1.t >= 250 && fxMid1.t <= 330) break;
     await sleep(20);
   }
@@ -88,10 +109,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await sleep(700);
   const fxAfter = await page.evaluate(() => ({ hasFx: !!window.__game.state.battle?.skillFx }));
 
-  // 核心断言：AI 精灵像素 + 技能特效触发 + 进度推进 + 结束后清除 + 零错误。
+  // 核心断言：两只 DOM 立绘 + 静止 canvas 无重复精灵 + 技能特效绘制与清除 + 进度推进 + 零错误。
   // 横幅与具体属性受交战时序影响（可能抓到敌方回合），作观察项。
-  const pass = px > 3000 && fxMid1.hasFx && fxMid1.t >= 200 && !fxAfter.hasFx && errors.length === 0;
-  console.log('PIXELS', px);
+  const pass = idle.artCount === 2 && idle.artsOk && px < 500 && fxPx > 120
+    && fxMid1.hasFx && fxMid1.t >= 200 && !fxAfter.hasFx && errors.length === 0;
+  console.log('SPRITES', JSON.stringify(idle));
+  console.log('FX_PIXELS', fxPx);
+  console.log('PIXELS(idle)', px);
   console.log('FX_TRAVEL', JSON.stringify(fxMid1));
   console.log('FX_IMPACT', JSON.stringify(fxMid2));
   console.log('FX_AFTER', JSON.stringify(fxAfter));

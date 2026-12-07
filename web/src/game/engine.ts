@@ -123,6 +123,11 @@ export class GameEngine {
   onDialog: (lines: string[]) => void = () => {};
   /** 结算后服务端返回了权威存档与版本，通知 App 同步（避免旧版本回写覆盖） */
   onAuthoritativeSave: (save: SaveData, version: number) => void = () => {};
+  /** 竞技场战斗结束回调：App 收到后上报 arena/challenge 并同步权威存档。
+   *  竞技场不走常规 battle/settle，避免打竞技场刷金币/经验。 */
+  onArenaResult: (opponentId: string, result: 'win' | 'faint', challengeId: string, seed: number) => Promise<void> | void = () => {};
+  /** 当前竞技场对手 id（空则普通战斗） */
+  private arenaOpponentId = '';
   /** 是否启用服务端权威结算（默认开，网络失败时内部降级） */
   useServerSettle = true;
 
@@ -458,6 +463,7 @@ export class GameEngine {
   private enterBattle() {
     const s = this.state.summon; if (!s) return;
     this.resetBattleContext();
+    this.arenaOpponentId = '';
     const base = MONSTERS[s.enemy.species], maxHp = maxHpFor(s.enemy.species, s.enemy.level);
     const enemy: Monster = {
       id: 'wild_' + Date.now(), species: s.enemy.species, race: speciesRace(s.enemy.species), level: s.enemy.level, exp: 0, iv: [8, 8, 8, 8],
@@ -481,6 +487,7 @@ export class GameEngine {
   startBattle(speciesId: number, level: number, bossId?: string, dungeonId?: DungeonId) {
     this.snapshotPp();
     this.resetBattleContext();
+    this.arenaOpponentId = '';   // 普通战斗清空竞技场标志
     const boss = bossId && isBossId(bossId) ? BOSSES[bossId] : null;
     if (boss) this.activeBossId = boss.id;
     const base = MONSTERS[speciesId];
@@ -505,6 +512,13 @@ export class GameEngine {
     if (!this.save.pokedex.seen.includes(speciesId)) this.save.pokedex.seen.push(speciesId);
     this.maybeEnemyFirst();
     this.onSaveDirty();
+  }
+
+  /** 竞技场挑战：用预设 AI 对手直接开战，走竞技场结算（不发常规金币/经验）。 */
+  startArenaBattle(speciesId: number, level: number, opponentId: string) {
+    this.startBattle(speciesId, level);   // startBattle 会清空竞技场标志，故之后再设置
+    this.arenaOpponentId = opponentId;
+    this.setBattleMsg(`竞技场挑战：${opponentId}！`);
   }
 
   /** BOSS 半血阶段切换：血量跌破阈值时换成二阶段技能池并播报台词，仅触发一次 */
@@ -582,7 +596,7 @@ export class GameEngine {
     const defender = caster === 'ally' ? b.enemy : b.ally;
     const mult = sk.kind === 'dmg' ? monsterTypeMultiplier(sk.type, attacker, defender, b.weather, b.terrain) : 1;
     b.skillFx = {
-      skillId, type: sk.type, kind: sk.kind, power: sk.power,
+      skillId, type: sk.type, kind: sk.kind, power: sk.power, caster,
       fromX: from.x, fromY: from.y, toX: to.x, toY: to.y,
       t: 0, duration: SKILL_FX_DUR, seq: ++this.fxSeq, startAt: performance.now(), mult
     };
@@ -893,6 +907,7 @@ export class GameEngine {
 
   private runAway() {
     const b = this.state.battle; if (!b) return;
+    if (this.arenaOpponentId) { this.setBattleMsg('竞技场挑战不可逃跑！'); return; }
     if (Math.random() < 0.7) {
       this.onSfx('select');
       this.setBattleMsg('成功逃跑了！');
@@ -909,6 +924,20 @@ export class GameEngine {
   private win() {
     const b = this.state.battle; if (!b) return;
     const enemySpecies = b.enemy.species, enemyLevel = b.enemy.level, ally = b.ally;
+    // 竞技场：不走常规结算（避免刷金币/经验），回调 App 上报积分
+    if (this.arenaOpponentId) {
+      const oppId = this.arenaOpponentId;
+      const challengeId = this.battleId + '_a';
+      const seed = this.battleSeed;
+      this.onSfx('win');
+      this.setBattleMsg('挑战成功！');
+      this.arenaOpponentId = '';
+      setTimeout(async () => {
+        await this.onArenaResult(oppId, 'win', challengeId, seed); // 先同步权威存档，再触发 dirty
+        this.endBattle();
+      }, 900);
+      return;
+    }
     // 金币数按种子预估展示（与服务端同公式），最终以服务端返回为准
     const coinsPreview = 10 + Math.floor(seededRandom(this.battleSeed + 101)() * 16) + enemyLevel * 2;
     this.onSfx('win');
@@ -957,6 +986,20 @@ export class GameEngine {
 
   private allyFainted() {
     const alive = this.save.team.some(m => m.hp > 0);
+    // 竞技场落败：回调 App 上报安慰分，全队恢复后结束
+    if (this.arenaOpponentId && !alive) {
+      const oppId = this.arenaOpponentId;
+      const challengeId = this.battleId + '_a';
+      const seed = this.battleSeed;
+      this.arenaOpponentId = '';
+      this.save.team.forEach(m => { m.hp = m.maxHp; m.status = null; m.statusTurns = 0; });
+      this.setBattleMsg('挑战失败，精灵们已恢复体力。');
+      setTimeout(async () => {
+        await this.onArenaResult(oppId, 'faint', challengeId, seed); // 先同步权威存档，再触发 dirty
+        this.endBattle();
+      }, 900);
+      return;
+    }
     if (!alive) {
       this.setBattleMsg('全队都失去了战斗能力……');
       const enemy = this.state.battle?.enemy;

@@ -6,18 +6,22 @@ import { GameEngine, type EngineState } from './game/engine';
 import { createNewSave, migrateSave } from './game/model';
 import { MONSTERS, TYPES } from './game/config';
 import { checksum } from '@shared/rules';
-import { drawBattleSpirit, drawBall, drawBeam } from './game/sprites';
+import { drawBall } from './game/sprites';
 import { drawSkillFx } from './game/battleFx';
 import { preloadSpirits } from './game/spiritCanvas';
 import { audio, type BgmScene } from './game/audio';
 import { claimableCount, allQuestViews } from '@shared/quests';
 import { claimableAchievementCount, achievementRewardText } from '@shared/achievements';
+import { dailyClaimableCount, allDailyViews } from '@shared/dailies';
+import { arenaOpponent } from '@shared/arena';
 import type { DungeonId } from '@shared/dungeons';
 import TitleScreen, { type AccountInfo } from './components/TitleScreen';
 import Hud from './components/Hud';
 import BattleUI from './components/BattleUI';
 import Panel from './components/Panel';
 import QuestPanel from './components/QuestPanel';
+import DailyPanel from './components/DailyPanel';
+import ArenaPanel from './components/ArenaPanel';
 import AchievementPanel from './components/AchievementPanel';
 import StoryPanel from './components/StoryPanel';
 import WorldPanel from './components/WorldPanel';
@@ -62,6 +66,8 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [version, setVersion] = useState(0);
   const [questOpen, setQuestOpen] = useState(false);
+  const [dailyOpen, setDailyOpen] = useState(false);
+  const [arenaOpen, setArenaOpen] = useState(false);
   const [achievementOpen, setAchievementOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [worldOpen, setWorldOpen] = useState(false);
@@ -96,8 +102,10 @@ export default function App() {
       try {
         const r = await api.submitSave(eng.version, eng.saveForSubmit());
         if (r.conflict && r.result) {
-          eng.version = r.result.version;
-          showToast('存档已在其他设备更新，已同步最新版本');
+          // 版本落后：服务端已有更新的权威存档（如战斗/任务/竞技场结算）。
+          // 必须整体同步 save，否则本地旧存档会在下一次 dirty 再次提交、把结算结果覆盖回旧值。
+          eng.applySave(r.result.data, r.result.version);
+          showToast('存档已同步最新版本');
         } else if (r.result) {
           eng.version = r.result.version;
         }
@@ -128,6 +136,14 @@ export default function App() {
           showToast(`任务完成：${v.title}！点导航「任务」领奖`);
         }
       }
+      // 每日任务完成提示（同样去重）
+      for (const v of allDailyViews(eng.save)) {
+        const key = 'daily:' + v.id;
+        if (v.complete && !v.claimed && !questNotified.current.has(key)) {
+          questNotified.current.add(key);
+          showToast(`每日任务完成：${v.title}！在「每日任务」领奖`);
+        }
+      }
     };
     eng.onSaveDirty = () => markDirty();
     eng.onDialog = (lines) => setDialog(lines);
@@ -139,6 +155,21 @@ export default function App() {
       saveRef.current = save;
       versionRef.current = ver;
       setVersion(ver);
+    };
+    // 竞技场战斗结束：上报服务端权威结算（积分/次数/每日计数），成功后同步存档
+    eng.onArenaResult = async (opponentId, result, challengeId, seed) => {
+      const payload = [challengeId, opponentId, result, seed].join('|');
+      try {
+        const r = await api.challengeArena({ challengeId, opponentId, result, seed, clientChecksum: checksum(payload) });
+        if (r.ok && r.result) {
+          eng.applySave(r.result.data, r.result.version);
+          showToast(`${result === 'win' ? '挑战成功' : '挑战结束'}，获得 ${r.result.pointsGained} 竞技积分`);
+        } else {
+          showToast(r.message || '竞技场结算失败');
+        }
+      } catch (e: any) {
+        showToast('竞技场结算失败: ' + e.message);
+      }
     };
     eng.start();
     preloadSpirits();  // 后台预加载 AI 精灵贴图，战斗中自动启用
@@ -228,33 +259,47 @@ export default function App() {
         }
         ctx.save();
         ctx.translate(shakeX, shakeY);
-        const idle = Math.sin(now * 0.008) * 2.2;
-        const enemyLunge = b.enemyFx === 'attack' ? -30 : 0;
-        const enemyShake = b.enemyFx === 'hurt' ? Math.sin(now * 0.06) * 5 : 0;
-        const enemyScale = b.enemyFx === 'hurt' ? 1 - Math.abs(Math.sin(now * 0.06)) * 0.08 : 1;
-        drawBattleSpirit(ctx, b.enemy.species, 470, 130, 1.2, -1, b.enemy.gender,
-          { bob: idle, lunge: enemyLunge, shake: enemyShake, scale: enemyScale });
-        const allyLunge = b.allyFx === 'attack' ? 30 : 0;
-        const allyShake = b.allyFx === 'hurt' ? Math.sin(now * 0.06) * 5 : 0;
-        const healScale = b.allyFx === 'heal' ? 1 + Math.sin(now * 0.02) * 0.1 : 1;
-        drawBattleSpirit(ctx, b.ally.species, 165, 300, 1.2, 1, b.ally.gender,
-          { bob: -idle, lunge: allyLunge, shake: allyShake, scale: healScale });
-        if (b.skillFx) drawSkillFx(ctx, { ...b.skillFx, t: now - b.skillFx.startAt });
+        // 精灵形象统一由 BattleUI 的 DOM .fighter 立绘承担（右上敌 / 左下我），
+        // canvas 不再绘制旧版精灵，避免双份精灵重叠、我方被消息框压住只露半身。
+        // 技能/捕捉特效仍是 canvas 粒子，按 DOM 立绘的实际屏幕位置映射到 640×448 逻辑坐标，
+        // 让特效从精灵身上发出、命中对方精灵，而不是打在旧站位空地上。
+        const fighterAt = (sel: string, fallback: { x: number; y: number }) => {
+          const el = document.querySelector(sel);
+          if (!el) return fallback;
+          const r = el.getBoundingClientRect();
+          const c = cv.getBoundingClientRect();
+          if (!c.width || !c.height) return fallback;
+          return {
+            x: (r.left + r.width / 2 - c.left) / c.width * 640,
+            y: (r.top + r.height / 2 - c.top) / c.height * 448,
+          };
+        };
+        const allyAt = fighterAt('.fighter-ally', { x: 165, y: 300 });
+        const enemyAt = fighterAt('.fighter-enemy', { x: 470, y: 130 });
+        if (b.skillFx) {
+          const fx = b.skillFx;
+          const casterAlly = fx.caster === 'ally';
+          drawSkillFx(ctx, { ...fx, t: now - fx.startAt,
+            fromX: casterAlly ? allyAt.x : enemyAt.x,
+            fromY: casterAlly ? allyAt.y : enemyAt.y,
+            toX: casterAlly ? enemyAt.x : allyAt.x,
+            toY: casterAlly ? enemyAt.y : allyAt.y });
+        }
         if (b.ballFx) {
           const k = Math.min(1, b.ballFx.t / 1900);
           if (k < 0.3) {
             const fk = k / 0.3;
-            const bx = 165 + (470 - 165) * fk;
-            const by = 300 + (130 - 300) * fk - Math.sin(fk * Math.PI) * 60;
+            const bx = allyAt.x + (enemyAt.x - allyAt.x) * fk;
+            const by = allyAt.y + (enemyAt.y - allyAt.y) * fk - Math.sin(fk * Math.PI) * 60;
             drawBall(ctx, bx, by, 9, { rot: fk * Math.PI * 3 });
           } else {
             const shake = Math.sin(b.ballFx.t * 0.02) * 0.28;
             const glow = b.ballFx.caught && k > 0.8;
             if (glow) {
               ctx.save(); ctx.fillStyle = 'rgba(120,255,190,.35)';
-              ctx.beginPath(); ctx.arc(470, 150, 26, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+              ctx.beginPath(); ctx.arc(enemyAt.x, enemyAt.y - 20, 26, 0, Math.PI * 2); ctx.fill(); ctx.restore();
             }
-            drawBall(ctx, 470, 150, 11, { shake });
+            drawBall(ctx, enemyAt.x, enemyAt.y - 20, 11, { shake });
           }
         }
         ctx.restore();
@@ -279,6 +324,8 @@ export default function App() {
         if (storyOpen) { setStoryOpen(false); return; }
         if (worldOpen) { setWorldOpen(false); return; }
         if (questOpen) { setQuestOpen(false); return; }
+        if (dailyOpen) { setDailyOpen(false); return; }
+        if (arenaOpen) { setArenaOpen(false); return; }
         if (achievementOpen) { setAchievementOpen(false); return; }
         if (shopOpen) { setShopOpen(false); return; }
         if (starterOpen) return;
@@ -289,7 +336,7 @@ export default function App() {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [dialog.length, dialogDone, panel, storyOpen, worldOpen, questOpen, achievementOpen, shopOpen, starterOpen]);
+  }, [dialog.length, dialogDone, panel, storyOpen, worldOpen, questOpen, dailyOpen, arenaOpen, achievementOpen, shopOpen, starterOpen]);
 
   // 用已就绪的 token 进入某个角色（新建或选择共用）
   const enterCharacter = async (username: string, gender: Gender) => {
@@ -354,7 +401,7 @@ export default function App() {
     setAccount(null);
     setCharacters([]);
     setStage('title');
-    setPanel(null); setPauseOpen(false); setQuestOpen(false); setShopOpen(false);
+    setPanel(null); setPauseOpen(false); setQuestOpen(false); setDailyOpen(false); setArenaOpen(false); setShopOpen(false);
     setDialog([]); setDialogDone(null); setDialogSpeaker(undefined); setDialogPortrait(undefined); setDialogScene(undefined);
     setStoryOpen(false); setWorldOpen(false); setReading(null);
   };
@@ -387,7 +434,7 @@ export default function App() {
     saveRef.current = null;
     setEngineState(null);
     setStage('title');
-    setPanel(null); setPauseOpen(false); setQuestOpen(false); setShopOpen(false);
+    setPanel(null); setPauseOpen(false); setQuestOpen(false); setDailyOpen(false); setArenaOpen(false); setShopOpen(false);
     setDialog([]); setDialogDone(null); setDialogSpeaker(undefined); setDialogPortrait(undefined); setDialogScene(undefined);
     setStoryOpen(false); setWorldOpen(false); setReading(null);
     audio.setBgm('village');
@@ -420,6 +467,56 @@ export default function App() {
       showToast('领取失败: ' + e.message);
     } finally {
       setClaiming(null);
+    }
+  };
+
+  // 领取每日任务奖励
+  const handleClaimDaily = async (dailyId: string) => {
+    const eng = engineRef.current;
+    if (!eng || claiming) return;
+    setClaiming(dailyId);
+    try {
+      const r = await api.claimDaily({ dailyId });
+      if (!r.ok || !r.result) { showToast(r.message || '领取失败'); setClaiming(null); return; }
+      eng.applySave(r.result.data, r.result.version);
+      const rw = r.result.reward, parts: string[] = [];
+      if (rw.coins) parts.push(`◈${rw.coins}`);
+      if (rw.ball) parts.push(`灵兽球×${rw.ball}`);
+      if (rw.ball_good) parts.push(`优质球×${rw.ball_good}`);
+      if (rw.herb) parts.push(`活力草×${rw.herb}`);
+      showToast('每日奖励已领取：' + parts.join(' '));
+    } catch (e: any) {
+      showToast('领取失败: ' + e.message);
+    } finally {
+      setClaiming(null);
+    }
+  };
+
+  // 竞技场：关闭面板并进入 AI 对手战斗（引擎用竞技场模式，不走常规结算）
+  const handleArenaChallenge = (opponentId: string) => {
+    const eng = engineRef.current;
+    const opp = arenaOpponent(opponentId);
+    if (!eng || !opp || panelBusy) return;
+    setArenaOpen(false);
+    setPanel(null); setPauseOpen(false); setQuestOpen(false); setDailyOpen(false); setShopOpen(false);
+    eng.startArenaBattle(opp.species, opp.level, opp.id);
+    audio.setBgm('battle');
+  };
+
+  // 竞技场积分兑换：服务端权威扣积分发资源
+  const handleArenaExchange = async (itemId: string) => {
+    const eng = engineRef.current;
+    if (!eng || panelBusy) return;
+    setPanelBusy(true);
+    try {
+      const r = await api.exchangeArena({ itemId });
+      if (!r.ok || !r.result) { showToast(r.message || '兑换失败'); return; }
+      eng.applySave(r.result.data, r.result.version);
+      showToast(`兑换成功，消耗 ${r.result.cost} 积分`);
+    } catch (e: any) {
+      showToast('兑换失败: ' + e.message);
+    } finally {
+      setPanelBusy(false);
     }
   };
 
@@ -648,6 +745,13 @@ export default function App() {
           {questOpen && engSave && <QuestPanel save={engSave}
             onClose={() => setQuestOpen(false)} onClaim={handleClaim} claiming={claiming} />}
 
+          {dailyOpen && engSave && <DailyPanel save={engSave}
+            onClose={() => setDailyOpen(false)} onClaim={handleClaimDaily} claiming={claiming} />}
+
+          {arenaOpen && engSave && <ArenaPanel save={engSave}
+            onClose={() => setArenaOpen(false)} onChallenge={handleArenaChallenge}
+            onExchange={handleArenaExchange} busy={panelBusy} />}
+
           {achievementOpen && engSave && <AchievementPanel save={engSave}
             onClose={() => setAchievementOpen(false)} onClaim={handleClaimAchievement} claiming={claiming} />}
 
@@ -664,8 +768,11 @@ export default function App() {
 
           {pauseOpen && engSave && <PauseMenu save={engSave}
             onClose={() => setPauseOpen(false)}
-            onNavigate={(n) => { if (n === 'story') { setStoryOpen(true); return; } if (n === 'world') { setWorldOpen(true); return; } if (n === 'quest') { setQuestOpen(true); return; } if (n === 'achievement') { setAchievementOpen(true); return; } setPanel(n); }}
+            onNavigate={(n) => { if (n === 'story') { setStoryOpen(true); return; } if (n === 'world') { setWorldOpen(true); return; } if (n === 'quest') { setQuestOpen(true); return; } if (n === 'daily') { setDailyOpen(true); return; } if (n === 'arena') { setArenaOpen(true); return; } if (n === 'achievement') { setAchievementOpen(true); return; } setPanel(n); }}
             onOpenQuest={() => setQuestOpen(true)}
+            onOpenDaily={() => setDailyOpen(true)}
+            onOpenArena={() => setArenaOpen(true)}
+            dailyClaimable={dailyClaimableCount(engSave)}
             onOpenAchievement={() => setAchievementOpen(true)}
             achievementClaimable={claimableAchievementCount(engSave)}
             onOpenStory={() => setStoryOpen(true)}
@@ -677,7 +784,7 @@ export default function App() {
             speaker={dialogSpeaker} scene={dialogScene}
             onDone={() => { dialogDone?.(); setDialogDone(null); setDialogPortrait(undefined); setDialogScene(undefined); }} />}
           {toast && <Toast text={toast}
-            docked={!!(panel || questOpen || achievementOpen || worldOpen || storyOpen || starterOpen || shopOpen || pauseOpen)} />}
+            docked={!!(panel || questOpen || dailyOpen || arenaOpen || achievementOpen || worldOpen || storyOpen || starterOpen || shopOpen || pauseOpen)} />}
         </div>
 
         {/* 玩法说明与品牌页脚已移除：纵向空间全部留给游戏画框。

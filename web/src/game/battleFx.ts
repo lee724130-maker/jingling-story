@@ -6,6 +6,7 @@ export interface SkillFx {
   skillId: string;
   type: ElementType;   // 属性
   kind: 'dmg' | 'heal';
+  caster: 'ally' | 'enemy';      // 施法方（渲染层据此把特效对齐到 DOM 立绘，不依赖坐标大小写）
   fromX: number; fromY: number;  // 施法者位置（脚底附近）
   toX: number; toY: number;      // 目标位置
   t: number;                     // 已播放毫秒（由 startAt 实时计算）

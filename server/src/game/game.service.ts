@@ -11,7 +11,9 @@ import {
   TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto,
   TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult,
   GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult,
-  GrowthResetDto, GrowthResetResult
+  GrowthResetDto, GrowthResetResult,
+  DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult,
+  ArenaExchangeDto, ArenaExchangeResult
 } from '../../../shared/types';
 import { seededRandom, captureRate, grantExp, makeMonster, checksum, refillPp, restorePp, ppMax, applyStatus, clearStatus,
   gainBond, rerollIv, monsterAbility, maxHpFor } from '../../../shared/rules';
@@ -23,6 +25,8 @@ import { ACHIEVEMENTS, achievementFlag } from '../../../shared/achievements';
 import { STARTER_CHOICES, SHOP_ITEMS } from '../../../shared/maps';
 import { DUNGEONS, isDungeonId, isDungeonUnlocked, pickWeighted, type DungeonId } from '../../../shared/dungeons';
 import { BOSSES, isBossId, bossClearedFlag } from '../../../shared/bosses';
+import { DAILIES, dateKey } from '../../../shared/dailies';
+import { arenaOpponent, arenaShopItem, ARENA_DAILY_LIMIT } from '../../../shared/arena';
 
 type ExpEventLike = { type: string; text: string };
 
@@ -76,6 +80,21 @@ export class GameService {
     if (r.fairy_ball_good) save.bag.fairy_ball_good = (save.bag.fairy_ball_good || 0) + r.fairy_ball_good;
     if (r.fairy_ball_best) save.bag.fairy_ball_best = (save.bag.fairy_ball_best || 0) + r.fairy_ball_best;
     if (r.herb) save.bag.herb = (save.bag.herb || 0) + r.herb;
+  }
+
+  /** 每日任务计数：服务端在探索/战斗/捕获/养成结算时权威累加。
+   *  老档或缺省字段在此补齐；跨天由 ensureSaveShape 清零，这里只负责 +1。 */
+  private bumpDaily(save: SaveData, counter: string, n = 1) {
+    const today = dateKey();
+    if (!save.daily || typeof save.daily !== 'object') {
+      save.daily = { date: today, counters: {}, claimed: [] };
+    } else if (save.daily.date !== today) {
+      save.daily.counters = {};
+      save.daily.claimed = [];
+      save.daily.date = today;
+    }
+    if (!save.daily.counters || typeof save.daily.counters !== 'object') save.daily.counters = {};
+    save.daily.counters[counter] = Math.max(0, Math.min(999, (Number(save.daily.counters[counter]) || 0) + n));
   }
 
   private async persist(uid: number, save: SaveData, result: Omit<SettleResult, 'version' | 'data'>): Promise<SettleOutcome> {
@@ -154,6 +173,7 @@ export class GameService {
       save.resources.coins += coinsGained;
       save.profile.battles++;
       save.profile.wins++;
+      this.bumpDaily(save, 'win');
       expGained = Math.floor(dto.enemyLevel * 12);
       if (ally && ally.hp > 0) {
         const r = grantExp(ally, expGained);
@@ -238,6 +258,7 @@ export class GameService {
       if (save.team.length < 6) save.team.push(caughtMonster); else save.storage.push(caughtMonster);
       if (!save.pokedex.caught.includes(dto.enemySpecies)) save.pokedex.caught.push(dto.enemySpecies);
       if (!save.pokedex.seen.includes(dto.enemySpecies)) save.pokedex.seen.push(dto.enemySpecies);
+      this.bumpDaily(save, 'catch');
       const ally = save.team[dto.allyIndex];
       expGained = Math.floor(dto.enemyLevel * 8);
       if (ally && ally.hp > 0) grantExp(ally, expGained).events.forEach(e => events.push({ type: e.type, text: e.text }));
@@ -284,6 +305,95 @@ export class GameService {
     return {
       code: ERR.OK, message: 'ok',
       data: { questId: def.id, reward: r, version: written.version, data: written.data }
+    };
+  }
+
+  /** 每日任务领奖：进度从当日权威 counters 校验，claim 标记当天有效，防重复领取。 */
+  async claimDaily(uid: number, dto: DailyClaimDto): Promise<{ code: number; message: string; data: DailyClaimResult | null }> {
+    if (!uid || !dto?.dailyId) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    const def = DAILIES.find(d => d.id === dto.dailyId);
+    if (!def) return { code: ERR.BAD_PARAMS, message: '每日任务不存在', data: null };
+
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const today = dateKey();
+    if (!save.daily || save.daily.date !== today) {
+      return { code: ERR.BAD_PARAMS, message: '今日任务尚未开始', data: null };
+    }
+    if (save.daily.claimed.includes(def.id)) {
+      return { code: ERR.DUPLICATE_SETTLE, message: '今日奖励已领取', data: null };
+    }
+    if ((save.daily.counters[def.counter] || 0) < def.goal) {
+      return { code: ERR.BAD_PARAMS, message: '任务尚未完成', data: null };
+    }
+
+    this.grantReward(save, def.reward);
+    save.daily.claimed.push(def.id);
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { dailyId: def.id, reward: def.reward, version: written.version, data: written.data }
+    };
+  }
+
+  /** 竞技场挑战结算：校验对手白名单、每日限次、结果合法，按流派积分规则权威发放。
+   *  不复用 settleBattle 的金币/经验，避免打竞技场刷常规战斗奖励。 */
+  async challengeArena(uid: number, dto: ArenaChallengeDto): Promise<{ code: number; message: string; data: ArenaChallengeResult | null }> {
+    if (!uid || !dto?.challengeId || !dto?.opponentId) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    const payload = [dto.challengeId, dto.opponentId, dto.result, dto.seed].join('|');
+    const err = this.validCommon(uid, dto.challengeId, payload, dto.clientChecksum);
+    if (err) return { code: ERR.CHECKSUM_FAILED, message: err, data: null };
+    if (!['win', 'faint'].includes(dto.result)) return { code: ERR.BAD_PARAMS, message: '非法挑战结果', data: null };
+    if (this.settled.has(dto.challengeId)) {
+      return { code: ERR.DUPLICATE_SETTLE, message: '该挑战已结算', data: null };
+    }
+    const opp = arenaOpponent(dto.opponentId);
+    if (!opp) return { code: ERR.BAD_PARAMS, message: '对手不存在', data: null };
+
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const today = dateKey();
+    if (!save.arena || save.arena.date !== today) {
+      save.arena = { ...(save.arena || { points: 0, wins: 0, losses: 0 }), challenges: 0, date: today };
+    }
+    if (save.arena.challenges >= ARENA_DAILY_LIMIT) {
+      return { code: ERR.BAD_PARAMS, message: '今日挑战次数已用完', data: null };
+    }
+
+    const pointsGained = dto.result === 'win' ? opp.winPoints : opp.losePoints;
+    save.arena.points += pointsGained;
+    save.arena.challenges += 1;
+    if (dto.result === 'win') save.arena.wins += 1; else save.arena.losses += 1;
+    this.bumpDaily(save, 'arena');
+
+    const written = await store.putSave(uid, row.version + 1, save);
+    this.settled.set(dto.challengeId, {} as SettleResult);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { opponentId: opp.id, result: dto.result, pointsGained, version: written.version, data: written.data }
+    };
+  }
+
+  /** 竞技场积分兑换：白名单校验商品、积分充足，权威扣积分发资源。 */
+  async exchangeArena(uid: number, dto: ArenaExchangeDto): Promise<{ code: number; message: string; data: ArenaExchangeResult | null }> {
+    if (!uid || !dto?.itemId) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    const item = arenaShopItem(dto.itemId);
+    if (!item) return { code: ERR.BAD_PARAMS, message: '商品不存在', data: null };
+
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const points = Math.max(0, Math.floor(save.arena?.points || 0));
+    if (points < item.cost) return { code: ERR.BAD_PARAMS, message: '竞技场积分不足', data: null };
+
+    save.arena!.points = points - item.cost;
+    this.grantReward(save, item.reward);
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { itemId: item.id, cost: item.cost, version: written.version, data: written.data }
     };
   }
 
@@ -371,6 +481,7 @@ export class GameService {
 
     // 每次探索记 1 步（新玩法无移动，探索即冒险行动，用于推进"启程"任务）
     save.profile.steps = (save.profile.steps || 0) + 1;
+    this.bumpDaily(save, 'explore');
 
     const rng = seededRandom(dto.seed + 2026);
     const roll = rng();
@@ -656,6 +767,7 @@ export class GameService {
     m.skills[dto.slot] = tm.skill;
     m.pp[dto.slot] = ppMax(tm.skill);
     save.bag[dto.tmId] = (save.bag[dto.tmId] || 0) - 1;
+    this.bumpDaily(save, 'train');
     const written = await store.putSave(uid, row.version + 1, save);
     return {
       code: ERR.OK, message: 'ok',
@@ -701,6 +813,7 @@ export class GameService {
     const delta = m.maxHp - oldMax;
     m.hp = Math.max(0, Math.min(m.maxHp, m.hp > 0 ? m.hp + delta : 0));
     save.bag.reroll_stone = (save.bag.reroll_stone || 0) - 1;
+    this.bumpDaily(save, 'train');
 
     const written = await store.putSave(uid, row.version + 1, save);
     return {
@@ -733,6 +846,7 @@ export class GameService {
 
     m.abilityOverride = dto.ability;
     save.bag.ability_capsule = (save.bag.ability_capsule || 0) - 1;
+    this.bumpDaily(save, 'train');
     const written = await store.putSave(uid, row.version + 1, save);
     return {
       code: ERR.OK, message: 'ok',
@@ -761,6 +875,7 @@ export class GameService {
     m.skills = skills;
     refillPp(m);
     save.bag.forget_stone = (save.bag.forget_stone || 0) - 1;
+    this.bumpDaily(save, 'train');
     const written = await store.putSave(uid, row.version + 1, save);
     return {
       code: ERR.OK, message: 'ok',

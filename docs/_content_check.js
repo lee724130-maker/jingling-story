@@ -834,6 +834,59 @@ check('信息框紧凑化：移除重复头像、特性改图标',
 check('技能面板压缩且双精灵视觉 E2E 已固化',
   /skillbar-tip\{ display:none/.test(fightCss) && /BATTLE FIGHTERS VISUAL/.test(fightVis)
   && /双方精灵立绘已渲染/.test(fightVis) && /场景主导于技能面板/.test(fightVis));
+check('canvas 不再绘制旧精灵（避免双份精灵与被消息框压住）',
+  !/drawBattleSpirit/.test(appSource) && /fighterAt\('\.fighter-ally'/.test(appSource)
+  && /fighterAt\('\.fighter-enemy'/.test(appSource));
+check('技能特效带显式施法方并对齐 DOM 立绘',
+  /caster:\s*'ally'\s*\|\s*'enemy'/.test(read('web/src/game/battleFx.ts'))
+  && /power: sk\.power, caster/.test(read('web/src/game/engine.ts'))
+  && /fx\.caster === 'ally'/.test(appSource));
+check('精灵遮挡审计已固化为 E2E（7 视口 × 5 断言）',
+  /BATTLE OVERLAP AUDIT/.test(read('docs/_battle_overlap.js'))
+  && /精灵图集元素恰好 3 个/.test(read('docs/_battle_overlap.js'))
+  && /精灵与信息框\/消息框\/技能面板\/图标无遮挡/.test(read('docs/_battle_overlap.js')));
+
+/* ---- 每日任务 + 天空竞技场（内容扩充 2026-12-04）---- */
+const dailiesSrc = read('shared/dailies.ts');
+const arenaSrc = read('shared/arena.ts');
+const dailyPanelSrc = read('web/src/components/DailyPanel.tsx');
+const arenaPanelSrc = read('web/src/components/ArenaPanel.tsx');
+const dailyGameSrc = read('web/src/game/engine.ts');
+const pauseSrc = read('web/src/components/PauseMenu.tsx');
+const dailyLogicE2E = read('docs/_e2e_daily_arena_logic.js');
+const dailyHttpE2E = read('docs/_e2e_daily_arena.js');
+check('每日任务数据层定义完整',
+  /DAILIES: DailyDef\[\]/.test(dailiesSrc) && /dateKey/.test(dailiesSrc)
+  && /DailyCounter/.test(dailiesSrc) && /dailyClaimableCount/.test(dailiesSrc));
+check('竞技场 AI 阵容与积分规则定义完整',
+  /ARENA_OPPONENTS/.test(arenaSrc) && /ARENA_SHOP/.test(arenaSrc)
+  && /ARENA_DAILY_LIMIT/.test(arenaSrc) && /arenaOpponent/.test(arenaSrc));
+check('存档新增 daily/arena 字段且跨天重置',
+  /daily\?: \{/.test(read('shared/types.ts')) && /arena\?: \{/.test(read('shared/types.ts'))
+  && /dateKey\(\)/.test(read('server/src/common/store.ts')) && /跨天清零/.test(read('server/src/common/store.ts')));
+check('服务端权威埋点与竞技场接口落地',
+  /bumpDaily\(save, 'win'\)/.test(read('server/src/game/game.service.ts'))
+  && /bumpDaily\(save, 'explore'\)/.test(read('server/src/game/game.service.ts'))
+  && /claimDaily/.test(read('server/src/game/game.service.ts'))
+  && /challengeArena/.test(read('server/src/game/game.service.ts'))
+  && /exchangeArena/.test(read('server/src/game/game.service.ts')));
+check('暂停菜单含每日任务/竞技场入口',
+  /key: 'daily'/.test(pauseSrc) && /key: 'arena'/.test(pauseSrc)
+  && /dailyClaimable/.test(pauseSrc));
+check('每日任务/竞技场面板已实现',
+  /allDailyViews/.test(dailyPanelSrc) && /timeLeft/.test(dailyPanelSrc)
+  && /arenaView/.test(arenaPanelSrc) && /arena-challenge/.test(arenaPanelSrc)
+  && /arena-shop/.test(arenaPanelSrc));
+check('竞技场战斗走独立结算避免刷资源',
+  /startArenaBattle/.test(dailyGameSrc) && /onArenaResult/.test(dailyGameSrc)
+  && /竞技场挑战不可逃跑/.test(dailyGameSrc));
+check('每日任务竞技场专项 E2E 已固化',
+  /DAILY \/ ARENA LOGIC E2E/.test(dailyLogicE2E) && /DAILY ARENA E2E/.test(dailyHttpE2E)
+  && /竞技积分按胜利累计/.test(dailyHttpE2E) && /第 5 次挑战被限次拒绝/.test(dailyHttpE2E)
+  && /真实UI竞技场挑战后本地与服务端积分一致/.test(dailyHttpE2E));
+check('存档提交冲突时整体同步权威存档（防结算结果被覆盖）',
+  /r\.conflict && r\.result/.test(appSource)
+  && /eng\.applySave\(r\.result\.data, r\.result\.version\)/.test(appSource));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

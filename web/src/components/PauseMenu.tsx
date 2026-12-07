@@ -6,11 +6,14 @@ import PauseIcon, { type PauseIconName } from './PauseIcons';
 const VOL_STEPS = [0.3, 0.6, 1];
 
 /** 右上角暂停菜单：设置 + 全部功能入口 + 退出登录 */
-export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOpenAchievement, achievementClaimable, onOpenStory, onOpenShop, onExit }: {
+export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOpenDaily, onOpenArena, dailyClaimable, onOpenAchievement, achievementClaimable, onOpenStory, onOpenShop, onExit }: {
   save: SaveData;
   onClose: () => void;
   onNavigate: (n: string) => void;
   onOpenQuest: () => void;
+  onOpenDaily: () => void;
+  onOpenArena: () => void;
+  dailyClaimable: number;
   onOpenAchievement: () => void;
   achievementClaimable: number;
   onOpenStory: () => void;
@@ -42,6 +45,8 @@ export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOp
     { icon: 'story', key: 'story', label: '主线', sub: '主线剧情 · 章节回顾', act: onOpenStory },
     { icon: 'world', key: 'world', label: '世界志', sub: '地域人物 · 设定图鉴', act: () => onNavigate('world') },
     { icon: 'quest', key: 'quest', label: '任务', sub: '冒险任务 · 领奖励', act: onOpenQuest },
+    { icon: 'daily', key: 'daily', label: '每日', sub: dailyClaimable > 0 ? `每日任务 · ${dailyClaimable} 项可领` : '每日任务 · 每天重置', act: onOpenDaily },
+    { icon: 'arena', key: 'arena', label: '竞技场', sub: '天空竞技场 · 挑战赢积分', act: onOpenArena },
     { icon: 'achievement', key: 'achievement', label: '成就', sub: achievementClaimable > 0 ? `成就 · ${achievementClaimable} 项可领` : '成就 · 长期目标', act: onOpenAchievement },
     { icon: 'shop', key: 'shop', label: '商店', sub: '商店 · 购买道具', act: onOpenShop },
     { icon: 'save', key: 'save', label: '存档', sub: '存档管理 · 云端信息', act: () => onNavigate('save') },
@@ -78,7 +83,7 @@ export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOp
         <div className="pause-section-title">功能</div>
         <div className="pause-grid">
           {entries.map(e => (
-            <button key={e.key} className={'pause-entry hud-menu-key' + (e.key === 'quest' ? ' hud-quest' : '') + (e.key === 'achievement' && achievementClaimable > 0 ? ' hud-quest' : '')} data-menu={e.key} onClick={() => go(e.act)}>
+            <button key={e.key} className={'pause-entry hud-menu-key' + (e.key === 'quest' ? ' hud-quest' : '') + (e.key === 'daily' && dailyClaimable > 0 ? ' hud-quest' : '') + (e.key === 'achievement' && achievementClaimable > 0 ? ' hud-quest' : '')} data-menu={e.key} onClick={() => go(e.act)}>
               <span className="pe-icon"><PauseIcon name={e.icon} /></span>
               <span className="pe-label">{e.label}<small>{e.sub}</small></span>
             </button>

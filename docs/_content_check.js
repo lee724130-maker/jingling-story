@@ -888,5 +888,82 @@ check('存档提交冲突时整体同步权威存档（防结算结果被覆盖�
   /r\.conflict && r\.result/.test(appSource)
   && /eng\.applySave\(r\.result\.data, r\.result\.version\)/.test(appSource));
 
+/* ---- 命中率系统（2026-12-07）---- */
+const rulesSrc = read('shared/rules.ts');
+const engineSrc = read('web/src/game/engine.ts');
+const battleUISrc = read('web/src/components/BattleUI.tsx');
+const cssSrc = read('web/src/styles.css');
+const accLogicPath = path.join(__dirname, '_e2e_accuracy_logic.js');
+const accUiPath = path.join(__dirname, '_e2e_accuracy_ui.js');
+check('命中判定函数已实现（hitChance / rollHit）',
+  /export function hitChance/.test(rulesSrc) && /export function rollHit/.test(rulesSrc));
+check('命中率下限 55 / 上限 100 / acc>=100 必中',
+  /Math\.max\(55, Math\.min\(100/.test(rulesSrc) && /sk\.acc >= 100\) return 100/.test(rulesSrc));
+check('连续两次未命中后保底必中',
+  /missStreak >= 2\) return 100/.test(rulesSrc));
+check('引擎双方出手均接入命中判定',
+  /resolveHit\(b\.ally, b\.enemy, sid, 'ally'\)/.test(engineSrc)
+  && /resolveHit\(b\.enemy, b\.ally, sid, 'enemy'\)/.test(engineSrc));
+check('MISS 分支不结算伤害且消耗回合',
+  /this\.showMiss\('enemy'\)/.test(engineSrc) && /this\.showMiss\('ally'\)/.test(engineSrc)
+  && /没有命中/.test(engineSrc));
+check('MISS 飘字 UI 与样式已实现',
+  /MissFloat/.test(battleUISrc) && /miss-float/.test(battleUISrc) && /\.miss-float/.test(cssSrc));
+check('帮助面板说明命中率与保底',
+  /命中率/.test(panelSrc) && /连续两次未命中后，第三次必定命中/.test(panelSrc));
+check('命中率专项 E2E 已固化',
+  fs.existsSync(accLogicPath) && fs.existsSync(accUiPath)
+  && /ACCURACY LOGIC E2E/.test(fs.readFileSync(accLogicPath, 'utf8'))
+  && /ACCURACY UI E2E/.test(fs.readFileSync(accUiPath, 'utf8')));
+
+/* ---- 精灵蛋孵化（2026-12-07 · 内容扩充）---- */
+const eggsSrc = read('shared/eggs.ts');
+const typesSrc = read('shared/types.ts');
+const ctrlSrc = read('server/src/game/game.controller.ts');
+const eggPanelSrc = read('web/src/components/EggPanel.tsx');
+const eggLogicPath = path.join(__dirname, '_e2e_egg_logic.js');
+const eggHttpPath = path.join(__dirname, '_e2e_egg.js');
+const eggUiPath = path.join(__dirname, '_e2e_egg_ui.js');
+check('精灵蛋数据层定义 4 种蛋',
+  (eggsSrc.match(/^\s{2}\w+_egg:\s*\{/gm) || []).length === 4
+  && /MAX_EGGS = 6/.test(eggsSrc) && /EGG_DROP_RATE = 0\.08/.test(eggsSrc));
+check('蛋池物种均在图鉴内且步数合理',
+  /need: 8/.test(eggsSrc) && /need: 14/.test(eggsSrc) && /pool: \[21, 24, 27, 31\]/.test(eggsSrc));
+check('存档结构含 eggs 与孵化 DTO',
+  /eggs\?: EggItem\[\]/.test(typesSrc) && /interface EggHatchDto/.test(typesSrc) && /interface EggHatchResult/.test(typesSrc));
+check('存档读取补齐并裁剪精灵蛋',
+  /isEggId\(e\.egg\)/.test(storeSrc) && /slice\(0, MAX_EGGS\)/.test(storeSrc));
+check('探索推进步数并可按种子掉蛋',
+  /tickEggs\(save\)/.test(read('server/src/game/game.service.ts'))
+  && /maybeDropEgg\(save, dto\.seed\)/.test(read('server/src/game/game.service.ts')));
+check('服务端孵化接口与路由已接通',
+  /async hatchEgg/.test(read('server/src/game/game.service.ts')) && /@Post\('egg\/hatch'\)/.test(ctrlSrc));
+check('孵化工坊面板与暂停菜单入口已实现',
+  /EGGS\[e\.egg\]/.test(eggPanelSrc) && /key: 'egg'/.test(pauseSrc) && /eggReady/.test(pauseSrc));
+check('帮助面板说明精灵蛋玩法',
+  /精灵蛋/.test(panelSrc) && /孵化/.test(panelSrc));
+check('精灵蛋专项 E2E 已固化',
+  fs.existsSync(eggLogicPath) && fs.existsSync(eggHttpPath) && fs.existsSync(eggUiPath)
+  && /EGG LOGIC E2E/.test(fs.readFileSync(eggLogicPath, 'utf8'))
+  && /EGG E2E/.test(fs.readFileSync(eggHttpPath, 'utf8'))
+  && /EGG UI E2E/.test(fs.readFileSync(eggUiPath, 'utf8')));
+
+/* ---- MySQL 备份 / 回滚预案（2026-12-07 · 运维）---- */
+const bakPath = path.join(__dirname, '..', 'server', 'scripts', 'db-backup.js');
+const resPath = path.join(__dirname, '..', 'server', 'scripts', 'db-restore.js');
+const bakDoc = path.join(__dirname, 'MySQL备份回滚预案.md');
+const bakTest = path.join(__dirname, '_e2e_db_backup.js');
+const bakSrc = fs.existsSync(bakPath) ? fs.readFileSync(bakPath, 'utf8') : '';
+const resSrc = fs.existsSync(resPath) ? fs.readFileSync(resPath, 'utf8') : '';
+check('备份脚本存在且使用一致性快照', /--single-transaction/.test(bakSrc) && /--routines/.test(bakSrc));
+check('备份脚本密码走 MYSQL_PWD 而非命令行', /MYSQL_PWD/.test(bakSrc) && !/--password=/.test(bakSrc));
+check('恢复脚本要求显式 --yes 且校验 sha256', /--yes/.test(resSrc) && /verifyBackup/.test(resSrc) && /校验和不符/.test(resSrc));
+check('备份产物目录已加入 .gitignore', /server\/backups\//.test(read('.gitignore')));
+check('备份回滚预案文档完整（演练/决策表/自检）',
+  fs.existsSync(bakDoc) && /演练步骤/.test(fs.readFileSync(bakDoc, 'utf8'))
+  && /回滚决策表/.test(fs.readFileSync(bakDoc, 'utf8')) && /RPO/.test(fs.readFileSync(bakDoc, 'utf8')));
+check('备份预案专项 E2E 已固化',
+  fs.existsSync(bakTest) && /DB BACKUP E2E/.test(fs.readFileSync(bakTest, 'utf8')));
+
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

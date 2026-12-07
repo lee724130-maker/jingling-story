@@ -38,6 +38,9 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   await sleep(700);
   for (let i = 0; i < 12; i++) { const d = await page.$('.dialog-box'); if (!d) break; await page.keyboard.press('Enter'); await sleep(120); }
 
+  // 命中率系统上线后技能可能落空，本脚本只验证伤害演出：强制命中保证可复现
+  await page.evaluate(() => { if (window.__game) window.__game.testHitOverride = 'hit'; });
+
   // 注入可控存档：队伍首只可替换为任意物种/技能，高血量避免中途结束
   async function injectTeam(species, skills, hp = 5000) {
     await page.evaluate(async ({ species, skills, hp }) => {
@@ -57,6 +60,8 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
       });
     }, { species, skills, hp });
     await page.reload({ waitUntil: 'domcontentloaded' }); await sleep(700);
+    // 重载后重新强制命中（本脚本只验证伤害演出，不验证命中率）
+    await page.evaluate(() => { if (window.__game) window.__game.testHitOverride = 'hit'; });
   }
 
   // 1) 效果拔群：水系 4 潮涛兽(潮汐之息) 洪流 打 火系 2 焰鬃兽 → 2×1.3×1.25 = 3.25

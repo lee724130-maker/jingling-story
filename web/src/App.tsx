@@ -14,6 +14,7 @@ import { claimableCount, allQuestViews } from '@shared/quests';
 import { claimableAchievementCount, achievementRewardText } from '@shared/achievements';
 import { dailyClaimableCount, allDailyViews } from '@shared/dailies';
 import { arenaOpponent } from '@shared/arena';
+import { readyEggCount } from '@shared/eggs';
 import type { DungeonId } from '@shared/dungeons';
 import TitleScreen, { type AccountInfo } from './components/TitleScreen';
 import Hud from './components/Hud';
@@ -22,6 +23,7 @@ import Panel from './components/Panel';
 import QuestPanel from './components/QuestPanel';
 import DailyPanel from './components/DailyPanel';
 import ArenaPanel from './components/ArenaPanel';
+import EggPanel from './components/EggPanel';
 import AchievementPanel from './components/AchievementPanel';
 import StoryPanel from './components/StoryPanel';
 import WorldPanel from './components/WorldPanel';
@@ -68,6 +70,8 @@ export default function App() {
   const [questOpen, setQuestOpen] = useState(false);
   const [dailyOpen, setDailyOpen] = useState(false);
   const [arenaOpen, setArenaOpen] = useState(false);
+  const [eggOpen, setEggOpen] = useState(false);
+  const [hatching, setHatching] = useState<string | null>(null);
   const [achievementOpen, setAchievementOpen] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [worldOpen, setWorldOpen] = useState(false);
@@ -326,6 +330,7 @@ export default function App() {
         if (questOpen) { setQuestOpen(false); return; }
         if (dailyOpen) { setDailyOpen(false); return; }
         if (arenaOpen) { setArenaOpen(false); return; }
+        if (eggOpen) { setEggOpen(false); return; }
         if (achievementOpen) { setAchievementOpen(false); return; }
         if (shopOpen) { setShopOpen(false); return; }
         if (starterOpen) return;
@@ -401,7 +406,7 @@ export default function App() {
     setAccount(null);
     setCharacters([]);
     setStage('title');
-    setPanel(null); setPauseOpen(false); setQuestOpen(false); setDailyOpen(false); setArenaOpen(false); setShopOpen(false);
+    setPanel(null); setPauseOpen(false); setQuestOpen(false); setDailyOpen(false); setArenaOpen(false); setEggOpen(false); setShopOpen(false);
     setDialog([]); setDialogDone(null); setDialogSpeaker(undefined); setDialogPortrait(undefined); setDialogScene(undefined);
     setStoryOpen(false); setWorldOpen(false); setReading(null);
   };
@@ -434,7 +439,7 @@ export default function App() {
     saveRef.current = null;
     setEngineState(null);
     setStage('title');
-    setPanel(null); setPauseOpen(false); setQuestOpen(false); setDailyOpen(false); setArenaOpen(false); setShopOpen(false);
+    setPanel(null); setPauseOpen(false); setQuestOpen(false); setDailyOpen(false); setArenaOpen(false); setEggOpen(false); setShopOpen(false);
     setDialog([]); setDialogDone(null); setDialogSpeaker(undefined); setDialogPortrait(undefined); setDialogScene(undefined);
     setStoryOpen(false); setWorldOpen(false); setReading(null);
     audio.setBgm('village');
@@ -517,6 +522,23 @@ export default function App() {
       showToast('兑换失败: ' + e.message);
     } finally {
       setPanelBusy(false);
+    }
+  };
+
+  // 精灵蛋孵化：服务端按种子生成精灵并放入仓库，成功后整体同步存档
+  const handleHatch = async (eggUid: string) => {
+    const eng = engineRef.current;
+    if (!eng || hatching) return;
+    setHatching(eggUid);
+    try {
+      const r = await api.hatchEgg({ eggUid });
+      if (!r.ok || !r.result) { showToast(r.message || '孵化失败'); return; }
+      eng.applySave(r.result.data, r.result.version);
+      showToast(r.result.text + ' 已放入仓库');
+    } catch (e: any) {
+      showToast('孵化失败: ' + e.message);
+    } finally {
+      setHatching(null);
     }
   };
 
@@ -752,6 +774,9 @@ export default function App() {
             onClose={() => setArenaOpen(false)} onChallenge={handleArenaChallenge}
             onExchange={handleArenaExchange} busy={panelBusy} />}
 
+          {eggOpen && engSave && <EggPanel save={engSave}
+            onClose={() => setEggOpen(false)} onHatch={handleHatch} hatching={hatching} />}
+
           {achievementOpen && engSave && <AchievementPanel save={engSave}
             onClose={() => setAchievementOpen(false)} onClaim={handleClaimAchievement} claiming={claiming} />}
 
@@ -768,11 +793,13 @@ export default function App() {
 
           {pauseOpen && engSave && <PauseMenu save={engSave}
             onClose={() => setPauseOpen(false)}
-            onNavigate={(n) => { if (n === 'story') { setStoryOpen(true); return; } if (n === 'world') { setWorldOpen(true); return; } if (n === 'quest') { setQuestOpen(true); return; } if (n === 'daily') { setDailyOpen(true); return; } if (n === 'arena') { setArenaOpen(true); return; } if (n === 'achievement') { setAchievementOpen(true); return; } setPanel(n); }}
+            onNavigate={(n) => { if (n === 'story') { setStoryOpen(true); return; } if (n === 'world') { setWorldOpen(true); return; } if (n === 'quest') { setQuestOpen(true); return; } if (n === 'daily') { setDailyOpen(true); return; } if (n === 'arena') { setArenaOpen(true); return; } if (n === 'egg') { setEggOpen(true); return; } if (n === 'achievement') { setAchievementOpen(true); return; } setPanel(n); }}
             onOpenQuest={() => setQuestOpen(true)}
             onOpenDaily={() => setDailyOpen(true)}
             onOpenArena={() => setArenaOpen(true)}
             dailyClaimable={dailyClaimableCount(engSave)}
+            onOpenEgg={() => setEggOpen(true)}
+            eggReady={readyEggCount(engSave)}
             onOpenAchievement={() => setAchievementOpen(true)}
             achievementClaimable={claimableAchievementCount(engSave)}
             onOpenStory={() => setStoryOpen(true)}

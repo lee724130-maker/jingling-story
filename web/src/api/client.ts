@@ -1,5 +1,5 @@
 /* API 客户端：账号/角色登录 + 存档（对接 NestJS 后端） */
-import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult, GrowthResetDto, GrowthResetResult, DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult, ArenaExchangeDto, ArenaExchangeResult, AccountCharacter, Gender } from '@shared/types';
+import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult, GrowthResetDto, GrowthResetResult, DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult, ArenaExchangeDto, ArenaExchangeResult, EggHatchDto, EggHatchResult, AccountCharacter, Gender } from '@shared/types';
 
 const TOKEN_KEY = 'jingling_token';
 const ACCOUNT_TOKEN_KEY = 'jingling_account_token';
@@ -126,6 +126,11 @@ export const api = {
   /** 竞技场积分兑换 */
   async exchangeArena(dto: ArenaExchangeDto): Promise<{ ok: boolean; result: ArenaExchangeResult | null; message: string }> {
     const r = await request<ArenaExchangeResult>('/api/game/arena/exchange', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 精灵蛋孵化（服务端按种子生成精灵，只上报蛋 uid） */
+  async hatchEgg(dto: EggHatchDto): Promise<{ ok: boolean; result: EggHatchResult | null; message: string }> {
+    const r = await request<EggHatchResult>('/api/game/egg/hatch', { method: 'POST', body: JSON.stringify(dto) });
     return { ok: r.code === 0, result: r.data, message: r.message };
   },
   /** 选择初始伙伴（服务端权威生成） */

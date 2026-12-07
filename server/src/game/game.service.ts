@@ -13,7 +13,7 @@ import {
   GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult,
   GrowthResetDto, GrowthResetResult,
   DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult,
-  ArenaExchangeDto, ArenaExchangeResult
+  ArenaExchangeDto, ArenaExchangeResult, EggHatchDto, EggHatchResult
 } from '../../../shared/types';
 import { seededRandom, captureRate, grantExp, makeMonster, checksum, refillPp, restorePp, ppMax, applyStatus, clearStatus,
   gainBond, rerollIv, monsterAbility, maxHpFor } from '../../../shared/rules';
@@ -27,6 +27,7 @@ import { DUNGEONS, isDungeonId, isDungeonUnlocked, pickWeighted, type DungeonId 
 import { BOSSES, isBossId, bossClearedFlag } from '../../../shared/bosses';
 import { DAILIES, dateKey } from '../../../shared/dailies';
 import { arenaOpponent, arenaShopItem, ARENA_DAILY_LIMIT } from '../../../shared/arena';
+import { EGGS, EGG_DROP_RATE, MAX_EGGS, eggReady, isEggId, makeEgg, pickEggSpecies, rollEggDrop, tickEggs, type EggId } from '../../../shared/eggs';
 
 type ExpEventLike = { type: string; text: string };
 
@@ -80,6 +81,19 @@ export class GameService {
     if (r.fairy_ball_good) save.bag.fairy_ball_good = (save.bag.fairy_ball_good || 0) + r.fairy_ball_good;
     if (r.fairy_ball_best) save.bag.fairy_ball_best = (save.bag.fairy_ball_best || 0) + r.fairy_ball_best;
     if (r.herb) save.bag.herb = (save.bag.herb || 0) + r.herb;
+  }
+
+  /** 探索蛋掉落：在结果判定之后用独立种子掷骰，不影响原有怪物/物品抽取序列。
+   *  背包已满（MAX_EGGS）或未命中概率时返回 null。 */
+  private maybeDropEgg(save: SaveData, seed: number): EggId | null {
+    if ((save.eggs?.length || 0) >= MAX_EGGS) return null;
+    const rng = seededRandom(seed + 7777);
+    if (rng() >= EGG_DROP_RATE) return null;
+    const id = rollEggDrop(rng);
+    if (!id) return null;
+    if (!Array.isArray(save.eggs)) save.eggs = [];
+    save.eggs.push(makeEgg(id, seed));
+    return id;
   }
 
   /** 每日任务计数：服务端在探索/战斗/捕获/养成结算时权威累加。
@@ -387,13 +401,53 @@ export class GameService {
     const save: SaveData = JSON.parse(JSON.stringify(row.data));
     const points = Math.max(0, Math.floor(save.arena?.points || 0));
     if (points < item.cost) return { code: ERR.BAD_PARAMS, message: '竞技场积分不足', data: null };
+    // 兑换精灵蛋前先检查背包容量，避免扣分后发不出
+    if (item.reward.egg && (save.eggs?.length || 0) >= MAX_EGGS) {
+      return { code: ERR.BAD_PARAMS, message: '精灵蛋已满，请先孵化', data: null };
+    }
 
     save.arena!.points = points - item.cost;
     this.grantReward(save, item.reward);
+    if (item.reward.egg) {
+      if (!Array.isArray(save.eggs)) save.eggs = [];
+      save.eggs.push(makeEgg(item.reward.egg, Date.now()));
+    }
     const written = await store.putSave(uid, row.version + 1, save);
     return {
       code: ERR.OK, message: 'ok',
       data: { itemId: item.id, cost: item.cost, version: written.version, data: written.data }
+    };
+  }
+
+  /** 精灵蛋孵化：校验蛋存在且进度已满，服务端按种子生成精灵放入仓库（不自动占队伍位），
+   *  同步图鉴与版本号。客户端只上报蛋 uid，物种/个体值不可伪造。 */
+  async hatchEgg(uid: number, dto: EggHatchDto): Promise<{ code: number; message: string; data: EggHatchResult | null }> {
+    if (!uid || !dto?.eggUid) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const list = save.eggs || [];
+    const idx = list.findIndex(e => e.uid === dto.eggUid);
+    if (idx < 0) return { code: ERR.BAD_PARAMS, message: '没有这枚精灵蛋', data: null };
+    const egg = list[idx];
+    if (!eggReady(egg)) return { code: ERR.BAD_PARAMS, message: '这枚蛋还没有孵化完成', data: null };
+
+    const seed = Math.floor(Math.random() * 1e9);
+    const species = pickEggSpecies(egg.egg, seededRandom(seed));
+    const monster = makeMonster(species, 5, seededRandom(seed + 31));
+    list.splice(idx, 1);
+    save.eggs = list;
+    save.storage.push(monster);
+    if (!save.pokedex.seen.includes(species)) save.pokedex.seen.push(species);
+    if (!save.pokedex.caught.includes(species)) save.pokedex.caught.push(species);
+
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: {
+        monster, eggs: list, version: written.version, data: written.data,
+        text: `蛋壳裂开，${MONSTERS[species].name} 孵化出来了！`
+      }
     };
   }
 
@@ -482,6 +536,9 @@ export class GameService {
     // 每次探索记 1 步（新玩法无移动，探索即冒险行动，用于推进"启程"任务）
     save.profile.steps = (save.profile.steps || 0) + 1;
     this.bumpDaily(save, 'explore');
+    // 精灵蛋按探索步数推进孵化（服务端权威），本次刚好可孵化的蛋在文案里提示
+    const readyEggs = tickEggs(save);
+    const eggHint = readyEggs > 0 ? '（有一枚精灵蛋可以孵化了！）' : '';
 
     const rng = seededRandom(dto.seed + 2026);
     const roll = rng();
@@ -495,12 +552,16 @@ export class GameService {
       const pick = bossDef ? { species: bossDef.species } : pickWeighted(def.encounters, rng);
       const level = bossDef ? bossDef.level : def.level[0] + Math.floor(rng() * (def.level[1] - def.level[0] + 1));
       if (!save.pokedex.seen.includes(pick.species)) save.pokedex.seen.push(pick.species);
+      const dropped = this.maybeDropEgg(save, dto.seed);
       const written = await store.putSave(uid, version + 1, save);
       version = written.version;
       const result: ExploreResult = {
         exploreId: dto.exploreId, dungeonId: def.id, kind: 'monster',
         encounter: { species: pick.species, level, name: MONSTERS[pick.species].name, bossId: bossDef?.id },
-        text: bossDef ? `${bossDef.intro}` : `野生的 ${MONSTERS[pick.species].name} 出现了！`,
+        text: (bossDef ? `${bossDef.intro}` : `野生的 ${MONSTERS[pick.species].name} 出现了！`)
+          + (dropped ? ` 还捡到了一枚${EGGS[dropped].name}！` : '') + eggHint,
+        egg: dropped ? { id: dropped, name: EGGS[dropped].name } : undefined,
+        eggReady: readyEggs > 0 || undefined,
         version, data: written.data
       };
       this.explored.set(dto.exploreId, result);
@@ -518,23 +579,29 @@ export class GameService {
         save.bag[reward.item] = (save.bag[reward.item] || 0) + amount;
         name = ITEMS[reward.item as keyof typeof ITEMS]?.name || reward.item;
       }
+      const dropped = this.maybeDropEgg(save, dto.seed);
       const written = await store.putSave(uid, version + 1, save);
       version = written.version;
       const result: ExploreResult = {
         exploreId: dto.exploreId, dungeonId: def.id, kind: 'item',
         reward: { item: reward.item, amount, name },
-        text: `探索发现了 ${name} ×${amount}！`,
+        text: `探索发现了 ${name} ×${amount}！` + (dropped ? ` 还捡到了一枚${EGGS[dropped].name}！` : '') + eggHint,
+        egg: dropped ? { id: dropped, name: EGGS[dropped].name } : undefined,
+        eggReady: readyEggs > 0 || undefined,
         version, data: written.data
       };
       this.explored.set(dto.exploreId, result);
       return { code: ERR.OK, message: 'ok', data: result };
     }
 
-    // 空手而归：仅记录步数，不发奖励
+    // 空手而归：仅记录步数，不发奖励（仍可能捡到蛋）
+    const droppedEmpty = this.maybeDropEgg(save, dto.seed);
     const written = await store.putSave(uid, version + 1, save);
     const result: ExploreResult = {
       exploreId: dto.exploreId, dungeonId: def.id, kind: 'nothing',
-      text: '四处搜寻，但没有发现任何东西……',
+      text: '四处搜寻，但没有发现任何东西……' + (droppedEmpty ? ` 不过捡到了一枚${EGGS[droppedEmpty].name}！` : '') + eggHint,
+      egg: droppedEmpty ? { id: droppedEmpty, name: EGGS[droppedEmpty].name } : undefined,
+      eggReady: readyEggs > 0 || undefined,
       version: written.version, data: written.data
     };
     this.explored.set(dto.exploreId, result);

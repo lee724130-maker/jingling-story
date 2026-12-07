@@ -6,7 +6,7 @@ import PauseIcon, { type PauseIconName } from './PauseIcons';
 const VOL_STEPS = [0.3, 0.6, 1];
 
 /** 右上角暂停菜单：设置 + 全部功能入口 + 退出登录 */
-export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOpenDaily, onOpenArena, dailyClaimable, onOpenAchievement, achievementClaimable, onOpenStory, onOpenShop, onExit }: {
+export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOpenDaily, onOpenArena, dailyClaimable, onOpenEgg, eggReady, onOpenAchievement, achievementClaimable, onOpenStory, onOpenShop, onExit }: {
   save: SaveData;
   onClose: () => void;
   onNavigate: (n: string) => void;
@@ -14,6 +14,8 @@ export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOp
   onOpenDaily: () => void;
   onOpenArena: () => void;
   dailyClaimable: number;
+  onOpenEgg: () => void;
+  eggReady: number;
   onOpenAchievement: () => void;
   achievementClaimable: number;
   onOpenStory: () => void;
@@ -47,6 +49,7 @@ export default function PauseMenu({ save, onClose, onNavigate, onOpenQuest, onOp
     { icon: 'quest', key: 'quest', label: '任务', sub: '冒险任务 · 领奖励', act: onOpenQuest },
     { icon: 'daily', key: 'daily', label: '每日', sub: dailyClaimable > 0 ? `每日任务 · ${dailyClaimable} 项可领` : '每日任务 · 每天重置', act: onOpenDaily },
     { icon: 'arena', key: 'arena', label: '竞技场', sub: '天空竞技场 · 挑战赢积分', act: onOpenArena },
+    { icon: 'egg', key: 'egg', label: '孵化', sub: eggReady > 0 ? `精灵蛋 · ${eggReady} 枚可孵化` : '精灵蛋 · 探索推进孵化', act: onOpenEgg },
     { icon: 'achievement', key: 'achievement', label: '成就', sub: achievementClaimable > 0 ? `成就 · ${achievementClaimable} 项可领` : '成就 · 长期目标', act: onOpenAchievement },
     { icon: 'shop', key: 'shop', label: '商店', sub: '商店 · 购买道具', act: onOpenShop },
     { icon: 'save', key: 'save', label: '存档', sub: '存档管理 · 云端信息', act: () => onNavigate('save') },

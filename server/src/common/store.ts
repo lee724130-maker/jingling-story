@@ -6,6 +6,7 @@ import { SaveData } from '../../../shared/types';
 import { SKILLS, GROWTH_CONFIG, isAbilityId } from '../../../shared/gamedata';
 import { dateKey } from '../../../shared/dailies';
 import { ARENA_DAILY_LIMIT } from '../../../shared/arena';
+import { EGGS, MAX_EGGS, isEggId } from '../../../shared/eggs';
 
 /** 存档读取时补齐精灵派生字段（老存档兼容），不写库，仅保证内存对象结构完整。
  *  方向C 新增：羁绊度 bond、个体特性覆盖 abilityOverride。 */
@@ -59,6 +60,17 @@ function ensureSaveShape(data: SaveData): SaveData {
     // 上限裁剪，防止篡改存档写入超额次数
     if (data.arena.challenges > ARENA_DAILY_LIMIT) data.arena.challenges = ARENA_DAILY_LIMIT;
   }
+
+  // 精灵蛋：旧档补齐；非法蛋 id 丢弃，进度裁剪到 [0, need]，最多持有 MAX_EGGS 枚
+  if (!Array.isArray(data.eggs)) data.eggs = [];
+  data.eggs = data.eggs
+    .filter(e => e && isEggId(e.egg) && typeof e.uid === 'string')
+    .map(e => {
+      const need = EGGS[e.egg].need;
+      const steps = Number.isFinite(e.steps) ? Math.max(0, Math.min(need, Math.floor(e.steps))) : 0;
+      return { uid: e.uid, egg: e.egg, steps, need };
+    })
+    .slice(0, MAX_EGGS);
 
   return data;
 }

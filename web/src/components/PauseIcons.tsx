@@ -2,7 +2,7 @@ import React from 'react';
 
 export type PauseIconName =
   | 'profile' | 'team' | 'bag' | 'dex' | 'story' | 'world' | 'quest'
-  | 'daily' | 'arena' | 'achievement' | 'shop' | 'save' | 'help'
+  | 'daily' | 'arena' | 'egg' | 'achievement' | 'shop' | 'save' | 'help'
   | 'audioOn' | 'audioOff' | 'volume' | 'close' | 'exit' | 'pause';
 
 /** 暂停菜单专用线性图标：统一 24×24 视口与 1.8 描边，和暖白/红白主题一致。 */
@@ -56,6 +56,12 @@ export default function PauseIcon({ name, className }: { name: PauseIconName; cl
         return <>
           <path d="M5 4l9 9M4 5l3-1 8 8M19 4l-9 9M20 5l-3-1-8 8" />
           <path d="M9.5 17.5l5 5M14.5 17.5l-5 5" />
+        </>;
+      case 'egg':
+        return <>
+          <path d="M12 3.5c3.3 0 6 5.1 6 9.2A6 6 0 0 1 6 12.7c0-4.1 2.7-9.2 6-9.2z" />
+          <path d="M9.2 12.6c.4 1.9 1.5 2.9 3.2 3.2" />
+          <circle cx="10.2" cy="9.2" r=".9" />
         </>;
       case 'achievement':
         return <>

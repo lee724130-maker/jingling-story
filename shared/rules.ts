@@ -177,9 +177,39 @@ export function calcDamage(attacker: Monster, defender: Monster, skillId: string
   return { dmg: Math.max(1, dmg), mult };
 }
 
+/* ---- 命中判定（2026-12-07）----
+ * 技能配置里一直有 acc（75~100），但此前从未参与判定，高威力技能没有任何代价。
+ * 这里补上统一公式，前后端同源：
+ *  - 基础命中 = 技能 acc；acc >= 100 的技能恒中
+ *  - 速度差修正：每 10 点速度差 ±2%，最多 ±10%（快的一方更稳）
+ *  - 连续未命中保底：同一方连续 2 次未命中后，第 3 次必中，避免连续脸黑毁掉体验
+ *  - 最终 clamp 到 [55, 100]
+ */
+export function hitChance(
+  attacker: Pick<Monster, 'species' | 'level'> & Partial<Pick<Monster, 'iv' | 'nature'>>,
+  defender: Pick<Monster, 'species' | 'level'> & Partial<Pick<Monster, 'iv' | 'nature'>>,
+  skillId: string, missStreak = 0
+): number {
+  const sk = SKILLS[skillId];
+  if (!sk || sk.acc >= 100) return 100;
+  if (missStreak >= 2) return 100;
+  const diff = effectiveStats(attacker).spd - effectiveStats(defender).spd;
+  const adj = Math.max(-10, Math.min(10, Math.round(diff / 10) * 2));
+  return Math.max(55, Math.min(100, sk.acc + adj));
+}
+
+/** 命中掷骰：返回是否命中与本次实际命中率（chance 供 UI 播报/测试断言） */
+export function rollHit(
+  attacker: Pick<Monster, 'species' | 'level'> & Partial<Pick<Monster, 'iv' | 'nature'>>,
+  defender: Pick<Monster, 'species' | 'level'> & Partial<Pick<Monster, 'iv' | 'nature'>>,
+  skillId: string, rng: () => number, missStreak = 0
+): { hit: boolean; chance: number } {
+  const chance = hitChance(attacker, defender, skillId, missStreak);
+  return { hit: rng() * 100 < chance, chance };
+}
+
 /** 属性/特性/天气综合倍率（含同属性 1.3 加成），用于技能卡对当前敌人的效果提示。
- *  与 calcDamage 内部倍率保持同一公式，避免"显示拔群实际不佳"。 */
-export function typeMultiplier(
+ *  与 calcDamage 内部倍率保持同一公式，避免"显示拔群实际不佳"。 */export function typeMultiplier(
   skillType: ElementType, attackerSpecies: number, defenderSpecies: number,
   weather?: WeatherId, terrain?: TerrainId, attacker?: Monster, defender?: Monster
 ): number {

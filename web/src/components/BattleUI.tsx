@@ -247,6 +247,13 @@ function DamageFloat({ battle }: { battle: BattleView }) {
   </div>;
 }
 
+/** 未命中飘字：技能 acc 判定失败时在被攻击方头顶弹出 MISS（纯演出） */
+function MissFloat({ battle }: { battle: BattleView }) {
+  const fx = battle.missFx;
+  if (!fx) return null;
+  return <div key={fx.seq} className={'miss-float miss-' + fx.side}>MISS</div>;
+}
+
 export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }: {
   battle: BattleView;
   onAction: (a: any, idx?: number, ballId?: BallId) => void;
@@ -303,6 +310,7 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save }
               </div>
             </div>
             <DamageFloat battle={battle} />
+            <MissFloat battle={battle} />
             <InfoBox m={enemy} side="enemy" boss={battle.boss} />
             <InfoBox m={ally} side="ally" />
           </div>

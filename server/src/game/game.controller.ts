@@ -1,7 +1,7 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../common/auth.guard';
 import { GameService } from './game.service';
-import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, AchievementClaimDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, SkillLearnDto, GrowthRerollDto, GrowthAbilityDto, GrowthResetDto, DailyClaimDto, ArenaChallengeDto, ArenaExchangeDto } from '../../../shared/types';
+import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, AchievementClaimDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, SkillLearnDto, GrowthRerollDto, GrowthAbilityDto, GrowthResetDto, DailyClaimDto, ArenaChallengeDto, ArenaExchangeDto, EggHatchDto } from '../../../shared/types';
 
 /* 服务端权威结算：战斗/捕获奖励由服务端按共享规则重算，客户端只上报上下文 */
 @Controller('api/game')
@@ -42,6 +42,12 @@ export class GameController {
   @Post('arena/exchange')
   async exchangeArena(@Req() req: any, @Body() dto: ArenaExchangeDto): Promise<ApiResponse<any>> {
     const r = await this.game.exchangeArena(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('egg/hatch')
+  async hatchEgg(@Req() req: any, @Body() dto: EggHatchDto): Promise<ApiResponse<any>> {
+    const r = await this.game.hatchEgg(req.user.uid, dto);
     return { code: r.code, message: r.message, data: r.data };
   }
 

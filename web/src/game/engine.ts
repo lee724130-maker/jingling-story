@@ -3,7 +3,7 @@ import type { Monster, SaveData, BattleSettleDto, CaptureSettleDto, SettleResult
 import { TILE, SKILLS, TYPES, MONSTERS, ENCOUNTERS, BALLS, STATUS_DEFS, STATUS_IDS, isStatusId, isBallId, speciesRace } from './config';
 import { isWalkable } from './sprites';
 import { rnd, newMonster, maxHpFor } from './model';
-import { checksum, seededRandom, captureRate, grantExp, isFaster, ppMax, refillPp, monsterTypeMultiplier, applyStatus, clearStatus, tickStatus as tickStatusInternal, statusBlocksAction, calcDamage, weatherForSeed, isStatusImmune } from '@shared/rules';
+import { checksum, seededRandom, captureRate, grantExp, isFaster, ppMax, refillPp, monsterTypeMultiplier, applyStatus, clearStatus, tickStatus as tickStatusInternal, statusBlocksAction, calcDamage, weatherForSeed, isStatusImmune, rollHit } from '@shared/rules';
 import type { WeatherId, TerrainId } from '@shared/gamedata';
 import { terrainForDungeon } from '@shared/gamedata';
 import type { DungeonId } from '@shared/dungeons';
@@ -56,6 +56,8 @@ export interface BattleView {
     eff: 'super' | 'weak' | 'normal'; startAt: number } | null;
   /** 镜头震动：序号变化触发一次，power=1 为拔群强震；startAt 供画布按时间衰减 */
   shakeFx: { seq: number; power: number; startAt: number } | null;
+  /** 未命中飘字：序号变化时重播 MISS 动画，side 为被攻击方 */
+  missFx: { seq: number; side: 'enemy' | 'ally'; startAt: number } | null;
   locked?: boolean;    // 敌方抢先出手动画期间锁定玩家操作（速度先手）
   /** 道馆 BOSS 战状态（普通战斗为 undefined） */
   boss?: { id: string; name: string; phase: 1 | 2; phase2At: number };
@@ -112,6 +114,12 @@ export class GameEngine {
   private rounds = 0;
   private dmgFxSeq = 0;   // 伤害/治疗飘字序号，UI 据此重播动画
   private shakeSeq = 0;   // 镜头震动序号
+  private missSeq = 0;    // 未命中飘字序号
+  /** 连续未命中计数：用于命中保底（连续 2 次未命中后第 3 次必中） */
+  private allyMissStreak = 0;
+  private enemyMissStreak = 0;
+  /** 测试专用：强制命中结果，null 为正常掷骰（E2E 用它稳定复现 MISS 链路） */
+  testHitOverride: 'hit' | 'miss' | null = null;
   private herbsUsed = 0;
   private ppUsed: number[] = [];   // 本场各技能槽释放次数，结算时服务端权威扣减 PP
   /** 最近一次服务端权威 PP 快照：战斗中的本地扣减只用于展示，不能随自动存档回写，否则结算会二次扣除 */
@@ -458,6 +466,7 @@ export class GameEngine {
     this.captureSeq = 0;
     this.activeBossId = '';
     this.rounds = 0; this.herbsUsed = 0; this.ppUsed = []; this.settled = false;
+    this.allyMissStreak = 0; this.enemyMissStreak = 0;
   }
 
   private enterBattle() {
@@ -475,7 +484,7 @@ export class GameEngine {
       enemy, ally: this.save.team[this.allyIndex], message: `野生的 ${base.name} 出现了！`,
       options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: '',
-      damageFx: null, shakeFx: null,
+      damageFx: null, shakeFx: null, missFx: null,
       weather: weatherForSeed(this.battleSeed), terrain: terrainForDungeon(undefined)
     };
     this.maybeEnemyFirst();
@@ -504,7 +513,7 @@ export class GameEngine {
       enemy, ally: this.save.team[this.allyIndex], message: boss ? boss.intro : `野生的 ${base.name} 出现了！`,
       options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: '',
-      damageFx: null, shakeFx: null,
+      damageFx: null, shakeFx: null, missFx: null,
       boss: boss ? { id: boss.id, name: boss.name, phase: 1, phase2At: boss.phase2At } : undefined,
       weather: weatherForSeed(this.battleSeed),
       terrain: terrainForDungeon(dungeonId)
@@ -544,6 +553,24 @@ export class GameEngine {
   }
 
   private setBattleMsg(msg: string) { if (this.state.battle) this.state.battle.message = msg; }
+
+  /** 命中判定：走 shared/rules.rollHit（技能 acc + 速度差 + 连续未命中保底），并维护连续未命中计数。
+   *  testHitOverride 仅供 E2E 稳定复现 MISS 链路，正常战斗为 null。 */
+  private resolveHit(attacker: Monster, defender: Monster, skillId: string, side: 'ally' | 'enemy') {
+    if (this.testHitOverride === 'hit') return { hit: true, chance: 100 };
+    if (this.testHitOverride === 'miss') return { hit: false, chance: 0 };
+    const streak = side === 'ally' ? this.allyMissStreak : this.enemyMissStreak;
+    const r = rollHit(attacker, defender, skillId, Math.random, streak);
+    if (side === 'ally') this.allyMissStreak = r.hit ? 0 : streak + 1;
+    else this.enemyMissStreak = r.hit ? 0 : streak + 1;
+    return r;
+  }
+
+  /** 未命中演出：被攻击方飘 MISS，不结算伤害与异常状态 */
+  private showMiss(side: 'enemy' | 'ally') {
+    const b = this.state.battle; if (!b) return;
+    b.missFx = { seq: ++this.missSeq, side, startAt: performance.now() };
+  }
 
   /** 技能命中后按配置概率给目标附加异常状态；已被免疫/目标倒下不施加 */
   private tryInflictStatus(target: Monster, skillId: string, side: 'enemy' | 'ally'): StatusId | null {
@@ -654,6 +681,13 @@ export class GameEngine {
         this.setBattleMsg(`${MONSTERS[b.ally.species].name} 回复了生命！`);
         setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; this.enemyTurn(); }, 500);
       } else {
+        const hit = this.resolveHit(b.ally, b.enemy, sid, 'ally');
+        if (!hit.hit) {
+          this.showMiss('enemy');
+          this.setBattleMsg(`${sk.name}没有命中！`);
+          setTimeout(() => { if (!this.state.battle) return; b.enemyFx = 'idle'; this.enemyTurn(); }, 480);
+          return;
+        }
         const res = this.damage(b.ally, b.enemy, sid);
         b.enemy.hp -= res.dmg;
         b.enemyFx = 'hurt';
@@ -700,6 +734,13 @@ export class GameEngine {
     setTimeout(() => {
       if (!this.state.battle) return;
       b.enemyFx = 'idle';
+      const hit = this.resolveHit(b.enemy, b.ally, sid, 'enemy');
+      if (!hit.hit) {
+        this.showMiss('ally');
+        this.setBattleMsg(`野生 ${MONSTERS[b.enemy.species].name} 的攻击没有命中！`);
+        setTimeout(() => { if (!this.state.battle) return; b.allyFx = 'idle'; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 480);
+        return;
+      }
       const res = this.damage(b.enemy, b.ally, sid);
       b.ally.hp -= res.dmg;
       b.allyFx = 'hurt';

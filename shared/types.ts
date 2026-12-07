@@ -58,6 +58,16 @@ export interface SaveData {
     challenges: number;
     date: string;
   };
+  /** 精灵蛋：服务端权威发放，探索步数推进孵化；旧档缺省 */
+  eggs?: EggItem[];
+}
+
+/** 存档中的一枚精灵蛋：uid 唯一，steps 为已累计探索步数 */
+export interface EggItem {
+  uid: string;
+  egg: 'leaf_egg' | 'flame_egg' | 'tide_egg' | 'mystic_egg';
+  steps: number;
+  need: number;
 }
 
 /** API 统一响应 */
@@ -181,6 +191,17 @@ export interface ArenaExchangeResult {
   cost: number;
   version: number;
   data: SaveData;
+}
+
+/** 精灵蛋孵化：客户端只上报蛋 uid，物种/个体由服务端按种子生成 */
+export interface EggHatchDto { eggUid: string; }
+export interface EggHatchResult {
+  monster: Monster;
+  /** 孵化后的剩余蛋列表（已移除该枚） */
+  eggs: EggItem[];
+  version: number;
+  data: SaveData;
+  text: string;
 }
 
 /** 主线剧情阅读上报：只需章节 id，解锁条件与奖励由服务端按权威存档校验 */
@@ -326,6 +347,10 @@ export interface ExploreResult {
   encounter?: { species: number; level: number; name: string; bossId?: string };
   /** kind=item：发放的物品与数量 */
   reward?: { item: string; amount: number; name: string };
+  /** 本次探索捡到的精灵蛋（可选） */
+  egg?: { id: string; name: string };
+  /** 本次探索后是否有蛋刚好达到孵化条件（UI 红点提示） */
+  eggReady?: boolean;
   text: string;
   version: number;
   data: SaveData;

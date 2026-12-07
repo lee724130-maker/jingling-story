@@ -54,7 +54,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   check('暂停菜单有每日任务入口', !!dailyEntry);
   check('暂停菜单有竞技场入口', !!arenaEntry);
   const menuCount = await page.$$eval('.pause-entry', els => els.length);
-  check('暂停菜单入口数扩到 13', menuCount === 13, { menuCount });
+  check('暂停菜单入口数扩到 14', menuCount === 14, { menuCount });
 
   // ---- 每日任务面板：初始状态 ----
   await page.click('[data-menu="daily"]'); await sleep(350);
@@ -116,7 +116,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   const oppCount = await page.$$eval('.arena-opp', els => els.length);
   check('竞技场展示 11 位 AI 对手', oppCount === 11, { oppCount });
   const shopCount = await page.$$eval('.arena-shop-item', els => els.length);
-  check('积分商店展示 5 件商品', shopCount === 5, { shopCount });
+  check('积分商店展示 6 件商品（含星辉蛋）', shopCount === 6, { shopCount });
   const statText = await page.$eval('.arena-summary', e => e.textContent);
   check('显示积分/胜负/剩余次数', /竞技积分/.test(statText) && /今日剩余/.test(statText));
 

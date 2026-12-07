@@ -13,6 +13,7 @@ function rewardText(r: ArenaView['shop'][number]['reward']): string {
   if (r.ball_good) parts.push(`优质球 ×${r.ball_good}`);
   if (r.ball_best) parts.push(`大师球 ×${r.ball_best}`);
   if (r.herb) parts.push(`活力草 ×${r.herb}`);
+  if (r.egg) parts.push('精灵蛋 ×1');
   return parts.join(' · ');
 }
 

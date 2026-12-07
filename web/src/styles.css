@@ -289,6 +289,16 @@ button,input,select,textarea{ -webkit-tap-highlight-color:transparent; font-fami
 .dmg-weak .dmg-num{ color:#8490ad; font-size:25px; }
 .dmg-eff{ font-size:11px; font-weight:800; padding:2px 8px; border-radius:9px; white-space:nowrap;
   color:#fff; box-shadow:0 3px 8px rgba(52,60,104,.3); }
+/* 未命中飘字（命中率系统）：被攻击方头顶弹出 MISS，纯演出不影响结算 */
+.miss-float{ position:absolute; z-index:6; pointer-events:none; font-size:26px; font-weight:900; letter-spacing:2px;
+  color:#8b95b2; -webkit-text-stroke:1px rgba(255,255,255,.95); paint-order:stroke fill;
+  text-shadow:0 2px 0 #fff,0 6px 14px rgba(52,60,104,.28);
+  animation:missFloat .78s cubic-bezier(.2,.8,.3,1) forwards; }
+.miss-enemy{ left:72%; top:38%; } .miss-ally{ left:26%; top:68%; }
+@keyframes missFloat{ 0%{ opacity:0; transform:translate(-50%,6px) scale(.7) rotate(-6deg); }
+  22%{ opacity:1; transform:translate(-50%,-6px) scale(1.1) rotate(3deg); }
+  36%{ transform:translate(-50%,-8px) scale(1) rotate(0); }
+  100%{ opacity:0; transform:translate(-50%,-30px) scale(.94); } }
 .dmg-eff-super{ background:linear-gradient(135deg,#f0713f,#cf3f26); }
 .dmg-eff-weak{ background:linear-gradient(135deg,#9aa5bd,#75819e); }
 .bname{ display:flex; align-items:center; gap:6px; font-size:14px; font-weight:700; margin-bottom:6px; color:#2a2e42; }
@@ -2204,4 +2214,43 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
   .weather-chip,.terrain-chip{ padding:1px 5px 1px 3px !important; }
   /* 我方信息框在右下，压到最底并缩窄，给右上敌方立绘让出垂直空隙 */
   .battle-left .ally-info{ width:min(160px,38%) !important; }
+}
+
+/* ===== 精灵蛋孵化工坊（2026-12-07 · 内容扩充）===== */
+.egg-intro{ font-size:12.5px; line-height:1.65; color:var(--muted); background:#f4f8fb; border:1px solid #dfe9f2;
+  border-radius:12px; padding:10px 12px; margin-bottom:12px; }
+.egg-intro b{ color:#3d6f9e; }
+.egg-empty{ padding:36px 16px; text-align:center; color:var(--muted); font-size:13px; }
+.egg-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); gap:12px; }
+.egg-card{ background:#fff; border:1px solid #e3ecf4; border-radius:16px; padding:12px 12px 10px;
+  display:flex; flex-direction:column; gap:6px; box-shadow:0 6px 16px rgba(70,110,150,.07); }
+.egg-card.ready{ border-color:#8fd08a; box-shadow:0 8px 20px rgba(106,176,76,.18); }
+.egg-visual{ height:86px; display:flex; align-items:flex-end; justify-content:center; }
+.egg-shell{ position:relative; width:62px; height:76px; border-radius:50% 50% 46% 46% / 62% 62% 38% 38%;
+  background:linear-gradient(160deg, var(--egg-light, #f2f7fb) 0%, var(--egg-color, #8fb7d6) 78%);
+  box-shadow:inset -6px -8px 14px rgba(0,0,0,.10), inset 5px 6px 10px rgba(255,255,255,.7), 0 6px 12px rgba(70,110,150,.16);
+  animation:eggFloat 2.6s ease-in-out infinite; }
+.egg-card.ready .egg-shell{ animation:eggWobble .9s ease-in-out infinite; }
+.egg-spot{ position:absolute; display:block; border-radius:50%; background:rgba(255,255,255,.55); }
+.egg-spot.s1{ width:12px; height:9px; left:12px; top:24px; }
+.egg-spot.s2{ width:8px; height:7px; right:14px; top:40px; }
+.egg-spot.s3{ width:6px; height:5px; left:24px; top:52px; }
+@keyframes eggFloat{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-4px); } }
+@keyframes eggWobble{ 0%,100%{ transform:rotate(-4deg); } 50%{ transform:rotate(4deg); } }
+.egg-name{ font-size:13.5px; font-weight:800; color:#2f4358; text-align:center; }
+.egg-desc{ font-size:11px; line-height:1.5; color:var(--muted); min-height:32px; }
+.egg-bar{ height:6px; border-radius:6px; background:#eef3f8; overflow:hidden; }
+.egg-bar i{ display:block; height:100%; border-radius:6px; background:linear-gradient(90deg,#7cc4ee,#5bb0e8);
+  transition:width .3s ease; }
+.egg-card.ready .egg-bar i{ background:linear-gradient(90deg,#8fd08a,#6ab04c); }
+.egg-foot{ display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.egg-progress{ font-size:11px; color:var(--muted); }
+.egg-wait{ font-size:11px; color:#9aa9bb; }
+.egg-hatch{ border:0; cursor:pointer; font-size:12px; font-weight:800; color:#fff; padding:5px 14px; border-radius:9px;
+  background:linear-gradient(180deg,#8fd08a,#6ab04c); box-shadow:0 3px 0 #54923a, 0 5px 12px rgba(106,176,76,.32); }
+.egg-hatch:active{ transform:translateY(1px); box-shadow:0 2px 0 #54923a; }
+.egg-hatch:disabled{ opacity:.6; cursor:default; }
+@media (max-width:430px){
+  .egg-grid{ grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+  .egg-desc{ display:none; }
 }

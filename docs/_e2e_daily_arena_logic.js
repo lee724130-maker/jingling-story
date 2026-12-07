@@ -71,12 +71,12 @@ function main() {
   check('超额次数不为负', arena.arenaRemaining({ arena: { challenges: 99 } }) === 0);
   check('老档无 arena 字段安全', arena.arenaRemaining({}) === 5);
 
-  check('商店 5 件商品', arena.ARENA_SHOP.length === 5, { n: arena.ARENA_SHOP.length });
-  check('商品 id 唯一', new Set(arena.ARENA_SHOP.map(i => i.id)).size === 5);
+  check('商店 6 件商品（含星辉蛋）', arena.ARENA_SHOP.length === 6, { n: arena.ARENA_SHOP.length });
+  check('商品 id 唯一', new Set(arena.ARENA_SHOP.map(i => i.id)).size === 6);
   check('商品均有价格与奖励', arena.ARENA_SHOP.every(i => i.cost > 0 && Object.keys(i.reward).length > 0));
   check('商店白名单命中', !!arena.arenaShopItem('shop_ball') && !arena.arenaShopItem('nope'));
   const av = arena.arenaView(emptySave);
-  check('竞技场视图字段完整', av.points === 0 && av.remaining === 5 && av.limit === 5 && av.opponents.length === 11 && av.shop.length === 5);
+  check('竞技场视图字段完整', av.points === 0 && av.remaining === 5 && av.limit === 5 && av.opponents.length === 11 && av.shop.length === 6);
   check('视图非法字段安全归零', (() => { const v = arena.arenaView({ arena: { points: -9, wins: -1, losses: -2 } }); return v.points === 0 && v.wins === 0 && v.losses === 0; })());
 
   const pass = R.filter(r => r.pass).length;

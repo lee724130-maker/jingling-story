@@ -5,6 +5,7 @@
  * 战斗结果由客户端上报，服务端按白名单校验 opponentId、每日限次后权威发放积分。 */
 
 import type { SaveData } from './types';
+import type { EggId } from './eggs';
 
 export interface ArenaOpponent {
   id: string;
@@ -41,7 +42,7 @@ export interface ArenaShopItem {
   name: string;
   desc: string;
   cost: number;
-  reward: { coins?: number; ball?: number; ball_good?: number; ball_best?: number; herb?: number };
+  reward: { coins?: number; ball?: number; ball_good?: number; ball_best?: number; herb?: number; egg?: EggId };
 }
 
 export const ARENA_SHOP: ArenaShopItem[] = [
@@ -49,7 +50,8 @@ export const ARENA_SHOP: ArenaShopItem[] = [
   { id: 'shop_ball',   name: '灵兽球 ×5',  desc: '捕捉普通精灵',   cost: 15, reward: { ball: 5 } },
   { id: 'shop_coins',  name: '灵石 ×150',  desc: '通用货币',        cost: 20, reward: { coins: 150 } },
   { id: 'shop_good',   name: '优质球 ×2',  desc: '捕捉高捕获难度精灵', cost: 30, reward: { ball_good: 2 } },
-  { id: 'shop_best',   name: '大师球 ×1',  desc: '极高捕获率',     cost: 60, reward: { ball_best: 1 } }
+  { id: 'shop_best',   name: '大师球 ×1',  desc: '极高捕获率',     cost: 60, reward: { ball_best: 1 } },
+  { id: 'shop_egg',    name: '星辉蛋 ×1',  desc: '孵化稀有精灵（探索推进 14 步）', cost: 60, reward: { egg: 'mystic_egg' } }
 ];
 
 /** 白名单查询 */

@@ -4,7 +4,7 @@
 
 **GitHub 仓库**：https://github.com/lee724130-maker/jingling-story （私有）
 
-当前阶段：**手游式主面板 + 副本探索版（v2）+ 服务端权威探索判定 + 回合制战斗/AI 精灵演出 + 战斗内换精灵 + 第二世代内容扩充 + 8 章主线剧情系统 + 妖精族扩展 + 雷霆道馆 BOSS 战 + 成就系统 + 个体养成深化 + 全界面宝可梦风格换肤（靛蓝青绿）+ 技能 PP / 三档道具 / 战斗布局重做 + 移动端响应式适配（H5）+ 异常状态 / 属性相克可视化 + 特性 / 天气 / 场地三层战斗倍率 + 宽屏大窗口 + 精简顶部栏（品牌介绍移至窗口下方）+ 跨设备适配（PC/Mac/iOS/Android/平板/横屏）+ 账号密码多角色隔离**（阶段 1/2/4 部分完成），React + TypeScript 前端 / NestJS 后端联调 Demo。
+当前阶段：**手游式主面板 + 副本探索版（v2）+ 服务端权威探索判定 + 回合制战斗/AI 精灵演出 + 战斗内换精灵 + 第二世代内容扩充 + 8 章主线剧情系统 + 妖精族扩展 + 雷霆道馆 BOSS 战 + 成就系统 + 个体养成深化 + 全界面宝可梦风格换肤（靛蓝青绿）+ 技能 PP / 三档道具 / 战斗布局重做 + 移动端响应式适配（H5）+ 异常状态 / 属性相克可视化 + 特性 / 天气 / 场地三层战斗倍率 + 宽屏大窗口 + 精简顶部栏（品牌介绍移至窗口下方）+ 跨设备适配（PC/Mac/iOS/Android/平板/横屏）+ 账号密码多角色隔离 + 每日任务与天空竞技场 + 技能命中率判定 + 精灵蛋孵化 + MySQL 备份回滚预案**（阶段 1/2/4 部分完成），React + TypeScript 前端 / NestJS 后端联调 Demo。
 
 > **v2 玩法改版（2026-11-18）**：应老板要求，已**完全移除第三人称 3D 世界**（WASD 走动 / 可见野怪 / 点地面寻路），改为手游式主面板玩法：
 > `登录 → 主面板（**村庄场景图 + 可点击地标热点**）→ 探索 → 选副本（微风草原 / 潺潺溪谷 / 回声岩洞）→ 静态场景点右下角「探索」→ 概率遇到精灵/物品 → 遇精灵进战斗`。
@@ -442,7 +442,13 @@ Vite 已配 `/api` 代理到后端 **3001**（端口 3000 被 AI Anime 主项目
 
 47. ~~**对战精灵遮挡修复：canvas 双份精灵清除 + 特效坐标重映射（P2-战斗视觉）**~~ ✅ **已完成（2026-12-04）**：用户反馈对战时精灵仍被其它元素阻挡。写 `docs/_battle_overlap.js` 量化审计（7 视口 × 精灵矩形 vs 信息框/消息框/技能面板/图标重叠）后发现根因并非 CSS 遮挡，而是 **canvas 与 DOM 双套精灵同时渲染**——`App.tsx` 渲染循环里 `drawBattleSpirit` 仍在画旧版 canvas 精灵（固定站位 470,130 / 165,300），与第 44 项新增的 DOM `.fighter` 立绘重复，且我方 canvas 精灵（逻辑 y=300）被消息框压住只露半身，画面出现 3~4 只狐狸。修复：① 移除 canvas 两处 `drawBattleSpirit`，DOM 立绘成为唯一精灵来源；② 技能/捕捉特效改为按 DOM 立绘实际屏幕位置动态映射到 canvas 逻辑坐标，并给 `SkillFx` 加显式 `caster` 字段（不再靠坐标大小猜施法方），特效从精灵身上发出命中对方；③ 横屏 812×375 敌方精灵与环境 chip/我方信息框重叠，下移到 28% 并缩窄信息框。新增 `docs/_battle_overlap.js` 断言（精灵图集元素恰好 3 个、敌我立绘均渲染、与所有 UI 元素零遮挡、立绘在场景内、零错误）**35/35**；内容检查 298→**301/301**。构建与全量回归全绿。详见「对战精灵遮挡修复」章节。
 
-**回归基线**：每次改动后跑 `node docs/_content_check.js` + `docs/_e2e_{story,explore,newcontent,audio,portrait,battle,settle,quest,team,capture_retry}.js` + 妖精族专项 `docs/_e2e_ball_matrix.js`（纯 HTTP 概率矩阵，需 3001 新代码）+ 成就专项 `docs/_e2e_achievement.js`（纯 HTTP）+ `docs/_e2e_achievement_ui.js`（UI）+ 养成专项 `docs/_e2e_skill_machine.js`（纯 HTTP）+ `docs/_e2e_skill_machine_ui.js`（UI）+ `docs/_visual_fairy_ui.js`（UI 视觉，需 5180+3001）+ PP/道具专项 `docs/_e2e_pp_items.js`（17/17）+ 移动端视觉专项 `docs/_visual_mobile.js`（375×812，17/17）+ 异常状态专项 `docs/_e2e_status.js`（16/16）+ `docs/_e2e_status_ui.js`（7/7）+ 宽屏大窗口视觉 `docs/_visual_large.js`（1440×1000）+ 跨设备 `docs/_visual_devices.js`（8 视口，61/61）+ MySQL 专项 `docs/_e2e_mysql.js`（21/21，需 3001 以 mysql 模式启动）+ 暂停图标视觉 `docs/_visual_pause.js`（15/15）+ 账号密码与账号下多角色 `docs/_e2e_characters.js`（14/14）+ 道馆 BOSS 专项 `docs/_e2e_boss.js`（46/46，纯 HTTP，含雷霆+熔火两场）+ BOSS 视觉 `docs/_visual_boss.js`（22/22，需 5180+3001）+ 特性天气专项 `docs/_e2e_ability.js`（25/25，esbuild 转译 shared 纯逻辑，无需服务）+ 特性天气视觉 `docs/_visual_ability.js`（12/12，需 5180+3001）+ 场地专项 `docs/_e2e_terrain.js`（22/22，纯逻辑）+ 场地视觉 `docs/_visual_terrain.js`（13/13，需 5180+3001）+ 战斗演出视觉 `docs/_visual_battle_fx.js`（13/13，需 5180+3001）+ 主界面场景视觉 `docs/_visual_home_scene.js`（13/13，需 5180+3001）+ 养成扩充专项 `docs/_e2e_growth_expansion.js`（34/34，纯逻辑 + HTTP）+ `docs/_visual_growth_expansion.js`（17/17，需 5180+3001）+ 对战界面 3.0 视觉 `docs/_visual_battle_ui3.js`（22/22，需 5180+3001）+ 入口页视觉 `docs/_visual_title.js`（16/16，需 5180+3001）+ 方向D剧情 12 章 `docs/_e2e_story.js`（16/16）+ 世界志视觉 `docs/_visual_world.js`（13/13）+ 剧情对话视觉 `docs/_visual_story_dialog.js`（8/8）+ 一致性专项 `docs/_e2e_integrity.js`（9/9，纯逻辑）+ 布局巡检 `docs/_visual_layout_audit.js`（48/48，桌面+移动端逐页）+ 首屏标题专项 `docs/_visual_home_title.js`（18/18，需 5180+3001）全绿；视觉 2.0 与单屏适配后上述脚本全部复跑通过，另加单屏无滚动专项 `docs/_visual_noscroll.js`（54/54，6 视口 × 8 页面态）、立绘专项 `docs/_e2e_portrait.js`（7/7，需 5180+3001）、记住登录专项 `docs/_e2e_remember_login.js`（10/10，需 5180+3001）、方案预览脚本 `docs/_style_proposals.js`（4 套主题注入截图，不改主代码）、全设备适配专项 `docs/_visual_adaptive_all.js`（11 视口 × 9 页面态，99/99，需 5180+3001）、双精灵对峙视觉 `docs/_visual_battle_fighters.js`（6 视口 × 10 断言，60/60，需 5180+3001）、每日任务竞技场纯逻辑 `docs/_e2e_daily_arena_logic.js`（33/33，无需服务）+ HTTP/UI 专项 `docs/_e2e_daily_arena.js`（25/25，需 5180+3001）+ 对战精灵遮挡审计 `docs/_battle_overlap.js`（7 视口 × 5 断言，35/35，需 5180+3001）；内容检查当前基线 **301/301**；`_e2e_3d/village/interact` 针对已移除的第三人称玩法（`onNpcInteract` 回调在 v2 未接线），不再作回归项。性能基线用 `node docs/_perf_probe.js`，当前基线：满帧 60fps / JS 堆 ~21MB / 零长任务。
+48. ~~**命中率系统：技能 acc 真正参与判定（P2-战斗规则）**~~ ✅ **已完成（2026-12-07）**：技能配置里的 `acc`（75~100）此前从未参与判定，高威力技能没有任何代价。新增 `shared/rules.ts` 的 `hitChance` / `rollHit`（基础命中 + 速度差 ±2%/10 点、上限 ±10%、clamp 55~100、连续 2 次未命中后第 3 次必中），引擎我方/敌方出手都接入 `resolveHit`，MISS 分支不结算伤害与异常、仍消耗 PP 与回合，并弹出 MISS 飘字；`SkillFx` 之外新增 `missFx`。帮助面板补第 15 条。新增 `_e2e_accuracy_logic.js`（16/16）与 `_e2e_accuracy_ui.js`（13/13，强制 MISS 链路 + 回合推进）；内容检查 301→**309/309**。
+
+49. ~~**精灵蛋孵化：探索掉落 + 步数孵化（P2-内容扩充）**~~ ✅ **已完成（2026-12-07）**：新增 `shared/eggs.ts`（4 种蛋：青芽/焰心/潮汐/星辉，孵化 8~14 步，蛋池 4 只物种，背包上限 6 枚）。探索时按独立种子 8% 掉蛋并推进所有蛋 1 步，服务端权威写入 `save.eggs`；`egg/hatch` 接口校验步数满、按种子从蛋池生成精灵（Lv.5）放入仓库并补图鉴；竞技场商店上架星辉蛋（60 积分）。前端新增 `EggPanel` 孵化工坊（CSS 蛋壳 + 进度条 + 孵化按钮），暂停菜单 13→14 入口并显示可孵化数量，帮助补第 16 条。新增 `_e2e_egg_logic.js`（21/21）、`_e2e_egg.js`（23/23，含必掉种子复算、上限、伪造 uid）、`_e2e_egg_ui.js`（15/15）；内容检查 309→**318/318**。
+
+50. ~~**MySQL 备份 / 回滚预案（P2-运维）**~~ ✅ **已完成（2026-12-07）**：新增 `server/scripts/db-backup.js`（`mysqldump --single-transaction --routines --events`，密码走 `MYSQL_PWD` 不进命令行，自动 sha256 + 保留 7 份 + `--dry-run`）与 `db-restore.js`（必须 `--yes`、校验 sha256、恢复前自动回滚前快照）。配套 `docs/MySQL备份回滚预案.md`（RPO≤24h / RTO≤15min、定时任务、回滚决策表、演练步骤、故障排查）。`server/backups/` 已忽略入库。新增 `_e2e_db_backup.js` **23/23**（无需 MySQL 运行）；内容检查 318→**324/324**。
+
+**回归基线**：每次改动后跑 `node docs/_content_check.js` + `docs/_e2e_{story,explore,newcontent,audio,portrait,battle,settle,quest,team,capture_retry}.js` + 妖精族专项 `docs/_e2e_ball_matrix.js`（纯 HTTP 概率矩阵，需 3001 新代码）+ 成就专项 `docs/_e2e_achievement.js`（纯 HTTP）+ `docs/_e2e_achievement_ui.js`（UI）+ 养成专项 `docs/_e2e_skill_machine.js`（纯 HTTP）+ `docs/_e2e_skill_machine_ui.js`（UI）+ `docs/_visual_fairy_ui.js`（UI 视觉，需 5180+3001）+ PP/道具专项 `docs/_e2e_pp_items.js`（17/17）+ 移动端视觉专项 `docs/_visual_mobile.js`（375×812，17/17）+ 异常状态专项 `docs/_e2e_status.js`（16/16）+ `docs/_e2e_status_ui.js`（7/7）+ 宽屏大窗口视觉 `docs/_visual_large.js`（1440×1000）+ 跨设备 `docs/_visual_devices.js`（8 视口，61/61）+ MySQL 专项 `docs/_e2e_mysql.js`（21/21，需 3001 以 mysql 模式启动）+ 暂停图标视觉 `docs/_visual_pause.js`（15/15）+ 账号密码与账号下多角色 `docs/_e2e_characters.js`（14/14）+ 道馆 BOSS 专项 `docs/_e2e_boss.js`（46/46，纯 HTTP，含雷霆+熔火两场）+ BOSS 视觉 `docs/_visual_boss.js`（22/22，需 5180+3001）+ 特性天气专项 `docs/_e2e_ability.js`（25/25，esbuild 转译 shared 纯逻辑，无需服务）+ 特性天气视觉 `docs/_visual_ability.js`（12/12，需 5180+3001）+ 场地专项 `docs/_e2e_terrain.js`（22/22，纯逻辑）+ 场地视觉 `docs/_visual_terrain.js`（13/13，需 5180+3001）+ 战斗演出视觉 `docs/_visual_battle_fx.js`（13/13，需 5180+3001）+ 主界面场景视觉 `docs/_visual_home_scene.js`（13/13，需 5180+3001）+ 养成扩充专项 `docs/_e2e_growth_expansion.js`（34/34，纯逻辑 + HTTP）+ `docs/_visual_growth_expansion.js`（17/17，需 5180+3001）+ 对战界面 3.0 视觉 `docs/_visual_battle_ui3.js`（22/22，需 5180+3001）+ 入口页视觉 `docs/_visual_title.js`（16/16，需 5180+3001）+ 方向D剧情 12 章 `docs/_e2e_story.js`（16/16）+ 世界志视觉 `docs/_visual_world.js`（13/13）+ 剧情对话视觉 `docs/_visual_story_dialog.js`（8/8）+ 一致性专项 `docs/_e2e_integrity.js`（9/9，纯逻辑）+ 布局巡检 `docs/_visual_layout_audit.js`（48/48，桌面+移动端逐页）+ 首屏标题专项 `docs/_visual_home_title.js`（18/18，需 5180+3001）全绿；视觉 2.0 与单屏适配后上述脚本全部复跑通过，另加单屏无滚动专项 `docs/_visual_noscroll.js`（54/54，6 视口 × 8 页面态）、立绘专项 `docs/_e2e_portrait.js`（7/7，需 5180+3001）、记住登录专项 `docs/_e2e_remember_login.js`（10/10，需 5180+3001）、方案预览脚本 `docs/_style_proposals.js`（4 套主题注入截图，不改主代码）、全设备适配专项 `docs/_visual_adaptive_all.js`（11 视口 × 9 页面态，99/99，需 5180+3001）、双精灵对峙视觉 `docs/_visual_battle_fighters.js`（6 视口 × 10 断言，60/60，需 5180+3001）、每日任务竞技场纯逻辑 `docs/_e2e_daily_arena_logic.js`（33/33，无需服务）+ HTTP/UI 专项 `docs/_e2e_daily_arena.js`（25/25，需 5180+3001）+ 对战精灵遮挡审计 `docs/_battle_overlap.js`（7 视口 × 5 断言，35/35，需 5180+3001）+ 命中率纯逻辑 `docs/_e2e_accuracy_logic.js`（16/16，无需服务）+ 命中率 UI `docs/_e2e_accuracy_ui.js`（13/13，需 5180+3001）+ 精灵蛋纯逻辑 `docs/_e2e_egg_logic.js`（21/21）+ 精灵蛋 HTTP `docs/_e2e_egg.js`（23/23，需 3001）+ 精灵蛋 UI `docs/_e2e_egg_ui.js`（15/15，需 5180+3001）+ MySQL 备份预案 `docs/_e2e_db_backup.js`（23/23，无需 MySQL）；内容检查当前基线 **324/324**；`_e2e_3d/village/interact` 针对已移除的第三人称玩法（`onNpcInteract` 回调在 v2 未接线），不再作回归项。性能基线用 `node docs/_perf_probe.js`，当前基线：满帧 60fps / JS 堆 ~21MB / 零长任务。
 
 **服务端改动联调提醒**：`server/` 源码改动后需 `cd server && npm run build` 并重启 3001 进程（非 watch 模式），否则跑的是 `dist/` 旧代码。`npm run start:dev` 才是 --watch 热重载。
 
@@ -741,14 +747,58 @@ Vite 已配 `/api` 代理到后端 **3001**（端口 3000 被 AI Anime 主项目
 
 > 注：`_visual_boss.js` 存在既有的半血阶段时序抖动（偶发 18/22，连续复跑 22/22），非本次改动引入。
 
-## 后续开工建议（2026-12-01 用户确认方向）
+## 命中率系统（2026-12-07 · 战斗规则）
 
-> 用户明确：下一步「大改造」**不是**服务端权威战斗 / 上线 / 防作弊，而是**游戏页面进入下一阶段升级 + 增加内容**。A/B/C/D 四方向已全部完成。
+> 断点收尾后按用户批准的阶段 2 方案执行：A 命中率 → B 内容扩充 → C 运维预案。
 
-1. **非阻塞技术债**：命中率系统（技能 `acc` 未参与判定）、MySQL 备份回滚预案可作为穿插项。
-2. **持续内容扩充**：视用户需求开启新一轮剧情 / 精灵世代 / 玩法升级；本阶段 A→B→C→D 已收官。
+**问题**：`SKILLS` 里 21 个技能都配了 `acc`（75~100），但 `calcDamage` 与引擎出手流程**从未读取它**——高威力技能没有命中代价，战斗只剩数值比拼。
 
-> 命中率系统 / 运维收尾保留为可选穿插项，不再作为默认下一步。
+**规则（`shared/rules.ts`，前后端同源）**：
+
+- 基础命中 = 技能 `acc`；`acc >= 100` 恒中；
+- 速度差修正：每 10 点速度差 ±2%，最多 ±10%（快的一方更稳）；
+- 保底：同一方**连续 2 次未命中后，第 3 次必中**，避免连续脸黑毁体验；
+- 最终 clamp 到 `[55, 100]`。
+
+**引擎接入**：`resolveHit()` 统一掷骰并维护双方 missStreak；MISS 分支**不结算伤害与异常状态**，但照常消耗 PP 与回合，播报「××没有命中！」，并写入 `battle.missFx` 由 `MissFloat` 弹出 MISS 飘字（CSS 动画，纯演出）。测试用 `testHitOverride` 可稳定复现命中/MISS 两条链路。
+
+**验收**：`_e2e_accuracy_logic.js` 16/16（配置完整性、速度差、保底、6000 次采样 0.81~0.89、同种子可复算、必中技能不受影响）；`_e2e_accuracy_ui.js` 13/13（MISS 不掉血/不飘伤害/扣 1 PP/飘字渲染/回合交回、命中正常结算）；内容检查 301→**309/309**。
+
+## 精灵蛋孵化（2026-12-07 · 内容扩充）
+
+**数据层** `shared/eggs.ts`：4 种蛋——青芽蛋（8 步，池 1/3/6/9）、焰心蛋（10 步）、潮汐蛋（10 步）、星辉蛋（14 步，池 21/24/27/31）；探索掉落权重 46/24/22/8，背包上限 6 枚。
+
+**服务端权威**：
+
+- 探索时在结果判定**之后**用独立种子 `seed+7777` 掷 8% 掉蛋（不影响原有怪物/物品抽取序列），每次探索把已有蛋 +1 步并封顶；
+- `POST /api/game/egg/hatch` 校验蛋存在且步数已满，按种子从蛋池生成 Lv.5 精灵（性别/性格/IV 随机）放入**仓库**，补图鉴、version+1；重复或伪造 uid 返回 3001；
+- 竞技场商店新增「星辉蛋 ×1」（60 积分），兑换前先检查背包容量，避免扣分后发不出。
+
+**前端**：`EggPanel.tsx` 孵化工坊（纯 CSS 蛋壳、进度条、可孵化摇摆动画、孵化按钮），暂停菜单 13→14 入口并显示「N 枚可孵化」，帮助补第 16 条。
+
+**验收**：`_e2e_egg_logic.js` 21/21、`_e2e_egg.js` 23/23（用必掉种子复算掉蛋、未满拒绝、步数推进、孵化入仓库、上限 6 枚、伪造 uid/商品拒绝）、`_e2e_egg_ui.js` 15/15（入口 14 项、蛋卡与进度、孵化后存档同步）；内容检查 309→**318/318**。
+
+## MySQL 备份回滚预案（2026-12-07 · 运维）
+
+**脚本**：
+
+- `server/scripts/db-backup.js`：`mysqldump --single-transaction --quick --routines --events --default-character-set=utf8mb4`；密码通过 `MYSQL_PWD` 传入**不进命令行**；完成后写 `.sha256`、按文件名时间序保留最近 N 份（默认 7）、失败删除半截文件并返回非 0；支持 `--dry-run`。
+- `server/scripts/db-restore.js`：必须 `--yes` 才写库；先校验文件存在/非空/sha256 一致/内容像 dump；恢复前**自动做回滚前快照**；SQL 走 stdin，密码同样走 `MYSQL_PWD`。
+
+**文档** `docs/MySQL备份回滚预案.md`：RPO ≤ 24h / RTO ≤ 15min、备份与恢复命令、Windows 任务计划与 cron 示例、回滚决策表（代码回退 vs 整库回滚 vs 单行修复）、演练步骤、故障排查、验收记录表。`server/backups/` 已加入 `.gitignore`。
+
+**验收**：`docs/_e2e_db_backup.js` **23/23**（参数、命名、保留策略清理、校验和篡改检测、拒绝无 `--yes`、dry-run 不落盘、CLI 退出码、密码不外泄），无需 MySQL 运行；内容检查 318→**324/324**。真实 dump/restore 待切换 `STORAGE_MODE=mysql` 前按文档第 5 节演练。
+
+## 后续开工建议（2026-12-07 更新）
+
+> 阶段 2（A 命中率 / B 精灵蛋 / C 备份预案）已完成并回归。原「非阻塞技术债」两项已清空。
+
+1. **内容纵深**：主线 12→14 章（与精灵蛋/竞技场挂钩）、第六世代精灵与道馆、精灵蛋稀有度与孵化加速道具。
+2. **玩法纵深**：竞技场赛季与排行、每日/每周挑战、天气时段轮换、精灵亲密度互动。
+3. **上线准备**：切 `STORAGE_MODE=mysql` 并按预案演练一次备份恢复；真机登录与提审资质（阶段 0）。
+4. **体验打磨**：命中率在技能卡上可视化（当前只在帮助里说明）、战斗加速/跳过演出。
+
+> 每次改动仍按「回归基线」全量跑一遍，内容检查以 **324/324** 为基线。
 
 ## 说明
 

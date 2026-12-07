@@ -24,3 +24,14 @@ server/data/
 
 # MySQL 备份产物（含校验和）
 server/backups/
+
+# 视觉4.0 B方案过程产物（原始生成图/去底中间图/概念预览图）；成品在 web/public/art/
+docs/b_male.png
+docs/b_female.png
+docs/b_companion.png
+docs/b_bg.png
+docs/b_*_alpha.png
+docs/b_portrait_*.png
+docs/_concept_*.png
+docs/_b_visual_*.js
+docs/_b_dialog_check.js

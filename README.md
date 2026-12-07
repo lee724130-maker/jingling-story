@@ -816,6 +816,20 @@ Vite 已配 `/api` 代理到后端 **3001**（端口 3000 被 AI Anime 主项目
 - **运行坑**：MySQL 客户端不在 PATH（`C:\Program Files\MySQL\MySQL Server 8.4\bin`），演练/定时任务须先加入 PATH；`server/.env` 已被 `.gitignore` 忽略，清单未写入任何明文凭证。
 - **最终回归**：内容检查 345/345、`_e2e_db_backup` 23/23、构建通过；生产后端核心冒烟全绿（settle / story 22 / egg_warm 22 / arena_season 22 / daily_arena_logic 33）。
 
+## 阶段 4 · 视觉重做 B 方案：二次元角色主视觉（2026-12-07）
+
+> 用户强烈视觉反馈「玩法可玩但视觉无法上线」后，先做市面调研（`docs/视觉调研与改版建议.md`），
+> 出 A/B 两套风格图（A 绘本童话沉浸 / B 二次元角色主视觉），用户**排除 C、选定 B 且不做混合**。
+
+- **核心诊断**：美术资产本身不差，问题是 UI 是「贴」在美术上的工具层，不是「长」在游戏世界里的界面。登录页=场景+白表单两张皮；主页=空景+漂浮图标；女主立绘重复狐狸贴纸感；精灵图集多质感混搭。
+- **B 方案落地**：登录首屏男女主全身立绘拱卫金色 Logo + 深色黄昏场景；账号页左侧立绘渐隐装饰带、右侧玻璃拟态表单；选角页男女立绘按性别显示；主页改「左侧玩家全身立绘+伙伴精灵+角色名牌、右侧玻璃拟态六宫格功能面板、顶部当前目标条」，场景压暗虚化。
+- **素材（Agnes `agnes-image-2.5-flash`，走 `docs/_agnes_dual.js`）**：全身透明底立绘 `trainer_{male,female}_anime_b.png`、半身头像 `trainer_{male,female}_b_portrait.png`（对话/名片/选宠）、伙伴精灵 `companion_fox_b.png`、主页背景 `bg_home_b.png`。去白底用自研 flood-fill 脚本 `docs/_b_remove_bg.js`（pngjs），保留浅色衣物、无白边。生成脚本 `docs/_gen_b_assets.js` / `_gen_b_portraits.js` / `_gen_visual_concepts.js`。
+- **资源接入**：`shared/gamedata.ts` ART 新增 6 个 B 素材字段（旧字段保留兼容）；`TrainerPortrait.portraitOf()` 改指半身头像；`HomePanel` 重构但保留 6 个 `.scene-spot` 的 data-key/`spotEnter` 动画/点击契约；视觉 4.0 覆盖层追加在 `styles.css` 末尾（不覆盖视觉 3.0 中间规则）。
+- **顺带根治既有 bug**：`createCharacter` 未把 gender 落库，导致刷新后 `listCharacters` 恒读默认 male（女角色显示男立绘）。修复：创建角色时预建带正确 gender 的初始存档（保留 `story:need_starter` 不破坏选宠引导），`_e2e_characters` 复验通过。
+- **未纳入本次范围**：精灵图集重绘（B 方案聚焦角色主视觉，且图集裁切坐标被战斗系统依赖）；战斗背景仍为水墨 `battle_bg_ink.png`（若后续要全站统一二次元，可单独排期）。
+- **验收**：内容检查 345/345；B 方案截图 `docs/b_check_{intro,account,select,home}.png`；视觉 E2E `_visual_title` 16/16、`_visual_home_scene` 13/13；全量回归 58 个专项全绿（纯逻辑10/HTTP-UI15/战斗蛋竞技场16/视觉17，含立绘 7/7、布局 48/48、无滚动 54/54、MySQL 21/21）；`npm run build` 通过。
+- **测试同步**：`_visual_title.js` 两处背景图断言由 `title_bg*.png` 改为兼容 `bg_home_b.png`。
+
 ## 后续开工建议（2026-12-07 更新）
 
 > 阶段 3 包1（战斗体验打磨）、包2（内容纵深）、包3（上线准备）全部完成并回归。原「非阻塞技术债」两项已清空。线上技术侧 ready；发布取决于线下资质与真机验收（`docs/上线准备清单.md` 第 2 节）。

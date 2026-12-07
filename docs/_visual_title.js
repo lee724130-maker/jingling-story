@@ -34,7 +34,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
       scrollW: document.documentElement.scrollWidth, vw: window.innerWidth
     };
   });
-  check('Agnes 背景图已铺满标题屏', /title_bg(?:_ink|_sky)?\.png/.test(intro.bg) && /cover/.test(intro.bgSize),
+  check('Agnes 背景图已铺满标题屏', /(?:title_bg(?:_ink|_sky)?|bg_home_b)\.png/.test(intro.bg) && /cover/.test(intro.bgSize),
     { img: intro.bg.slice(0, 100), size: intro.bgSize });
   check('入口画框进入沉浸模式且页脚已移除', !!intro.frame && intro.introHidden, intro.introHidden);
   check('首页卡片紧凑（高度≤画框 65%）', !!intro.card && !!intro.frame && intro.card.h <= intro.frame.h * 0.65,
@@ -100,7 +100,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
       frameH: Math.round(document.querySelector('.frame.title-frame').getBoundingClientRect().height)
     };
   });
-  check('移动端背景图生效', /title_bg(?:_ink|_sky)?\.png/.test(m.bg));
+  check('移动端背景图生效', /(?:title_bg(?:_ink|_sky)?|bg_home_b)\.png/.test(m.bg));
   check('移动端无横向溢出', m.scrollW <= m.vw, { sw: m.scrollW, vw: m.vw });
   check('移动端按钮触摸目标≥40px', !!m.btn && m.btn.h >= 40 && m.btn.w >= 120, m.btn);
   check('移动端卡片不占满全屏', m.cardH < m.frameH * 0.6, { cardH: m.cardH, frameH: m.frameH });

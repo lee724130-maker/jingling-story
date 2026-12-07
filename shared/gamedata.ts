@@ -390,6 +390,13 @@ export const ART = {
   // 二次元默认立绘（无球男主 v2 + 女主），标题/对话/选宠/名片统一使用
   trainerMaleAnime: '/art/trainer_male_sky.png',
   trainerFemaleAnime: '/art/trainer_female_sky.png',
+  // 视觉4.0 二次元主视觉立绘（透明底全身）/伙伴精灵/主页背景
+  trainerMaleB: '/art/trainer_male_anime_b.png',
+  trainerFemaleB: '/art/trainer_female_anime_b.png',
+  trainerMaleBPortrait: '/art/trainer_male_b_portrait.png',
+  trainerFemaleBPortrait: '/art/trainer_female_b_portrait.png',
+  companionFoxB: '/art/companion_fox_b.png',
+  bgHomeB: '/art/bg_home_b.png',
   spirits: '/art/spirits.png',
   sceneGrass: '/art/scene_grass.png',
   sceneSky: '/art/scene_sky.png',

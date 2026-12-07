@@ -4,8 +4,9 @@ import { createHash, randomBytes } from 'crypto';
 import { store } from '../common/store';
 import {
   AccountCharacter, AccountCharacterDto, LoginDto, LoginResult,
-  RegisterDto, UserTokenPayload
+  RegisterDto, UserTokenPayload, SaveData
 } from '../../../shared/types';
+import { START_BALLS, START_FAIRY_BALLS, START_HERBS } from '../../../shared/gamedata';
 
 function passwordHash(password: string): string {
   return createHash('sha256').update(password).digest('hex');
@@ -120,6 +121,21 @@ export class AuthService {
       parentUid: ownerUid,
       roleName: name
     });
+    // 预建初始存档并写入性别：否则选角页/刷新后从存档读到的 gender 恒为默认 male，
+    // 导致女角色显示男主立绘。保留 story:need_starter，进入游戏仍会引导选初始伙伴，
+    // 与前端「存档不存在才算全新」判断一致（前端靠 need_starter flag 决定是否引导）。
+    const initialSave: SaveData = {
+      meta: { configVersion: 1, createdAt: Date.now(), playSeconds: 0 },
+      profile: { name, gender: dto.gender, steps: 0, battles: 0, wins: 0 },
+      resources: { coins: 100, gems: 0 },
+      team: [],
+      storage: [],
+      bag: { ball: START_BALLS, fairy_ball: START_FAIRY_BALLS, herb: START_HERBS },
+      progress: { map: 'qingya', flags: ['tutorial_done', 'story:need_starter'] },
+      pokedex: { seen: [], caught: [] },
+      lastHeal: { x: 0, y: 0 }
+    };
+    await store.putSave(row.uid, 0, initialSave);
     return {
       name,
       gender: dto.gender,

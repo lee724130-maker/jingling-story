@@ -2313,3 +2313,196 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 .pity-hint{ position:absolute; right:12px; top:-12px; z-index:4; font-size:10px; font-weight:800;
   color:#fff; background:linear-gradient(135deg,#6ab04c,#4d9b62); padding:2px 9px; border-radius:9px;
   box-shadow:0 3px 8px rgba(77,155,98,.35); white-space:nowrap; pointer-events:none; }
+
+/* ==========================================================================
+ * 视觉 4.0 · 二次元角色主视觉（Anime Hero）— B 方案
+ * --------------------------------------------------------------------------
+ * 登录/选角页：深色黄昏场景 + 男女主全身透明底立绘 + 金色 Logo + 玻璃拟态卡片。
+ * 只覆盖视觉属性与新增装饰层 class，不改任何原有测试选择器/DOM 结构。
+ * 置于文件末尾覆盖视觉 3.0。
+ * ========================================================================== */
+.title-screen{ background:linear-gradient(180deg,rgba(18,26,40,.28),rgba(18,26,40,.62)),url('/art/bg_home_b.png') center/cover no-repeat !important; }
+.title-card{ background:linear-gradient(150deg,rgba(24,34,52,.9),rgba(16,24,40,.94)) !important;
+  border:1.5px solid rgba(196,168,110,.55) !important; border-radius:18px !important;
+  box-shadow:0 26px 70px rgba(8,14,26,.55),inset 0 0 0 1px rgba(255,255,255,.06) !important;
+  backdrop-filter:blur(10px); color:#f4ecdb !important; overflow:visible !important; }
+.title-card::before{ background:linear-gradient(90deg,transparent,#d8b96a,transparent) !important; }
+.title-card::after{ background:radial-gradient(circle,rgba(216,185,106,.1),transparent 70%) !important; }
+.title-card h1,.title-subtitle{ color:#f6e9c8 !important; text-shadow:0 2px 12px rgba(0,0,0,.5) !important; }
+.tagline,.title-note,.title-select-note,.title-lead{ color:#d8c9a8 !important; }
+.title-divider{ color:#d8b96a !important; }
+.title-divider i{ background:linear-gradient(90deg,transparent,rgba(216,185,106,.5)) !important; }
+.title-divider i:last-child{ background:linear-gradient(90deg,rgba(216,185,106,.5),transparent) !important; }
+
+/* 大 Logo */
+.b-logo{ display:flex; flex-direction:column; align-items:center; line-height:1; position:relative; z-index:2;
+  filter:drop-shadow(0 4px 14px rgba(0,0,0,.5)); }
+.b-logo-main{ font-size:52px; font-weight:900; letter-spacing:10px; padding-left:10px;
+  background:linear-gradient(180deg,#fff6d8,#e8c879 55%,#b98a3c); -webkit-background-clip:text; background-clip:text;
+  -webkit-text-fill-color:transparent; color:#e8c879; }
+.b-logo-sub{ margin-top:6px; font-size:12px; letter-spacing:8px; padding-left:8px; color:#d8b96a; font-weight:700; }
+
+/* intro：左右立绘拱卫中间 Logo */
+.b-hero-stage{ position:relative; display:flex; align-items:flex-end; justify-content:center;
+  height:250px; margin:-6px -12px 4px; overflow:visible; padding-top:74px; box-sizing:border-box; }
+.b-hero{ position:relative; object-fit:contain; object-position:bottom; pointer-events:none;
+  filter:drop-shadow(0 12px 22px rgba(0,0,0,.5)); }
+.b-hero-left,.b-hero-right{ height:176px; width:auto; }
+.b-hero-left{ margin-right:-6px; transform:scaleX(-1); }
+.b-hero-right{ margin-left:-6px; }
+.b-hero-stage .b-logo{ position:absolute; top:0; left:50%; transform:translateX(-50%); z-index:3; white-space:nowrap; }
+
+.title-card-intro{ width:min(560px,96%) !important; }
+.title-card-intro .title-brand,.title-card-intro .title-divider{ display:none; }
+.title-card-intro .title-lead{ margin:4px 0 14px; font-size:13px; text-align:center; }
+
+/* account：左侧立绘 + 右侧深色表单 */
+.b-account-aside{ position:absolute; left:0; bottom:0; width:104px; height:calc(100% - 4px);
+  pointer-events:none; overflow:hidden; border-radius:18px 0 0 18px; z-index:1;
+  -webkit-mask-image:linear-gradient(90deg,#000 55%,transparent 100%); mask-image:linear-gradient(90deg,#000 55%,transparent 100%); }
+.b-hero-aside{ height:96%; width:auto; max-width:none; object-fit:contain; object-position:bottom left;
+  filter:drop-shadow(6px 10px 18px rgba(0,0,0,.5)); }
+.title-card-account{ width:min(470px,95%) !important; margin-left:0; }
+.title-card-account .account-head,.title-card-account .account-form,.title-card-account .title-actions-row{ position:relative; z-index:2; }
+.title-card-account .account-form{ padding-left:88px; }
+.title-card-account .account-head{ padding-left:88px; }
+.title-card-account .account-form .bigbtn,.title-card-account .account-form .login-input{ margin-left:0; }
+.title-emblem{ background:linear-gradient(145deg,#d8b96a,#a6782e) !important; color:#fff8e8 !important;
+  box-shadow:0 8px 20px rgba(168,120,46,.4) !important; border-radius:12px !important; }
+.bigbtn{ background:rgba(255,255,255,.08) !important; border:1px solid rgba(216,185,106,.4) !important;
+  border-radius:12px !important; color:#f4ecdb !important; }
+.bigbtn:hover{ border-color:#d8b96a !important; background:rgba(216,185,106,.14) !important; }
+.bigbtn.primary{ background:linear-gradient(160deg,#e0c074,#b98a3c) !important; border:1px solid #f0d894 !important;
+  color:#2a2013 !important; font-weight:800 !important; box-shadow:0 8px 20px rgba(185,138,60,.3) !important; }
+.bigbtn.primary:hover{ filter:brightness(1.08); }
+.login-input{ background:rgba(255,255,255,.1) !important; border:1px solid rgba(216,185,106,.32) !important;
+  color:#f6eeda !important; }
+.login-input::placeholder{ color:#b9ab90; }
+.login-input:focus{ border-color:#d8b96a !important; box-shadow:0 0 0 3px rgba(216,185,106,.18) !important; }
+.account-mode{ background:rgba(0,0,0,.2) !important; border:1px solid rgba(216,185,106,.25) !important; }
+.account-mode .bigbtn.selected{ background:rgba(216,185,106,.2) !important; color:#f6e9c8 !important; }
+.title-error{ color:#ffc4b0 !important; }
+
+/* select/create：立绘放大为角色卡主视觉 */
+.title-card-select,.title-card-create{ background:linear-gradient(150deg,rgba(24,34,52,.9),rgba(16,24,40,.94)) !important; }
+.select-badge{ background:linear-gradient(145deg,#d8b96a,#a6782e) !important; }
+.role-count{ background:rgba(216,185,106,.16) !important; color:#e8c879 !important; }
+.char-card{ background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.03)) !important;
+  border:1px solid rgba(216,185,106,.32) !important; }
+.char-card:hover{ border-color:#d8b96a !important; }
+.char-avatar{ height:126px !important; width:112px; flex:none; background:radial-gradient(circle at 50% 78%,rgba(216,185,106,.22),rgba(0,0,0,.28)) !important; overflow:hidden; border-radius:12px; }
+.char-avatar img,.char-hero{ width:auto !important; height:122px !important; max-width:100%; object-fit:contain; object-position:bottom; }
+.char-order{ background:rgba(185,138,60,.85) !important; }
+.char-del{ background:rgba(255,255,255,.06) !important; border:1px solid rgba(216,185,106,.35) !important; color:#e8c8b8 !important; }
+.char-del:hover{ color:#ff9c86 !important; border-color:#ff9c86 !important; }
+.role-preview-panel{ background:radial-gradient(circle at 50% 70%,rgba(216,185,106,.14),rgba(0,0,0,.25)) !important;
+  border:1px solid rgba(216,185,106,.3) !important; }
+.preview-halo{ background:radial-gradient(circle,rgba(216,185,106,.2) 32%,transparent 72%) !important; }
+.preview-halo img{ height:120px !important; }
+.preview-caption{ color:#e8c879 !important; }
+.gender-pick .bigbtn.selected{ background:linear-gradient(135deg,#e0c074,#b98a3c) !important; color:#2a2013 !important; border-color:#f0d894 !important; }
+
+@media (max-width:560px){
+  .b-logo-main{ font-size:38px; letter-spacing:6px; }
+  .b-logo-sub{ font-size:10px; letter-spacing:5px; }
+  .b-hero-stage{ height:186px; padding-top:58px; }
+  .b-hero-left,.b-hero-right{ height:126px; }
+  .title-card-intro{ width:96% !important; }
+  .b-account-aside{ display:none; }
+  .title-card-account{ margin-left:0; }
+  .char-avatar img,.char-hero{ height:80px !important; }
+}
+
+/* ==========================================================================
+ * 视觉 4.0 · 主页二次元角色主视觉 Hub（B 方案）
+ * 保留 .scene-spot / data-key / spotEnter 动画契约以兼容视觉 E2E。
+ * ========================================================================== */
+.home-scene-b{ background-position:center 42% !important; }
+.home-scene-b .scene-sky-fade{ background:linear-gradient(180deg,rgba(14,20,34,.34),transparent) !important; }
+.home-scene-b .scene-ground-fade{ background:linear-gradient(0deg,rgba(14,20,34,.42),transparent) !important; }
+
+/* 左侧角色主视觉 */
+.b-hero-zone{ position:absolute; left:2%; bottom:0; width:42%; height:88%; z-index:4; pointer-events:none; }
+.b-hero-glow{ position:absolute; left:50%; bottom:6%; width:78%; height:66%; transform:translateX(-50%);
+  background:radial-gradient(ellipse at 50% 78%,rgba(216,185,106,.28),rgba(216,185,106,.06) 55%,transparent 72%); }
+.b-home-hero{ position:absolute; left:50%; bottom:2%; height:100%; width:auto; max-width:none; transform:translateX(-50%);
+  object-fit:contain; object-position:bottom; filter:drop-shadow(0 18px 34px rgba(0,0,0,.55)); }
+.b-home-companion{ position:absolute; right:6%; bottom:4%; width:96px; height:96px; object-fit:contain;
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.5)); animation:companionBob 3.2s ease-in-out infinite; }
+@keyframes companionBob{ 0%,100%{ transform:translateY(0) rotate(-3deg); } 50%{ transform:translateY(-8px) rotate(3deg); } }
+.b-hero-name{ position:absolute; left:50%; bottom:2%; transform:translateX(-50%); text-align:center;
+  padding:6px 18px; border-radius:12px; background:rgba(16,24,40,.7); border:1px solid rgba(216,185,106,.5);
+  backdrop-filter:blur(8px); white-space:nowrap; }
+.b-hero-name b{ display:block; font-size:16px; color:#f6e9c8; letter-spacing:2px; text-shadow:0 2px 8px rgba(0,0,0,.5); }
+.b-hero-name span{ font-size:11px; color:#d8b96a; }
+
+/* 顶部目标条 */
+.b-hub-objective{ position:absolute; top:2.5%; left:50%; transform:translateX(-50%); z-index:6;
+  display:flex; align-items:center; gap:10px; padding:7px 16px; border-radius:14px;
+  background:linear-gradient(100deg,rgba(20,30,48,.86),rgba(30,42,62,.86)); border:1px solid rgba(216,185,106,.45);
+  box-shadow:0 8px 22px rgba(0,0,0,.35); backdrop-filter:blur(10px); white-space:nowrap; }
+.b-obj-tag{ font-size:11px; font-weight:800; color:#2a2013; background:linear-gradient(135deg,#e8c879,#b98a3c);
+  padding:2px 9px; border-radius:8px; }
+.b-obj-text{ font-size:13px; color:#f4ecdb; letter-spacing:1px; }
+.b-obj-badge{ font-size:11px; color:#ffe0a0; background:rgba(216,185,106,.16); padding:2px 9px; border-radius:8px; }
+
+/* 右侧玻璃拟态功能面板 */
+.b-hub-panel{ position:absolute; right:2.5%; top:50%; transform:translateY(-50%); z-index:6;
+  width:min(340px,44%); max-height:88%; overflow:hidden; padding:16px 16px 18px; border-radius:18px;
+  background:linear-gradient(150deg,rgba(24,34,52,.82),rgba(16,24,40,.9)); border:1.5px solid rgba(216,185,106,.5);
+  box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.06); backdrop-filter:blur(12px); }
+.b-hub-title{ font-size:18px; font-weight:900; letter-spacing:3px; color:#f6e9c8; text-align:center;
+  padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid rgba(216,185,106,.3); }
+.b-hub-title span{ font-size:11px; font-weight:500; letter-spacing:2px; color:#d8b96a; margin-left:6px; }
+.b-spot-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+/* scene-spot 从场景漂浮热点改为面板内卡片（保留 class/data-key/spotEnter 契约） */
+.home-scene-b .scene-spot{ position:relative !important; left:auto !important; top:auto !important; right:auto !important; bottom:auto !important;
+  transform:none !important; display:flex; align-items:center; gap:8px; width:100%; min-height:58px; padding:9px 10px;
+  background:linear-gradient(140deg,rgba(255,255,255,.09),rgba(255,255,255,.03)) !important;
+  border:1px solid rgba(216,185,106,.35) !important; border-radius:12px; text-align:left; cursor:pointer; }
+.home-scene-b .scene-spot:hover,.home-scene-b .scene-spot.active{ border-color:#d8b96a !important;
+  background:linear-gradient(140deg,rgba(216,185,106,.2),rgba(216,185,106,.06)) !important; }
+.home-scene-b .spot-ring{ display:none; }
+.home-scene-b .spot-icon{ flex:none; width:36px; height:36px; border-radius:10px; background:rgba(216,185,106,.16) !important;
+  border:1px solid rgba(216,185,106,.4) !important; box-shadow:none !important; }
+.home-scene-b .spot-icon::before{ display:none; }
+.home-scene-b .spot-glyph{ color:#f0d894 !important; font-size:16px !important; }
+.home-scene-b .spot-label{ margin:0; padding:0; background:none !important; border:0 !important;
+  color:#f4ecdb !important; font-size:13px !important; font-weight:700; white-space:nowrap; }
+.home-scene-b .scene-spot.primary{ background:linear-gradient(140deg,rgba(216,185,106,.28),rgba(185,138,60,.14)) !important;
+  border-color:#e8c879 !important; }
+.home-scene-b .scene-spot.primary .spot-icon{ background:rgba(216,185,106,.3) !important; }
+.home-scene-b .scene-spot.primary .spot-label{ color:#fff6dc !important; }
+.home-scene-b .spot-tip{ display:none; }
+.home-scene-b .scene-spot .quest-dot{ top:-2px; right:-2px; }
+@keyframes spotEnter{ 0%{ opacity:0; transform:translateY(14px) scale(.92); } 100%{ opacity:1; transform:none; } }
+
+@media (max-width:760px){
+  .b-hero-zone{ left:-6%; width:60%; height:66%; bottom:-2%; }
+  .b-home-hero{ height:100%; }
+  .b-home-companion{ width:66px; height:66px; right:2%; }
+  .b-hero-name{ bottom:0; padding:4px 12px; }
+  .b-hero-name b{ font-size:13px; }
+  .b-hub-panel{ right:2%; top:auto; bottom:2%; transform:none; width:56%; max-height:60%; padding:12px; }
+  .b-hub-title{ font-size:14px; padding-bottom:8px; margin-bottom:8px; }
+  .b-spot-grid{ grid-template-columns:1fr; gap:6px; }
+  .home-scene-b .scene-spot{ min-height:40px; padding:5px 8px; }
+  .home-scene-b .spot-icon{ width:28px; height:28px; }
+  .b-hub-objective{ top:1.5%; padding:5px 10px; gap:6px; }
+  .b-obj-text{ font-size:11px; }
+}
+
+/* ==========================================================================
+ * 视觉 4.0 · 立绘小头像裁切（对话/名片/选宠）
+ * 全身透明底立绘用 object-fit:cover + object-position 取头肩特写。
+ * ========================================================================== */
+.trainer-portrait,.dialog-portrait{ object-fit:contain !important; object-position:center !important;
+  border-radius:12px !important; background:radial-gradient(circle at 50% 40%,rgba(216,185,106,.2),rgba(16,24,40,.35)) !important; }
+
+/* ==========================================================================
+ * 视觉 4.0 · 立绘小头像裁切（对话/名片/选宠）
+ * 全身透明底立绘用 object-fit:cover + object-position 取头肩特写。
+ * ========================================================================== */
+.trainer-portrait,.dialog-portrait{ object-fit:contain !important; object-position:center !important;
+  border-radius:12px !important; background:radial-gradient(circle at 50% 40%,rgba(216,185,106,.2),rgba(16,24,40,.35)) !important; }

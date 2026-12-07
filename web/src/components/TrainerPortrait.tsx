@@ -2,9 +2,10 @@ import React from 'react';
 import type { Gender } from '@shared/types';
 import { ART } from '../game/config';
 
-/** 二次元训练师默认立绘（无球男主 v2 / 女主），用于标题/对话/选宠/名片 */
+/** 视觉4.0 二次元主视觉半身头像（透明底头肩特写），用于对话/选宠/名片。
+ *  全身立绘见 trainerMaleB/trainerFemaleB，仅用于登录/主页大视觉。 */
 export function portraitOf(gender: Gender): string {
-  return gender === 'female' ? ART.trainerFemaleAnime : ART.trainerMaleAnime;
+  return gender === 'female' ? ART.trainerFemaleBPortrait : ART.trainerMaleBPortrait;
 }
 
 export default function TrainerPortrait({ gender, size = 96, className = '', title }: {

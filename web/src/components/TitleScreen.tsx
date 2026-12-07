@@ -40,6 +40,11 @@ export default function TitleScreen({ characters, account, onAccountSubmit, onPi
 
   const avatar = (g: Gender) => g === 'male' ? ART.trainerMaleAnime : ART.trainerFemaleAnime;
   const portrait = (g: Gender, cls = '') => <img className={cls} src={avatar(g)} alt="训练师" />;
+  // 视觉4.0：二次元主视觉全身立绘（透明底）
+  const hero = (g: Gender, cls = '') => <img className={cls}
+    src={g === 'male' ? ART.trainerMaleB : ART.trainerFemaleB} alt={g === 'male' ? '男训练师' : '女训练师'} draggable={false} />;
+  const logo = <div className="b-logo"><span className="b-logo-main">精灵物语</span>
+    <span className="b-logo-sub">SPIRIT TALES</span></div>;
   const genderButtons = () => (
     <div className="gender-pick">
       {(['male', 'female'] as Gender[]).map(g => (
@@ -75,6 +80,11 @@ export default function TitleScreen({ characters, account, onAccountSubmit, onPi
     <div className="overlay center title-screen">
       <div className={'title-card title-card-' + view + (view === 'select' ? ' title-card-wide' : '')}>
         {view === 'intro' && <>
+          <div className="b-hero-stage">
+            {hero('male', 'b-hero b-hero-left')}
+            {logo}
+            {hero('female', 'b-hero b-hero-right')}
+          </div>
           <div className="title-brand">
             <div className="title-emblem">灵</div>
             <div className="title-brand-text">
@@ -91,6 +101,7 @@ export default function TitleScreen({ characters, account, onAccountSubmit, onPi
         </>}
 
         {view === 'account' && <>
+          <div className="b-account-aside">{hero('female', 'b-hero b-hero-aside')}</div>
           <div className="account-head">
             <div className="title-emblem small">灵</div>
             <div className="account-head-text">
@@ -135,7 +146,7 @@ export default function TitleScreen({ characters, account, onAccountSubmit, onPi
             {characters.map((c, i) => (
               <div key={c.name} className="char-card">
                 <div className="char-card-top">
-                  <div className="char-avatar">{portrait(c.gender)}</div>
+                  <div className="char-avatar">{hero(c.gender, 'char-hero')}</div>
                   <div className="char-meta">
                     <span className="char-order">No.{String(i + 1).padStart(2, '0')}</span>
                     <b>{c.name}</b>
@@ -177,7 +188,7 @@ export default function TitleScreen({ characters, account, onAccountSubmit, onPi
           </div>
           <div className="role-create-grid">
             <div className="role-preview-panel">
-              <div className="preview-halo">{portrait(gender)}</div>
+              <div className="preview-halo">{hero(gender, 'char-hero')}</div>
               <div className="preview-caption">训练师形象预览</div>
               <div className="preview-account">账号：{account?.username || '当前账号'}</div>
             </div>
@@ -197,7 +208,7 @@ export default function TitleScreen({ characters, account, onAccountSubmit, onPi
         </>}
 
         {view === 'gender' && <>
-          <div className="trainer-preview">{portrait(gender)}</div>
+          <div className="trainer-preview">{hero(gender, 'char-hero')}</div>
           <h1>选择形象</h1>
           <p className="tagline">{name.trim()}</p>
           <div className="title-actions" style={{ width: 260 }}>

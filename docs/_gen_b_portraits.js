@@ -1,0 +1,7 @@
+/* 生成B方案半身头像（对话/名片/选宠小尺寸用），走Agnes流程，输出到docs预览 */
+const path=require('path');const {generate,download}=require('./_agnes_dual');
+const TASKS=[
+ {file:'b_portrait_male.png',prompt:'Close-up bust portrait of a young male anime trainer, head and shoulders, warm brown spiky hair, bright brown eyes, gentle confident smile, wearing blue hooded jacket and green neckerchief over cream shirt. Polished modern anime game art style, soft cel shading, clean linework, centered composition, upper body only. Pure white background, no text, no watermark, single character.'},
+ {file:'b_portrait_female.png',prompt:'Close-up bust portrait of a young female anime trainer, head and shoulders, long wavy chestnut hair with light blue ribbon, warm brown eyes, cheerful gentle smile, wearing green vest over cream blouse. Polished modern anime game art style, soft cel shading, clean linework, centered composition, upper body only. Pure white background, no text, no watermark, single character.'}
+];
+(async()=>{const results=await Promise.all(TASKS.map(async t=>{const dest=path.join(__dirname,t.file);try{let url;try{const r=await generate(t.prompt,{line:'cn',size:'1024x1024'});url=r.url;}catch(e){const r=await generate(t.prompt,{line:'auto',size:'1024x1024'});url=r.url;}await download(url,dest);console.log('OK',t.file);return t.file;}catch(e){console.log('FAIL',t.file,e.message);return null;}}));console.log('DONE',results.filter(Boolean).length+'/2');})();

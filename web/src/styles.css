@@ -1900,7 +1900,7 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 .battle-msgbox::before{ background:#5bb0e8 !important; }
 .msg-avatar{ background:#ffffff !important; border-color:#5bb0e8 !important; }
 .battle-skillbar{ background:linear-gradient(180deg,#ffffff,#f0f9ef) !important; border:1.5px solid #7ec8a0 !important; border-radius:14px !important; }
-.skillbar-title{ color:#3a8b5a !important; font-family:var(--font-story) !important; }
+.skillbar-title{ color:#fff !important; font-family:var(--font-story) !important; }
 .battle-skillbar .skill-btn{ background:linear-gradient(180deg,#ffffff,#f6fbf7) !important; border-color:#cfe6d2 !important; border-radius:11px !important; }
 .skill-main{ color:#34405a !important; font-family:var(--font-story) !important; }
 .skill-nums em{ color:#7b8a9c !important; }
@@ -2508,3 +2508,84 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
  * ========================================================================== */
 .trainer-portrait,.dialog-portrait{ object-fit:contain !important; object-position:center !important;
   border-radius:12px !important; background:radial-gradient(circle at 50% 40%,rgba(216,185,106,.2),rgba(16,24,40,.35)) !important; }
+
+/* ==========================================================================
+ * 视觉 6.1 · 战斗技能按钮重排版（防溢出）+ 标题配色
+ * --------------------------------------------------------------------------
+ * 问题：技能按钮内「威力 + PP + 命中率」挤在一行，内容宽超可视区被裁切
+ *       （scrollW 136 > clientW 125），命中率末位字符溢出框外。
+ * 方案：三行分区，各自不换行、各自可省略，任何长度都不溢出
+ *       ① 属性徽标 + 技能名（省略号） + 状态图标
+ *       ② 威力徽章 + PP 次数 + 命中率（纯百分比，说明见 title/表头）
+ *       ③ 克制效果小徽章（可选）
+ * ========================================================================== */
+.battle-skillbar .skill-btn{ gap:4px !important; }
+/* 技能格列数跟随实际技能数：2 个技能就 2 等分，4 个就 4 等分，不留半排空白 */
+.skillbar-grid{ grid-template-columns:repeat(var(--cols,4),minmax(0,1fr)) !important; }
+
+/* ① 技能名行 */
+.skill-main{ display:flex !important; align-items:center !important; gap:5px !important;
+  min-width:0 !important; white-space:nowrap !important; }
+.skill-main .skill-type-dot{ flex:none !important; }
+.skill-main .skill-name{ flex:1 1 auto !important; min-width:0 !important;
+  overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+.skill-main .skill-status-tag{ flex:none !important; margin-left:auto !important; }
+
+/* ② 数值行：威力 | PP | 命中率，左对齐成组，命中率贴右，三者都不可换行 */
+.skill-nums{ display:flex !important; align-items:center !important; justify-content:flex-start !important;
+  gap:5px !important; min-width:0 !important; }
+.skill-nums b{ flex:none !important; }
+.skill-nums em{ flex:0 1 auto !important; min-width:0 !important; white-space:nowrap !important;
+  overflow:hidden !important; text-overflow:ellipsis !important; }
+.skill-nums .skill-acc{ flex:none !important; margin-left:auto !important;
+  font-size:9px !important; letter-spacing:0 !important;
+  padding:1px 4px !important; line-height:1.5 !important; }
+
+/* ③ 克制效果徽章：不参与撑宽，超长省略 */
+.skill-eff{ align-self:flex-start !important; max-width:100% !important;
+  overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+
+/* 标题胶囊：蓝紫渐变 + 白字，与面板协调、对比清晰 */
+.skillbar-title{ color:#fff !important;
+  background:linear-gradient(135deg,#6c80df,#4255b4) !important;
+  box-shadow:0 2px 6px rgba(66,85,180,.3),inset 0 1px 0 rgba(255,255,255,.35) !important; }
+
+/* 窄屏（2 列技能格）：整体字号收紧，命中率仍是纯百分比，绝不换行 */
+@media (max-width:640px){
+  .skill-main{ font-size:12px !important; gap:3px !important; }
+  .skill-nums{ gap:3px !important; }
+  .skill-nums em{ font-size:9px !important; }
+  .skill-nums .skill-acc{ font-size:8.5px !important; padding:0 3px !important; }
+}
+
+/* ==========================================================================
+ * 视觉 6.2 · 战斗状态栏：去掉右上角精灵球图案 + 右下角队伍剩余精灵球
+ * --------------------------------------------------------------------------
+ * ① 原「半圆精灵球」是 .battle-info::after 伪元素（含 BOSS 金色变体），
+ *    与右下角新的队伍球重复表达，统一移除。
+ * ② 右下角队伍球：数量 = 实际队伍数（满队 6 / 不足按实际），
+ *    倒下的精灵变灰，当前出战高亮描边。数据直接取 save.team，实时刷新。
+ * ========================================================================== */
+.battle-info::after,
+.battle-info.is-boss::after{ content:none !important; display:none !important; }
+
+/* 状态徽章可压缩，给队伍球让出空间（超长时省略，不撑破信息框） */
+.battle-left .battle-info .hp-foot .status-badge{ flex:0 1 auto !important; min-width:0 !important;
+  overflow:hidden !important; text-overflow:ellipsis !important; white-space:nowrap !important; }
+
+/* 队伍球独占信息框最底部一行，右对齐（右下角），不与血量/状态徽章抢空间 */
+.hp-balls{ display:flex; justify-content:flex-end; align-items:center; margin-top:3px; min-height:8px; }
+.team-balls{ display:inline-flex; align-items:center; gap:2.5px; flex:none; line-height:1; }
+.tb{ width:8px; height:8px; border-radius:50%; flex:none; display:block;
+  background:linear-gradient(180deg,var(--tb-color,#e05b5b) 0 44%,#2b3450 44% 58%,#f8faff 58% 100%);
+  box-shadow:0 0 0 1px rgba(30,40,70,.3),inset 0 1px 1px rgba(255,255,255,.55); }
+.tb-current{ box-shadow:0 0 0 1.5px #ffd76a,0 0 5px rgba(255,200,60,.8),inset 0 1px 1px rgba(255,255,255,.55); }
+/* 倒下的精灵：整球转灰（去掉属性色），灰度更深，和存活球一眼可分 */
+.tb-down{
+  background:linear-gradient(180deg,#b4bcc9 0 44%,#525a68 44% 58%,#dde2ea 58% 100%);
+  box-shadow:0 0 0 1px rgba(30,40,70,.34); }
+
+@media (max-width:640px){
+  .team-balls{ gap:1.5px; }
+  .tb{ width:6.5px; height:6.5px; }
+}

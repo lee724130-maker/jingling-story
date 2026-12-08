@@ -117,7 +117,12 @@ const get = (route, token) => request('GET', route, undefined, token);
     check('旧版本提交被拒（多设备冲突码 2001）', stale.code === 2001, { code: stale.code, message: stale.message });
     check('冲突响应带回服务器权威存档版本', stale.data?.version === 1, stale.data?.version);
     const afterStale = await get('/api/player/save', token);
-    check('冲突后权威存档未被旧设备覆盖', canonical(afterStale.data.data) === canonical(data));
+    // 服务端 ensureSaveShape 会在读取时补齐后加的模块（daily/arena/eggs，且 date 随当天变化），
+    // 这些属于服务端派生字段，比较权威存档内容时剔除，避免夹具随版本迭代失真。
+    const stripDerived = v => { const c = JSON.parse(JSON.stringify(v)); delete c.daily; delete c.arena; delete c.eggs; return c; };
+    check('冲突后权威存档未被旧设备覆盖',
+      canonical(stripDerived(afterStale.data.data)) === canonical(stripDerived(data)),
+      { profileName: afterStale.data.data?.profile?.name });
 
     // 4) 并发同版本：原子条件写入只允许一个成功
     const a = JSON.parse(JSON.stringify(data)); a.profile = { ...a.profile, name: 'device-A' };

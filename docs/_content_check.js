@@ -1073,5 +1073,20 @@ check('战斗精灵去圆框白底、融入场景',
   && /\.fighter-art\{[^}]*background-color:transparent/.test(read('web/src/styles.css'))
   && /\.fighter-platform\{[^}]*radial-gradient/.test(read('web/src/styles.css')));
 
+/* ===== 视觉 6.2 · 战斗技能按钮重排版 + 状态栏队伍精灵球 ===== */
+check('技能按钮三行分区排版（防溢出）',
+  /\.skill-main \.skill-name\{[^}]*text-overflow:ellipsis/.test(read('web/src/styles.css'))
+  && /\.skill-nums \.skill-acc\{[^}]*flex:none/.test(read('web/src/styles.css'))
+  && /\.skill-eff\{[^}]*text-overflow:ellipsis/.test(read('web/src/styles.css'))
+  && /--cols/.test(battleUxSrc));
+check('技能栏标题为白字蓝紫胶囊（与面板协调）',
+  /\.skillbar-title\{ color:#fff !important/.test(read('web/src/styles.css'))
+  && !/\.skillbar-title\{ color:#3a8b5a/.test(read('web/src/styles.css')));
+check('状态栏移除精灵球伪元素 + 右下角队伍球',
+  /\.battle-info::after,\s*\n\.battle-info\.is-boss::after\{ content:none/.test(read('web/src/styles.css'))
+  && /function TeamBalls\(/.test(battleUxSrc)
+  && /team=\{save\.team\} currentId=\{ally\.id\}/.test(battleUxSrc)
+  && /tb-down/.test(battleUxSrc));
+
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

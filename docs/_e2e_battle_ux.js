@@ -47,7 +47,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   // ---- 1) 技能卡命中率 ----
   const accTexts = await page.$$eval('.skill-acc', els => els.map(e => e.textContent || ''));
   const skillCount = await page.$$eval('.skillbar-grid .skill-btn', els => els.length);
-  check('技能卡均显示命中率', accTexts.length === skillCount && skillCount > 0 && accTexts.every(t => /命中\d+%|必中/.test(t)), { accTexts, skillCount });
+  check('技能卡均显示命中率', accTexts.length === skillCount && skillCount > 0 && accTexts.every(t => /必中|^\s*\d+%\s*$/.test(t)), { accTexts, skillCount });
   const title = await page.$eval('.skill-btn', e => e.getAttribute('title') || '');
   check('技能提示含命中率说明', /命中 \d+%/.test(title), title);
 
@@ -107,7 +107,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     accs: [...document.querySelectorAll('.skill-acc')].map(e => e.textContent),
   }));
   check('命中后落空计数清零', afterHit.streak === 0, afterHit);
-  check('技能卡恢复命中率显示', afterHit.accs.some(t => /命中\d+%/.test(t)), afterHit.accs);
+  check('技能卡恢复命中率显示', afterHit.accs.some(t => /^\s*\d+%\s*$/.test(t)), afterHit.accs);
 
   // ---- 5) 跳过本回合演出 ----
   await page.evaluate(() => { window.__game.toggleFxSpeed(); });

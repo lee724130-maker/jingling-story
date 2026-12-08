@@ -14,8 +14,28 @@ const ENERGY_ORDER = ['energy_small', 'energy_medium', 'energy_large'];
 const CURE_ORDER = ['cure_poison', 'cure_paralysis', 'cure_sleep'];
 const owned = (save: SaveData, ids: string[]) => ids.reduce((n, id) => n + (save.bag[id] || 0), 0);
 
-/** 战斗信息框：属性色顶条 + 右上精灵球角标 + 血量语义色条 */
-function InfoBox({ m, side, boss }: { m: Monster; side: 'enemy' | 'ally'; boss?: BattleView['boss'] }) {
+/** 队伍精灵球：按实际队伍数量渲染，倒下变灰、当前出战高亮。
+ *  - 我方：save.team（满队 6 只，不足 6 只就只显示实际数量）
+ *  - 敌方：本作战斗为单只出战，按实际敌人数渲染（1 只）
+ *  直接读取队员对象，战斗中的掉血/倒下会实时反映为灰色球。 */
+function TeamBalls({ team, currentId, side }: { team: Monster[]; currentId?: string; side: 'enemy' | 'ally' }) {
+  if (!team || !team.length) return null;
+  const down = team.filter(m => m.hp <= 0).length;
+  const label = `队伍 ${team.length} 只 · 剩余 ${team.length - down} 只`;
+  return <span className={'team-balls team-balls-' + side} title={label} aria-label={label}>
+    {team.map((m, i) => {
+      const alive = m.hp > 0;
+      const type = TYPES[MONSTERS[m.species].type];
+      return <i key={m.id || i}
+        className={'tb' + (alive ? '' : ' tb-down') + (currentId && m.id === currentId ? ' tb-current' : '')}
+        style={{ ['--tb-color' as any]: type.color }}
+        title={`${MONSTERS[m.species].name} · ${alive ? `${Math.max(0, m.hp)}/${m.maxHp}` : '已倒下'}`} />;
+    })}
+  </span>;
+}
+
+/** 战斗信息框：属性色顶条 + 血量语义色条 + 右下角队伍精灵球 */
+function InfoBox({ m, side, boss, team, currentId }: { m: Monster; side: 'enemy' | 'ally'; boss?: BattleView['boss']; team?: Monster[]; currentId?: string }) {
   const def = MONSTERS[m.species];
   const type = TYPES[def.type];
   const ability = ABILITIES[monsterAbility(m)];
@@ -37,6 +57,7 @@ function InfoBox({ m, side, boss }: { m: Monster; side: 'enemy' | 'ally'; boss?:
         {STATUS_DEFS[m.status].icon} {STATUS_DEFS[m.status].name} {m.statusTurns || 0}
       </span>}
     </div>
+    {team && team.length > 0 && <div className="hp-balls"><TeamBalls team={team} currentId={currentId} side={side} /></div>}
   </div>;
 }
 
@@ -314,8 +335,8 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, 
             </div>
             <DamageFloat battle={battle} />
             <MissFloat battle={battle} />
-            <InfoBox m={enemy} side="enemy" boss={battle.boss} />
-            <InfoBox m={ally} side="ally" />
+            <InfoBox m={enemy} side="enemy" boss={battle.boss} team={[enemy]} />
+            <InfoBox m={ally} side="ally" team={save.team} currentId={ally.id} />
           </div>
           <div className="battle-msgbox">
             {battle.allyMissStreak >= 2 && <span className="pity-hint">连续落空 2 次 · 下一击必中</span>}
@@ -336,7 +357,7 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, 
                 <button className="fx-skip-btn" onClick={onSkipFx} title="跳过当前回合演出">跳过</button>
               </span>
             </div>
-            <div className="skillbar-grid">
+            <div className="skillbar-grid" style={{ ['--cols' as any]: Math.max(1, ally.skills.length) }}>
               {ally.skills.map((sid, i) => {
                 const sk = SKILLS[sid];
                 const t = TYPES[sk.type];
@@ -356,8 +377,8 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, 
                   disabled={empty} title={empty ? `${sk.name} 次数已用尽，使用精力草补充` :
                     `${sk.name}：威力 ${sk.power || '-'}，命中 ${acc}%${guaranteed ? '（保底必中）' : ''}，剩余 ${cur}/${max}${eff ? `，对 ${MONSTERS[enemy.species].name} ${eff}` : ''}${sk.status ? `，${Math.round((sk.statusRate || 0) * 100)}% 概率造成${STATUS_DEFS[sk.status].name}` : ''}`}
                   onClick={() => onAction('skill', i)}>
-                  <span className="skill-main"><span className="skill-type-dot" data-type={t.name} />{sk.name}{statusTag && <i className="skill-status-tag">{statusTag}</i>}</span>
-                  <span className="skill-nums"><b>{sk.kind === 'heal' ? '回复' : sk.power}</b><em>PP {cur}/{max}</em><i className={'skill-acc' + (guaranteed ? ' acc-guaranteed' : '')}>{guaranteed ? '必中' : `命中${acc}%`}</i></span>
+                  <span className="skill-main"><span className="skill-type-dot" data-type={t.name} /><span className="skill-name">{sk.name}</span>{statusTag && <i className="skill-status-tag">{statusTag}</i>}</span>
+                  <span className="skill-nums"><b>{sk.kind === 'heal' ? '回复' : sk.power}</b><em>PP {cur}/{max}</em><i className={'skill-acc' + (guaranteed ? ' acc-guaranteed' : '')} title={`命中率 ${acc}%`}>{guaranteed ? '必中' : `${acc}%`}</i></span>
                   {eff && <span className={'skill-eff' + effCls}>{eff} ×{Number(mult.toFixed(2))}</span>}
                 </button>;
               })}

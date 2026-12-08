@@ -30,7 +30,8 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
     const img = document.querySelector('.preview-halo img') || document.querySelector('.trainer-preview img');
     return img ? { src: img.getAttribute('src'), w: img.naturalWidth, complete: img.complete } : null;
   });
-  check('新建角色页显示晴空绘本男主立绘', titlePortrait && titlePortrait.src.includes('trainer_male_sky.png'), titlePortrait);
+  // 阶段 4 B 方案后男主立绘统一为 anime_b 版；保留 sky 兼容旧资源命名
+  check('新建角色页显示二次元男主立绘', titlePortrait && /trainer_male_(anime_b|sky)\.png/.test(titlePortrait.src), titlePortrait);
 
   // 2) 切到女主，立绘应切换
   const femaleBtns = await page.$$('.gender-opt');
@@ -40,7 +41,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
     const img = document.querySelector('.preview-halo img') || document.querySelector('.trainer-preview img');
     return img ? img.getAttribute('src') : null;
   });
-  check('切换女生立绘为女主图', femalePortrait && femalePortrait.includes('trainer_female_sky.png'), { femalePortrait });
+  check('切换女生立绘为女主图', femalePortrait && /trainer_female_(anime_b|sky)\.png/.test(femalePortrait), { femalePortrait });
 
   // 3) 用女主进入游戏
   let enters = await page.$$('.bigbtn.primary');
@@ -52,7 +53,7 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond, extra }); conso
     const img = document.querySelector('.dialog-portrait');
     return img ? { src: img.getAttribute('src'), w: img.naturalWidth } : null;
   });
-  check('欢迎对话显示女主头像', dialogPortrait && dialogPortrait.src.includes('trainer_female_sky.png'), dialogPortrait);
+  check('欢迎对话显示女主头像', dialogPortrait && /trainer_female_(b_portrait|sky)\.png/.test(dialogPortrait.src), dialogPortrait);
 
   // 5) 与村长交互打开选宠界面（E2E 直接调引擎回调，无需真的走过去），选宠界面应有训练师立绘
   // 先走完欢迎对话（用点击推进，最可靠）

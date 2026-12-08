@@ -1063,5 +1063,15 @@ check('SPIRIT_CELL 网格布局未变（图集裁切契约）',
   && /\{ cols: 3, rows: 2 \}/.test(gd) && /\{ cols: 3, rows: 3 \}/.test(gd)
   && /33: \[2,0,4\]/.test(gd));
 
+/* ===== 视觉 6.0 · 透明底精灵融入场景（去圆框/白底） ===== */
+check('透明底精灵图集脚本已固化',
+  /function toAlpha/.test(read('docs/_make_spirit_alpha.js'))
+  && /edge.*flood|flood-fill|边缘连通/.test(read('docs/_make_spirit_alpha.js'))
+  && /transparent/.test(read('web/src/components/SpiritArt.tsx')));
+check('战斗精灵去圆框白底、融入场景',
+  /\.fighter-art\{[^}]*border-radius:0/.test(read('web/src/styles.css'))
+  && /\.fighter-art\{[^}]*background-color:transparent/.test(read('web/src/styles.css'))
+  && /\.fighter-platform\{[^}]*radial-gradient/.test(read('web/src/styles.css')));
+
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

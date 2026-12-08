@@ -2146,12 +2146,14 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 /* 状态徽章在紧凑框里也缩小 */
 .battle-left .battle-info .status-badge{ font-size:8px !important; padding:0 3px !important; }
 
-/* ---- 立绘改圆形精灵台：白底图集收入圆形底，成为有意的“出战位”设计 ---- */
-.fighter-art{ border-radius:50% !important; background-color:#ffffff !important;
+/* ---- 视觉6.0：精灵完整融入场景（透明底图集，去圆框/白底） ----
+ *  精灵本体直接立在场景中；保留地面椭圆投影营造落地感，但不再有圆形边框或白底卡片。 */
+.fighter-art{ border-radius:0 !important; background-color:transparent !important;
+  border:0 !important; box-shadow:none !important;
   mix-blend-mode:normal !important;
-  border:2px solid rgba(91,176,232,.65); box-shadow:0 6px 18px rgba(38,44,78,.28),inset 0 0 0 3px rgba(255,255,255,.8);
-  filter:none !important; }
-.fighter-platform{ bottom:-10% !important; width:60% !important; height:10% !important; }
+  filter:drop-shadow(0 10px 12px rgba(20,14,8,.42)) !important; }
+.fighter-platform{ bottom:-2% !important; width:78% !important; height:14% !important;
+  background:radial-gradient(ellipse,rgba(26,18,10,.55),rgba(26,18,10,.18) 45%,rgba(26,18,10,0) 72%) !important; }
 @keyframes fighterCast{ 0%{ transform:translateX(0); } 30%{ transform:translateX(14px) scale(1.08); } 100%{ transform:translateX(0); } }
 @keyframes fighterCastFlip{ 0%{ transform:scaleX(-1) translateX(0); } 30%{ transform:scaleX(-1) translateX(14px) scale(1.08); } 100%{ transform:scaleX(-1) translateX(0); } }
 @keyframes fighterHit{ 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(-8px) rotate(-4deg); filter:brightness(1.4); } 55%{ transform:translateX(6px) rotate(3deg); } }
@@ -2164,9 +2166,9 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 /* 环境 chip 缩到图标优先，避免压住右上敌方立绘 */
 .env-chip-stack{ right:8px !important; top:6px !important; gap:2px !important; opacity:.92; }
 .weather-chip,.terrain-chip{ padding:2px 6px 2px 4px !important; font-size:9px !important; }
-/* 敌方立绘下移到 chip 下方、信息框上方中间地带 */
-.fighter-enemy{ right:4% !important; top:20% !important; }
-.fighter-ally{ left:3% !important; bottom:5% !important; }
+/* 敌方立绘下移到 chip 下方、落在草地透视区（避免站到石柱顶上） */
+.fighter-enemy{ right:6% !important; top:30% !important; }
+.fighter-ally{ left:4% !important; bottom:6% !important; }
 
 /* ==========================================================================
  * 每日任务 · 天空竞技场（内容扩充 2026-12-04）

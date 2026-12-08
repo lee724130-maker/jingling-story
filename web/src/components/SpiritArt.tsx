@@ -16,7 +16,7 @@ export default function SpiritArt({ species, size = 56, className = '' }: { spec
       backgroundImage: `url(${SPIRIT_SHEETS[sheet] || SPIRIT_SHEETS[0]})`,
       backgroundSize: `${layout.cols * 100}% ${layout.rows * 100}%`,
       backgroundPosition: `${posX}% ${posY}%`,
-      backgroundColor: '#f2f7f2'
+      backgroundColor: 'transparent'
     }} />
   );
 }

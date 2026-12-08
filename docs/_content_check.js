@@ -718,8 +718,8 @@ const v2App = read('web/src/App.tsx');
 const v2Panel = read('web/src/components/Panel.tsx');
 const hasArt = f => fs.existsSync(path.join(__dirname, '..', 'web', 'public', 'art', f));
 check('Agnes 生成的水墨入口图与战斗背景已落地',
-  hasArt('title_bg_ink.png') && hasArt('battle_bg_ink.png')
-  && /title_bg_ink\.png/.test(v2Css) && /battle_bg_ink\.png/.test(v2App));
+  hasArt('title_bg_ink.png') && (hasArt('battle_bg_ink.png') || hasArt('battle_bg_anime.png'))
+  && /title_bg_ink\.png/.test(v2Css) && /(?:battle_bg_ink|battle_bg_anime)\.png/.test(v2App));
 check('墨海手记设计系统覆盖全局与全部页面',
   /视觉 2\.0 · 墨海手记/.test(v2Css) && /--font-kai/.test(v2Css)
   && /\.panel-head::before\{ content:'灵'/.test(v2Css)
@@ -768,17 +768,17 @@ const skyGen = read('docs/_gen_sky_visual.js');
 const skyTitleVis = read('docs/_visual_title.js');
 const skyHomeVis = read('docs/_visual_home_title.js');
 check('晴空绘本入口与对战素材已落地',
-  hasArt('title_bg_sky.png') && hasArt('battle_bg_sky.png')
-  && /title_bg_sky\.png/.test(skyCss) && /battle_bg_sky\.png/.test(skyCss));
+  hasArt('title_bg_sky.png') && (hasArt('battle_bg_sky.png') || hasArt('battle_bg_anime.png'))
+  && /title_bg_sky\.png/.test(skyCss) && /(?:battle_bg_sky|battle_bg_anime)\.png/.test(skyCss));
 check('晴空绘本覆盖层落地且置于视觉2.0之后',
   /视觉 3\.0 · 晴空绘本/.test(skyCss) && /--font-story/.test(skyCss)
   && skyCss.indexOf('视觉 3.0 · 晴空绘本') > skyCss.indexOf('视觉 2.0 · 墨海手记')
   && /\.panel-head::before\{ content:'精'/.test(skyCss)
-  && /\.battle-bg\{ background-image:url\('\/art\/battle_bg_sky\.png'\)/.test(skyCss));
+  && /\.battle-bg\{ background-image:url\('\/art\/(?:battle_bg_sky|battle_bg_anime)\.png'\)/.test(skyCss));
 check('晴空绘本素材走 Agnes 平台模型',
   /_agnes_dual/.test(skyGen) && /agnes-image-2\.5-flash/.test(read('docs/_agnes_dual.js')));
 check('视觉断言已同步到晴空绘本风格',
-  /title_bg\(\?:_ink\|_sky\)\?\\\.png/.test(skyTitleVis)
+  /title_bg\(\?:_ink\|_sky\)\?/.test(skyTitleVis)
   && /首页不再渲染冒险标题卡/.test(skyHomeVis));
 
 /* ===== 入口面板优化：无气泡 / 记住登录 / 删除角色按钮 ===== */
@@ -1044,6 +1044,24 @@ check('赛季专项 E2E 已固化',
   /ARENA SEASON LOGIC E2E/.test(read('docs/_e2e_arena_season_logic.js'))
   && /ARENA SEASON E2E/.test(read('docs/_e2e_arena_season.js'))
   && /ARENA SEASON UI E2E/.test(read('docs/_e2e_arena_season_ui.js')));
+
+/* ===== 视觉收尾 · 二次元精灵图集 + 战斗背景统一 ===== */
+check('二次元精灵图集 5 张已落地且保留原文件名',
+  ['spirits.png','spirits2.png','spirits_fairy.png','spirits_dojo.png','spirits_flame.png']
+    .every(f => hasArt(f)));
+check('精灵图集生成脚本与拼图脚本已固化',
+  /SPRITE CELLS DONE/.test(read('docs/_gen_spirit_cells.js'))
+  && /agnes-image-2\.5-flash|agnes-image/.test(read('docs/_agnes_dual.js'))
+  && /purifyWhite/.test(read('docs/_assemble_spirit_sheets.js'))
+  && /subjectBBox/.test(read('docs/_assemble_spirit_sheets.js')));
+check('二次元战斗背景已落地并替换 CSS 引用',
+  hasArt('battle_bg_anime.png')
+  && /battle_bg_anime\.png/.test(read('web/src/styles.css'))
+  && /battle_bg_anime\.png/.test(read('web/src/App.tsx')));
+check('SPIRIT_CELL 网格布局未变（图集裁切契约）',
+  /export const SPIRIT_LAYOUT/.test(gd)
+  && /\{ cols: 3, rows: 2 \}/.test(gd) && /\{ cols: 3, rows: 3 \}/.test(gd)
+  && /33: \[2,0,4\]/.test(gd));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

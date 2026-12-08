@@ -1884,7 +1884,7 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 
 /* ---------- 对战：手绘草地 / 信息框 / 技能表 / 指令栏 ---------- */
 .battle{ background:rgba(223,242,251,.2) !important; }
-.battle-bg{ background-image:url('/art/battle_bg_sky.png') !important; opacity:1 !important; }
+.battle-bg{ background-image:url('/art/battle_bg_anime.png') !important; opacity:1 !important; }
 .battle-bg::after{ background:linear-gradient(180deg,rgba(223,242,251,.32),transparent 40%,rgba(223,242,251,.32)) !important; }
 .battle-scene::before{ background:radial-gradient(ellipse,rgba(255,255,255,.42),rgba(255,255,255,0) 72%) !important; }
 .battle-info{ background:linear-gradient(180deg,#ffffff,#f0f9ef) !important; border:1.5px solid #7ec8a0 !important;

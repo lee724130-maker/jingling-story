@@ -826,19 +826,29 @@ Vite 已配 `/api` 代理到后端 **3001**（端口 3000 被 AI Anime 主项目
 - **素材（Agnes `agnes-image-2.5-flash`，走 `docs/_agnes_dual.js`）**：全身透明底立绘 `trainer_{male,female}_anime_b.png`、半身头像 `trainer_{male,female}_b_portrait.png`（对话/名片/选宠）、伙伴精灵 `companion_fox_b.png`、主页背景 `bg_home_b.png`。去白底用自研 flood-fill 脚本 `docs/_b_remove_bg.js`（pngjs），保留浅色衣物、无白边。生成脚本 `docs/_gen_b_assets.js` / `_gen_b_portraits.js` / `_gen_visual_concepts.js`。
 - **资源接入**：`shared/gamedata.ts` ART 新增 6 个 B 素材字段（旧字段保留兼容）；`TrainerPortrait.portraitOf()` 改指半身头像；`HomePanel` 重构但保留 6 个 `.scene-spot` 的 data-key/`spotEnter` 动画/点击契约；视觉 4.0 覆盖层追加在 `styles.css` 末尾（不覆盖视觉 3.0 中间规则）。
 - **顺带根治既有 bug**：`createCharacter` 未把 gender 落库，导致刷新后 `listCharacters` 恒读默认 male（女角色显示男立绘）。修复：创建角色时预建带正确 gender 的初始存档（保留 `story:need_starter` 不破坏选宠引导），`_e2e_characters` 复验通过。
-- **未纳入本次范围**：精灵图集重绘（B 方案聚焦角色主视觉，且图集裁切坐标被战斗系统依赖）；战斗背景仍为水墨 `battle_bg_ink.png`（若后续要全站统一二次元，可单独排期）。
+- **未纳入本次范围**（已在阶段 5 补齐）：精灵图集重绘、战斗背景统一——见下节。
 - **验收**：内容检查 345/345；B 方案截图 `docs/b_check_{intro,account,select,home}.png`；视觉 E2E `_visual_title` 16/16、`_visual_home_scene` 13/13；全量回归 58 个专项全绿（纯逻辑10/HTTP-UI15/战斗蛋竞技场16/视觉17，含立绘 7/7、布局 48/48、无滚动 54/54、MySQL 21/21）；`npm run build` 通过。
 - **测试同步**：`_visual_title.js` 两处背景图断言由 `title_bg*.png` 改为兼容 `bg_home_b.png`。
 
-## 后续开工建议（2026-12-07 更新）
+## 阶段 5 · 视觉收尾：全站二次元统一（2026-12-08）
 
-> 阶段 3 包1（战斗体验打磨）、包2（内容纵深）、包3（上线准备）全部完成并回归。原「非阻塞技术债」两项已清空。线上技术侧 ready；发布取决于线下资质与真机验收（`docs/上线准备清单.md` 第 2 节）。
+> 用户从断点续作、选定「视觉收尾：统一二次元」方向。补齐阶段 4 未纳入的两项——精灵图集重绘统一规格、战斗背景从水墨草原换成二次元黄昏竞技场。至此全站角色/精灵/场景美术风格完全统一。
+
+- **规格诊断（最高风险点）**：精灵图集共 5 张 27 格，被两套机制同时消费——① `SpiritArt` 用 CSS 百分比裁切（`col/(cols-1)*100%`），只要网格结构一致即对齐；② `spiritCanvas.ts` 用 canvas `naturalWidth/cols` 裁格 + flood-fill 抠纯白底（阈值 >238 中性白），要求纯白背景、精灵居中不越格。因此重绘必须严格保持原图集尺寸（1024×1024 / 1248×832）与网格（3×2 / 3×3 / 3×1）。另发现 `.battle-bg` 在 CSS 用 `!important` 覆盖了 App.tsx 内联背景，实际显示的是 `battle_bg_sky.png` 而非 ink。
+- **重绘方案**：逐只生成 27 张精灵（纯白底、居中、二次元赛璐璐风，保留各自物种识别特征：火狐/水龟/草鹿/雷狐/岩龟/风鸟/妖精三链/岩石王/炎凤链）→ `docs/_assemble_spirit_sheets.js` 程序化拼图（边缘连通 flood-fill 净化白底 + 主体 bbox 等比居中 + 双线性采样），输出 5 张图集严格保持原文件名/尺寸/网格。生成脚本 `docs/_gen_spirit_cells.js`、战斗背景 `docs/_gen_battle_bg.js`，均走 Agnes `agnes-image-2.5-flash` 双站容灾。
+- **素材落地**：`web/public/art/spirits{,_fairy,_dojo,_flame}.png`（新图集覆盖同名文件）+ `battle_bg_anime.png`（黄昏竞技场，中心留白给对战精灵）。`styles.css` 的 `.battle-bg` 与 `App.tsx` 内联背景同步改指新图。原素材已备份，可回滚。
+- **验收**：内容检查 345→**349/349**（新增 4 项视觉收尾断言，历史素材断言改为兼容旧名/新名）；战斗页截图 `docs/_battle_style5.png` 确认新背景+新精灵融合自然、无白框；全量回归 58 个专项全绿 + 14 个受影响专项（精灵/战斗/图鉴/孵蛋）全过；`npm run build` 通过。
+- **测试同步**：`_content_check.js` 4 项历史视觉断言兼容 `battle_bg_anime.png`，新增图集/拼图脚本/新背景/SPIRIT_CELL 契约 4 项断言。
+
+## 后续开工建议（2026-12-08 更新）
+
+> 阶段 3 三包、阶段 4 B 方案视觉重做、阶段 5 视觉收尾全部完成并回归。登录/主页/角色/精灵/战斗美术风格已完全统一为二次元赛璐璐。线上技术侧 ready；发布取决于线下资质与真机验收（`docs/上线准备清单.md` 第 2 节）。
 
 1. **线下发布待办（负责人）**：资质（主体/AppID/版号）、真机登录闭环、JWT 密钥替换、备份定时任务、小游戏 GUI 上架。
 2. **玩法纵深（下一阶段候选）**：每日/每周挑战、天气时段轮换、精灵亲密度互动。
 3. **内容纵深（下一阶段候选）**：第六世代精灵与道馆（新进化链 + 第三道馆 BOSS + 图集素材）。
 
-> 每次改动仍按「回归基线」全量跑一遍，内容检查以 **345/345** 为基线。
+> 每次改动仍按「回归基线」全量跑一遍，内容检查以 **349/349** 为基线。
 
 ## 说明
 

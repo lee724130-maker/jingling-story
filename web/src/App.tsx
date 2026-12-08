@@ -749,7 +749,7 @@ export default function App() {
             <button className="menu-toggle menu-in-frame" onClick={() => setPauseOpen(true)} title="暂停菜单（Esc）" aria-label="打开暂停菜单">☰</button>}
 
           {/* 战斗背景：复用副本 AI 场景图 */}
-          {inBattle && <div className="battle-bg" style={{ backgroundImage: 'url(/art/battle_bg_ink.png)' }} />}
+          {inBattle && <div className="battle-bg" style={{ backgroundImage: 'url(/art/battle_bg_anime.png)' }} />}
 
           {stage === 'loading' && <div className="overlay center"><div className="center-note">正在连接冒险世界……</div></div>}
 

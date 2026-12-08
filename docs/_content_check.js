@@ -180,6 +180,9 @@ check('技能物魔分类与详情展示已接线',
 check('六边形雷达图已渲染',
   /className="stat-radar"/.test(growthPanel) && /radar-area/.test(growthPanel)
   && /\.stat-radar\{/.test(read('web/src/styles.css')));
+check('精灵详情去掉精灵球底座只显示精灵本体',
+  /\.mon-detail-ball\{[^}]*background:none/.test(read('web/src/styles.css'))
+  && /\.mon-detail-ball::after\{ content:none/.test(read('web/src/styles.css')));
 check('速度先手判定存在', /isFaster/.test(growthRules) && /maybeEnemyFirst/.test(growthEngine) && /enemyTurn\(true\)/.test(growthEngine));
 check('升级 maxHp 带 IV/性格', /maxHpFor\(m\.species, m\.level, m\.iv, m\.nature\)/.test(growthRules));
 check('技能机定义 14 种且教会技能', /SKILL_MACHINES/.test(gd) && /isSkillMachineId/.test(gd) && (gd.match(/skill:\s*'(ember|bubble|vine|spark|rockfall|gust|blaze|surge|bolt|heal|thunderstorm|quake|solarflare|fireblade)'/g) || []).length === 14);

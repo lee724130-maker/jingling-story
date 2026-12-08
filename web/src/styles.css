@@ -2589,3 +2589,15 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
   .team-balls{ gap:1.5px; }
   .tb{ width:6.5px; height:6.5px; }
 }
+
+/* 技能数值图例：桌面端显示「威力 · 次数 · 命中率」，让纯百分比徽章自解释；
+ * 窄屏隐藏（技能格只有 2 列时表头空间不够，说明保留在按钮 title 里）。 */
+.skillbar-legend{ font-size:10px; font-weight:700; letter-spacing:.2px;
+  color:#8b96ad; white-space:nowrap; }
+@media (max-width:900px){ .skillbar-legend{ display:none; } }
+
+/* 技能数值图例：桌面端显示「威力 · 次数 · 命中率」，让纯百分比徽章自解释；
+ * 窄屏隐藏（技能格只有 2 列时表头空间不够，说明保留在按钮 title 里）。 */
+.skillbar-legend{ font-size:10px; font-weight:700; letter-spacing:.2px;
+  color:#8b96ad; white-space:nowrap; }
+@media (max-width:900px){ .skillbar-legend{ display:none; } }

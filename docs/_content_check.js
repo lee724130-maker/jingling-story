@@ -758,8 +758,10 @@ check('ART 映射已切换到晴空绘本立绘',
 check('立绘生成脚本走 Agnes 平台模型',
   /_agnes_dual/.test(inkGen) && /agnes-image-2\.5-flash/.test(read('docs/_agnes_dual.js')));
 check('立绘 E2E 断言已同步到新素材',
-  /trainer_male_sky\.png/.test(inkE2e) && /trainer_female_sky\.png/.test(inkE2e)
-  && /晴空绘本/.test(inkE2e));
+  // 阶段 4 B 方案把立绘换成 anime_b 版，E2E 断言已同步为兼容 sky/anime_b 的匹配
+  /trainer_male_\(anime_b\|sky\)/.test(inkE2e)
+  && /trainer_female_\(anime_b\|sky\)/.test(inkE2e)
+  && /trainer_female_\(b_portrait\|sky\)/.test(inkE2e));
 
 /* ===== 视觉 3.0 · 晴空绘本：与吉卜力场景/萌系精灵统一 ===== */
 const skyCss = read('web/src/styles.css');
@@ -1079,6 +1081,8 @@ check('技能按钮三行分区排版（防溢出）',
   && /\.skill-nums \.skill-acc\{[^}]*flex:none/.test(read('web/src/styles.css'))
   && /\.skill-eff\{[^}]*text-overflow:ellipsis/.test(read('web/src/styles.css'))
   && /--cols/.test(battleUxSrc));
+check('技能数值图例（威力·次数·命中率）已渲染',
+  /skillbar-legend/.test(battleUxSrc) && /\.skillbar-legend\{/.test(read('web/src/styles.css')));
 check('技能栏标题为白字蓝紫胶囊（与面板协调）',
   /\.skillbar-title\{ color:#fff !important/.test(read('web/src/styles.css'))
   && !/\.skillbar-title\{ color:#3a8b5a/.test(read('web/src/styles.css')));

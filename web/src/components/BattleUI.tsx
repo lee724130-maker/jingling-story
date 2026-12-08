@@ -350,6 +350,7 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, 
             <div className="skillbar-head">
               <span className="skillbar-title">技能</span>
               <span className="skillbar-sub">{MONSTERS[ally.species].name} · Lv.{ally.level}</span>
+              <span className="skillbar-legend">威力 · 次数 · 命中率</span>
               <span className="skillbar-tip">威力 / 剩余次数 · 命中率按当前速度差计算</span>
               <span className="fx-controls">
                 <button className={'fx-speed-btn' + (fxSpeed >= 2 ? ' active' : '')} onClick={onFxSpeed}

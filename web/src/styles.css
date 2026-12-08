@@ -2601,3 +2601,61 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 .skillbar-legend{ font-size:10px; font-weight:700; letter-spacing:.2px;
   color:#8b96ad; white-space:nowrap; }
 @media (max-width:900px){ .skillbar-legend{ display:none; } }
+
+/* ==========================================================================
+ * 六维种族值 · 性格倾向雷达图（精灵详情）
+ * 实线多边形 = 种族值 × 性格修正；↑绿 / ↓红 标出性格影响的两个轴。
+ * ========================================================================== */
+.stat-radar-wrap{ display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  padding:8px 10px; border:1px solid var(--line); border-radius:12px; background:var(--panel2); }
+.stat-radar{ width:230px; height:230px; flex:none; overflow:visible; }
+.radar-ring{ fill:none; stroke:rgba(120,132,160,.28); stroke-width:1; }
+.radar-ring:last-of-type{ stroke:rgba(120,132,160,.45); }
+.radar-axis{ stroke:rgba(120,132,160,.22); stroke-width:1; }
+.radar-area{ fill:color-mix(in srgb,var(--mon-color,#d79a3c) 26%,transparent);
+  stroke:var(--mon-color,#d79a3c); stroke-width:2; stroke-linejoin:round;
+  filter:drop-shadow(0 2px 4px rgba(30,36,60,.18)); }
+.radar-label{ font-size:11px; font-weight:800; fill:#4a536b; }
+.radar-label.radar-up{ fill:#2f9e63; }
+.radar-label.radar-down{ fill:#c05a52; }
+.radar-label .radar-num{ font-size:9.5px; font-weight:600; fill:#8d96a8; }
+.radar-side{ flex:1 1 160px; min-width:140px; font-size:11px; line-height:1.7; color:var(--muted); }
+.radar-note{ margin-bottom:6px; }
+.radar-legend{ display:flex; gap:10px; font-weight:800; margin-bottom:6px; }
+.lg-up{ color:#2f9e63; } .lg-down{ color:#c05a52; }
+.effective-stats.six{ grid-template-columns:repeat(3,1fr); }
+@media (max-width:560px){
+  .stat-radar-wrap{ justify-content:center; }
+  .stat-radar{ width:200px; height:200px; }
+  .radar-side{ flex-basis:100%; text-align:center; }
+  .radar-legend{ justify-content:center; }
+}
+
+/* ==========================================================================
+ * 六维种族值 · 性格倾向雷达图（精灵详情）
+ * 实线多边形 = 种族值 × 性格修正；↑绿 / ↓红 标出性格影响的两个轴。
+ * ========================================================================== */
+.stat-radar-wrap{ display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  padding:8px 10px; border:1px solid var(--line); border-radius:12px; background:var(--panel2); }
+.stat-radar{ width:230px; height:230px; flex:none; overflow:visible; }
+.radar-ring{ fill:none; stroke:rgba(120,132,160,.28); stroke-width:1; }
+.radar-ring:last-of-type{ stroke:rgba(120,132,160,.45); }
+.radar-axis{ stroke:rgba(120,132,160,.22); stroke-width:1; }
+.radar-area{ fill:color-mix(in srgb,var(--mon-color,#d79a3c) 26%,transparent);
+  stroke:var(--mon-color,#d79a3c); stroke-width:2; stroke-linejoin:round;
+  filter:drop-shadow(0 2px 4px rgba(30,36,60,.18)); }
+.radar-label{ font-size:11px; font-weight:800; fill:#4a536b; }
+.radar-label.radar-up{ fill:#2f9e63; }
+.radar-label.radar-down{ fill:#c05a52; }
+.radar-label .radar-num{ font-size:9.5px; font-weight:600; fill:#8d96a8; }
+.radar-side{ flex:1 1 160px; min-width:140px; font-size:11px; line-height:1.7; color:var(--muted); }
+.radar-note{ margin-bottom:6px; }
+.radar-legend{ display:flex; gap:10px; font-weight:800; margin-bottom:6px; }
+.lg-up{ color:#2f9e63; } .lg-down{ color:#c05a52; }
+.effective-stats.six{ grid-template-columns:repeat(3,1fr); }
+@media (max-width:560px){
+  .stat-radar-wrap{ justify-content:center; }
+  .stat-radar{ width:200px; height:200px; }
+  .radar-side{ flex-basis:100%; text-align:center; }
+  .radar-legend{ justify-content:center; }
+}

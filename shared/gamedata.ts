@@ -142,80 +142,87 @@ export function isStatusId(v: unknown): v is StatusId {
 
 export interface Skill {
   name: string; type: ElementType; power: number; acc: number; pp: number; kind: 'dmg' | 'heal'; value?: number;
+  /** 伤害类型：physical 用物攻/物防，special 用魔攻/魔防；未标注默认物理（兼容旧数据） */
+  category?: 'physical' | 'special';
   /** 命中后附加的异常状态与概率（0-1，缺省为无附加状态） */
   status?: StatusId; statusRate?: number;
 }
+/** 技能伤害类型（详情面板与伤害公式共用；缺省按物理处理） */
+export function skillCategory(id: string): 'physical' | 'special' {
+  return SKILLS[id]?.category === 'special' ? 'special' : 'physical';
+}
 export const SKILLS: Record<string, Skill> = {
-  tackle:   { name: '冲撞', type: 'normal',  power: 40, acc: 100, pp: 45, kind: 'dmg' },
-  ember:    { name: '火星', type: 'fire',    power: 55, acc: 95,  pp: 25, kind: 'dmg', status: 'poison',    statusRate: 0.10 },
-  blaze:    { name: '烈焰', type: 'fire',    power: 85, acc: 85,  pp: 10, kind: 'dmg', status: 'poison',    statusRate: 0.20 },
-  bubble:   { name: '水泡', type: 'water',   power: 55, acc: 95,  pp: 25, kind: 'dmg' },
-  surge:    { name: '洪流', type: 'water',   power: 85, acc: 85,  pp: 10, kind: 'dmg' },
-  vine:     { name: '藤鞭', type: 'wood',    power: 55, acc: 95,  pp: 25, kind: 'dmg', status: 'paralysis', statusRate: 0.20 },
-  crush:    { name: '木碎', type: 'wood',    power: 85, acc: 85,  pp: 10, kind: 'dmg', status: 'paralysis', statusRate: 0.30 },
-  spark:    { name: '电光', type: 'thunder', power: 55, acc: 95,  pp: 25, kind: 'dmg', status: 'paralysis', statusRate: 0.20 },
-  bolt:     { name: '雷击', type: 'thunder', power: 85, acc: 85,  pp: 10, kind: 'dmg', status: 'paralysis', statusRate: 0.30 },
-  rockfall: { name: '落石', type: 'rock',    power: 55, acc: 95,  pp: 25, kind: 'dmg' },
-  avalanche:{ name: '岩崩', type: 'rock',    power: 85, acc: 85,  pp: 10, kind: 'dmg' },
-  gust:     { name: '风刃', type: 'wind',    power: 55, acc: 95,  pp: 25, kind: 'dmg', status: 'sleep',     statusRate: 0.15 },
-  storm:    { name: '风暴', type: 'wind',    power: 85, acc: 85,  pp: 10, kind: 'dmg', status: 'sleep',     statusRate: 0.25 },
+  tackle:   { name: '冲撞', type: 'normal',  power: 40, acc: 100, pp: 45, kind:'dmg', category:'physical' },
+  ember:    { name: '火星', type: 'fire',    power: 55, acc: 95,  pp: 25, kind:'dmg', category:'special', status: 'poison',    statusRate: 0.10 },
+  blaze:    { name: '烈焰', type: 'fire',    power: 85, acc: 85,  pp: 10, kind:'dmg', category:'special', status: 'poison',    statusRate: 0.20 },
+  bubble:   { name: '水泡', type: 'water',   power: 55, acc: 95,  pp: 25, kind:'dmg', category:'special' },
+  surge:    { name: '洪流', type: 'water',   power: 85, acc: 85,  pp: 10, kind:'dmg', category:'special' },
+  vine:     { name: '藤鞭', type: 'wood',    power: 55, acc: 95,  pp: 25, kind:'dmg', category:'physical', status: 'paralysis', statusRate: 0.20 },
+  crush:    { name: '木碎', type: 'wood',    power: 85, acc: 85,  pp: 10, kind:'dmg', category:'physical', status: 'paralysis', statusRate: 0.30 },
+  spark:    { name: '电光', type: 'thunder', power: 55, acc: 95,  pp: 25, kind:'dmg', category:'special', status: 'paralysis', statusRate: 0.20 },
+  bolt:     { name: '雷击', type: 'thunder', power: 85, acc: 85,  pp: 10, kind:'dmg', category:'special', status: 'paralysis', statusRate: 0.30 },
+  rockfall: { name: '落石', type: 'rock',    power: 55, acc: 95,  pp: 25, kind:'dmg', category:'physical' },
+  avalanche:{ name: '岩崩', type: 'rock',    power: 85, acc: 85,  pp: 10, kind:'dmg', category:'physical' },
+  gust:     { name: '风刃', type: 'wind',    power: 55, acc: 95,  pp: 25, kind:'dmg', category:'physical', status: 'sleep',     statusRate: 0.15 },
+  storm:    { name: '风暴', type: 'wind',    power: 85, acc: 85,  pp: 10, kind:'dmg', category:'special', status: 'sleep',     statusRate: 0.25 },
   // 高阶技能（内容扩充：新精灵链）
-  inferno:  { name: '炼狱', type: 'fire',    power: 95, acc: 80,  pp: 5,  kind: 'dmg', status: 'poison',    statusRate: 0.30 },
-  torrent:  { name: '怒涛', type: 'water',   power: 95, acc: 80,  pp: 5,  kind: 'dmg' },
-  verdant:  { name: '森罗', type: 'wood',    power: 95, acc: 80,  pp: 5,  kind: 'dmg', status: 'paralysis', statusRate: 0.30 },
+  inferno:  { name: '炼狱', type: 'fire',    power: 95, acc: 80,  pp: 5,  kind:'dmg', category:'special', status: 'poison',    statusRate: 0.30 },
+  torrent:  { name: '怒涛', type: 'water',   power: 95, acc: 80,  pp: 5,  kind:'dmg', category:'special' },
+  verdant:  { name: '森罗', type: 'wood',    power: 95, acc: 80,  pp: 5,  kind:'dmg', category:'special', status: 'paralysis', statusRate: 0.30 },
   heal:     { name: '回春', type: 'normal',  power: 0,  acc: 100, pp: 10, kind: 'heal', value: 0.5 },
   // 道馆 BOSS 专属高阶技能（雷霆试炼）
-  thunderstorm:{ name:'雷暴', type:'thunder', power: 120, acc: 75, pp: 5, kind:'dmg', status:'paralysis', statusRate: 0.40 },
-  quake:    { name:'地动', type:'rock',     power: 95, acc: 85, pp: 5,  kind:'dmg', status:'paralysis', statusRate: 0.20 },
+  thunderstorm:{ name:'雷暴', type:'thunder', power: 120, acc: 75, pp: 5, kind:'dmg', category:'special', status:'paralysis', statusRate: 0.40 },
+  quake:    { name:'地动', type:'rock',     power: 95, acc: 85, pp: 5,  kind:'dmg', category:'physical', status:'paralysis', statusRate: 0.20 },
   // 熔火道馆专属高阶技能（第五世代 · 炎凤链）
-  solarflare:{ name:'烈日', type:'fire',   power: 120, acc: 75, pp: 5, kind:'dmg', status:'poison', statusRate: 0.40 },
-  fireblade: { name:'炎刃', type:'fire',   power: 95, acc: 85, pp: 5, kind:'dmg', status:'poison', statusRate: 0.20 }
+  solarflare:{ name:'烈日', type:'fire',   power: 120, acc: 75, pp: 5, kind:'dmg', category:'special', status:'poison', statusRate: 0.40 },
+  fireblade: { name:'炎刃', type:'fire',   power: 95, acc: 85, pp: 5, kind:'dmg', category:'physical', status:'poison', statusRate: 0.20 }
 };
 
 export interface Species {
   id: number; name: string; type: ElementType;
   race?: import('./types').Race;  // 灵兽种 / 妖精种（决定哪种球对症）；省略默认 beast（现有 18 只）
-  base: { hp: number; atk: number; def: number; spd: number };
+  /** 六维种族值：生命 / 物理攻击 / 魔法攻击 / 物理防御 / 魔法防御 / 速度 */
+  base: { hp: number; patk: number; spat: number; pdef: number; sdef: number; spd: number };
   skills: string[]; evolve: { lv: number; to: number } | null; shape: string; desc: string;
 }
 export const MONSTERS: Record<number, Species> = {
-  1:  { id: 1,  name: '焰苗兽', type: 'fire',    base: { hp: 45, atk: 52, def: 40, spd: 55 }, skills: ['tackle','ember'],              evolve: { lv: 16, to: 2 },  shape: 'flame',   desc: '额头的小火苗会随情绪摇曳。' },
-  2:  { id: 2,  name: '焰鬃兽', type: 'fire',    base: { hp: 68, atk: 82, def: 60, spd: 78 }, skills: ['ember','blaze','tackle'],     evolve: null,               shape: 'flame',   desc: '鬃毛燃烧着永不熄灭的火焰。' },
-  3:  { id: 3,  name: '潮泡兽', type: 'water',   base: { hp: 50, atk: 45, def: 48, spd: 48 }, skills: ['tackle','bubble'],            evolve: { lv: 16, to: 4 },  shape: 'bubble',  desc: '背上驮着一颗装满泉水的泡泡。' },
-  4:  { id: 4,  name: '潮涛兽', type: 'water',   base: { hp: 78, atk: 70, def: 75, spd: 62 }, skills: ['bubble','surge','tackle'],    evolve: null,               shape: 'bubble',  desc: '能掀起足以吞没小船的巨浪。' },
-  5:  { id: 5,  name: '木芽兽', type: 'wood',    base: { hp: 48, atk: 50, def: 52, spd: 45 }, skills: ['tackle','vine'],              evolve: { lv: 18, to: 6 },  shape: 'leaf',    desc: '头顶的嫩芽晒足阳光会舒展。' },
-  6:  { id: 6,  name: '木角兽', type: 'wood',    base: { hp: 74, atk: 78, def: 82, spd: 55 }, skills: ['vine','crush','tackle'],      evolve: null,               shape: 'leaf',    desc: '树般的巨角能撞碎岩石。' },
-  7:  { id: 7,  name: '电绒兽', type: 'thunder', base: { hp: 42, atk: 55, def: 38, spd: 70 }, skills: ['tackle','spark'],            evolve: { lv: 18, to: 8 },  shape: 'spark',   desc: '绒毛摩擦时会发出细密的电光。' },
-  8:  { id: 8,  name: '雷纹兽', type: 'thunder', base: { hp: 66, atk: 88, def: 58, spd: 96 }, skills: ['spark','bolt','tackle'],     evolve: null,               shape: 'spark',   desc: '奔跑时身后留下闪电般的纹路。' },
-  9:  { id: 9,  name: '岩仔',   type: 'rock',    base: { hp: 55, atk: 48, def: 62, spd: 35 }, skills: ['tackle','rockfall'],         evolve: { lv: 20, to: 10 }, shape: 'rock',    desc: '喜欢蜷在石堆里睡一整天。' },
-  10: { id: 10, name: '岩卫',   type: 'rock',    base: { hp: 85, atk: 72, def: 100,spd: 45 }, skills: ['rockfall','avalanche','tackle'], evolve: null,          shape: 'rock',    desc: '坚硬身躯是同伴最可靠的屏障。' },
-  11: { id: 11, name: '风羽兽', type: 'wind',    base: { hp: 46, atk: 54, def: 42, spd: 68 }, skills: ['tackle','gust'],            evolve: { lv: 20, to: 12 }, shape: 'wind',    desc: '羽翼轻盈，能借风滑翔很远。' },
-  12: { id: 12, name: '风翔兽', type: 'wind',    base: { hp: 70, atk: 80, def: 62, spd: 100}, skills: ['gust','storm','tackle'],     evolve: null,               shape: 'wind',    desc: '展翅时气流会卷起地上的花瓣。' },
+  1:  { id: 1,  name: '焰苗兽', type: 'fire',    base: { hp: 45, patk: 56, spat: 48, pdef: 42, sdef: 38, spd: 55 }, skills: ['tackle','ember'],              evolve: { lv: 16, to: 2 },  shape: 'flame',   desc: '额头的小火苗会随情绪摇曳。' },
+  2:  { id: 2,  name: '焰鬃兽', type: 'fire',    base: { hp: 68, patk: 70, spat: 94, pdef: 56, sdef: 64, spd: 78 }, skills: ['ember','blaze','tackle'],     evolve: null,               shape: 'flame',   desc: '鬃毛燃烧着永不熄灭的火焰。' },
+  3:  { id: 3,  name: '潮泡兽', type: 'water',   base: { hp: 50, patk: 44, spat: 46, pdef: 46, sdef: 50, spd: 48 }, skills: ['tackle','bubble'],            evolve: { lv: 16, to: 4 },  shape: 'bubble',  desc: '背上驮着一颗装满泉水的泡泡。' },
+  4:  { id: 4,  name: '潮涛兽', type: 'water',   base: { hp: 78, patk: 62, spat: 78, pdef: 70, sdef: 80, spd: 62 }, skills: ['bubble','surge','tackle'],    evolve: null,               shape: 'bubble',  desc: '能掀起足以吞没小船的巨浪。' },
+  5:  { id: 5,  name: '木芽兽', type: 'wood',    base: { hp: 48, patk: 58, spat: 42, pdef: 60, sdef: 44, spd: 45 }, skills: ['tackle','vine'],              evolve: { lv: 18, to: 6 },  shape: 'leaf',    desc: '头顶的嫩芽晒足阳光会舒展。' },
+  6:  { id: 6,  name: '木角兽', type: 'wood',    base: { hp: 74, patk: 90, spat: 66, pdef: 96, sdef: 68, spd: 55 }, skills: ['vine','crush','tackle'],      evolve: null,               shape: 'leaf',    desc: '树般的巨角能撞碎岩石。' },
+  7:  { id: 7,  name: '电绒兽', type: 'thunder', base: { hp: 42, patk: 46, spat: 64, pdef: 36, sdef: 40, spd: 70 }, skills: ['tackle','spark'],            evolve: { lv: 18, to: 8 },  shape: 'spark',   desc: '绒毛摩擦时会发出细密的电光。' },
+  8:  { id: 8,  name: '雷纹兽', type: 'thunder', base: { hp: 66, patk: 74, spat: 102, pdef: 52, sdef: 64, spd: 96 }, skills: ['spark','bolt','tackle'],     evolve: null,               shape: 'spark',   desc: '奔跑时身后留下闪电般的纹路。' },
+  9:  { id: 9,  name: '岩仔',   type: 'rock',    base: { hp: 55, patk: 56, spat: 40, pdef: 74, sdef: 50, spd: 35 }, skills: ['tackle','rockfall'],         evolve: { lv: 20, to: 10 }, shape: 'rock',    desc: '喜欢蜷在石堆里睡一整天。' },
+  10: { id: 10, name: '岩卫',   type: 'rock',    base: { hp: 85, patk: 84, spat: 60, pdef: 118, sdef: 82, spd: 45 }, skills: ['rockfall','avalanche','tackle'], evolve: null,          shape: 'rock',    desc: '坚硬身躯是同伴最可靠的屏障。' },
+  11: { id: 11, name: '风羽兽', type: 'wind',    base: { hp: 46, patk: 62, spat: 46, pdef: 46, sdef: 38, spd: 68 }, skills: ['tackle','gust'],            evolve: { lv: 20, to: 12 }, shape: 'wind',    desc: '羽翼轻盈，能借风滑翔很远。' },
+  12: { id: 12, name: '风翔兽', type: 'wind',    base: { hp: 70, patk: 88, spat: 72, pdef: 60, sdef: 64, spd: 100 }, skills: ['gust','storm','tackle'],     evolve: null,               shape: 'wind',    desc: '展翅时气流会卷起地上的花瓣。' },
   // —— 第二世代（内容扩充：冰原 / 火山副本专属链）——
-  13: { id: 13, name: '焰尾兽', type: 'fire',    base: { hp: 48, atk: 57, def: 44, spd: 58 }, skills: ['tackle','ember'],            evolve: { lv: 22, to: 14 }, shape: 'flame',   desc: '尾尖的火苗能照亮整条山道。' },
-  14: { id: 14, name: '烈焰狮', type: 'fire',    base: { hp: 74, atk: 92, def: 66, spd: 82 }, skills: ['ember','inferno','blaze','tackle'], evolve: null, shape: 'flame', desc: '鬃毛化作流动的熔岩，威严无比。' },
-  15: { id: 15, name: '冰晶兽', type: 'water',   base: { hp: 52, atk: 46, def: 55, spd: 44 }, skills: ['tackle','bubble'],           evolve: { lv: 22, to: 16 }, shape: 'bubble',  desc: '体内流淌着永不结冰的寒泉。' },
-  16: { id: 16, name: '冰川兽', type: 'water',   base: { hp: 88, atk: 72, def: 98, spd: 50 }, skills: ['bubble','torrent','surge','tackle'], evolve: null, shape: 'bubble', desc: '背脊耸立着万年不化的冰脊。' },
-  17: { id: 17, name: '影叶兽', type: 'wood',    base: { hp: 46, atk: 53, def: 45, spd: 62 }, skills: ['tackle','vine'],             evolve: { lv: 24, to: 18 }, shape: 'leaf',    desc: '藏在树影里，只露出一双亮眼。' },
-  18: { id: 18, name: '古树兽', type: 'wood',    base: { hp: 80, atk: 86, def: 88, spd: 58 }, skills: ['vine','verdant','crush','tackle'], evolve: null, shape: 'leaf', desc: '据说是森林守护者亲手种下的。' },
+  13: { id: 13, name: '焰尾兽', type: 'fire',    base: { hp: 48, patk: 58, spat: 56, pdef: 46, sdef: 42, spd: 58 }, skills: ['tackle','ember'],            evolve: { lv: 22, to: 14 }, shape: 'flame',   desc: '尾尖的火苗能照亮整条山道。' },
+  14: { id: 14, name: '烈焰狮', type: 'fire',    base: { hp: 74, patk: 74, spat: 110, pdef: 62, sdef: 70, spd: 82 }, skills: ['ember','inferno','blaze','tackle'], evolve: null, shape: 'flame', desc: '鬃毛化作流动的熔岩，威严无比。' },
+  15: { id: 15, name: '冰晶兽', type: 'water',   base: { hp: 52, patk: 42, spat: 50, pdef: 56, sdef: 54, spd: 44 }, skills: ['tackle','bubble'],           evolve: { lv: 22, to: 16 }, shape: 'bubble',  desc: '体内流淌着永不结冰的寒泉。' },
+  16: { id: 16, name: '冰川兽', type: 'water',   base: { hp: 88, patk: 66, spat: 78, pdef: 108, sdef: 88, spd: 50 }, skills: ['bubble','torrent','surge','tackle'], evolve: null, shape: 'bubble', desc: '背脊耸立着万年不化的冰脊。' },
+  17: { id: 17, name: '影叶兽', type: 'wood',    base: { hp: 46, patk: 62, spat: 44, pdef: 48, sdef: 42, spd: 62 }, skills: ['tackle','vine'],             evolve: { lv: 24, to: 18 }, shape: 'leaf',    desc: '藏在树影里，只露出一双亮眼。' },
+  18: { id: 18, name: '古树兽', type: 'wood',    base: { hp: 80, patk: 94, spat: 78, pdef: 98, sdef: 78, spd: 58 }, skills: ['vine','verdant','crush','tackle'], evolve: null, shape: 'leaf', desc: '据说是森林守护者亲手种下的。' },
   // —— 妖精族（拟人化三形态，妖精秘境专属；race=fairy，需妖精球对症）——
-  19: { id: 19, name: '花苞仙', type: 'wood', race: 'fairy', base: { hp: 44, atk: 48, def: 42, spd: 56 }, skills: ['tackle','vine'],                evolve: { lv: 18, to: 20 }, shape: 'fairy_flower', desc: '莲花苞帽还未绽放，害羞地躲在花瓣后。' },
-  20: { id: 20, name: '花冠仙', type: 'wood', race: 'fairy', base: { hp: 66, atk: 76, def: 68, spd: 74 }, skills: ['vine','crush','tackle'],         evolve: { lv: 30, to: 21 }, shape: 'fairy_flower', desc: '花环随步伐轻摇，花瓣裙散发着春日芬芳。' },
-  21: { id: 21, name: '花神',   type: 'wood', race: 'fairy', base: { hp: 92, atk: 96, def: 94, spd: 88 }, skills: ['crush','verdant','vine','tackle'], evolve: null, shape: 'fairy_flower', desc: '盛开的莲花冠与层叠花瓣裙，森林花之女神。' },
-  22: { id: 22, name: '月露灵', type: 'water', race: 'fairy', base: { hp: 42, atk: 46, def: 46, spd: 50 }, skills: ['tackle','bubble'],              evolve: { lv: 18, to: 23 }, shape: 'fairy_moon', desc: '水滴裙映着月色，脚步轻盈如露珠滚动。' },
-  23: { id: 23, name: '月华灵', type: 'water', race: 'fairy', base: { hp: 64, atk: 72, def: 72, spd: 70 }, skills: ['bubble','surge','tackle'],       evolve: { lv: 30, to: 24 }, shape: 'fairy_moon', desc: '月牙发饰在夜色中泛着温柔的银光。' },
-  24: { id: 24, name: '月神',   type: 'water', race: 'fairy', base: { hp: 90, atk: 90, def: 100,spd: 84 }, skills: ['surge','torrent','bubble','tackle'], evolve: null, shape: 'fairy_moon', desc: '满月光环加冕，银发礼服流淌着星辉的月之女神。' },
-  25: { id: 25, name: '星砂童', type: 'thunder', race: 'fairy', base: { hp: 40, atk: 50, def: 40, spd: 62 }, skills: ['tackle','spark'],              evolve: { lv: 18, to: 26 }, shape: 'fairy_star', desc: '星星帽洒落细碎星砂，好奇地眨着大眼。' },
-  26: { id: 26, name: '星辉仙', type: 'thunder', race: 'fairy', base: { hp: 62, atk: 80, def: 64, spd: 88 }, skills: ['spark','bolt','tackle'],       evolve: { lv: 30, to: 27 }, shape: 'fairy_star', desc: '璀璨星冠与星空裙装，举手投足星光流转。' },
-  27: { id: 27, name: '星神',   type: 'thunder', race: 'fairy', base: { hp: 86, atk: 100,def: 88, spd: 104}, skills: ['bolt','storm','spark','tackle'], evolve: null, shape: 'fairy_star', desc: '银河拖尾长裙旋动时，仿佛整片星空都在闪耀。' },
+  19: { id: 19, name: '花苞仙', type: 'wood', race: 'fairy', base: { hp: 44, patk: 54, spat: 42, pdef: 46, sdef: 38, spd: 56 }, skills: ['tackle','vine'],                evolve: { lv: 18, to: 20 }, shape: 'fairy_flower', desc: '莲花苞帽还未绽放，害羞地躲在花瓣后。' },
+  20: { id: 20, name: '花冠仙', type: 'wood', race: 'fairy', base: { hp: 66, patk: 86, spat: 66, pdef: 78, sdef: 58, spd: 74 }, skills: ['vine','crush','tackle'],         evolve: { lv: 30, to: 21 }, shape: 'fairy_flower', desc: '花环随步伐轻摇，花瓣裙散发着春日芬芳。' },
+  21: { id: 21, name: '花神',   type: 'wood', race: 'fairy', base: { hp: 92, patk: 106, spat: 86, pdef: 102, sdef: 86, spd: 88 }, skills: ['crush','verdant','vine','tackle'], evolve: null, shape: 'fairy_flower', desc: '盛开的莲花冠与层叠花瓣裙，森林花之女神。' },
+  22: { id: 22, name: '月露灵', type: 'water', race: 'fairy', base: { hp: 42, patk: 40, spat: 52, pdef: 42, sdef: 50, spd: 50 }, skills: ['tackle','bubble'],              evolve: { lv: 18, to: 23 }, shape: 'fairy_moon', desc: '水滴裙映着月色，脚步轻盈如露珠滚动。' },
+  23: { id: 23, name: '月华灵', type: 'water', race: 'fairy', base: { hp: 64, patk: 62, spat: 82, pdef: 68, sdef: 76, spd: 70 }, skills: ['bubble','surge','tackle'],       evolve: { lv: 30, to: 24 }, shape: 'fairy_moon', desc: '月牙发饰在夜色中泛着温柔的银光。' },
+  24: { id: 24, name: '月神',   type: 'water', race: 'fairy', base: { hp: 90, patk: 80, spat: 100, pdef: 94, sdef: 106, spd: 84 }, skills: ['surge','torrent','bubble','tackle'], evolve: null, shape: 'fairy_moon', desc: '满月光环加冕，银发礼服流淌着星辉的月之女神。' },
+  25: { id: 25, name: '星砂童', type: 'thunder', race: 'fairy', base: { hp: 40, patk: 42, spat: 58, pdef: 38, sdef: 42, spd: 62 }, skills: ['tackle','spark'],              evolve: { lv: 18, to: 26 }, shape: 'fairy_star', desc: '星星帽洒落细碎星砂，好奇地眨着大眼。' },
+  26: { id: 26, name: '星辉仙', type: 'thunder', race: 'fairy', base: { hp: 62, patk: 70, spat: 90, pdef: 60, sdef: 68, spd: 88 }, skills: ['spark','bolt','tackle'],       evolve: { lv: 30, to: 27 }, shape: 'fairy_star', desc: '璀璨星冠与星空裙装，举手投足星光流转。' },
+  27: { id: 27, name: '星神',   type: 'thunder', race: 'fairy', base: { hp: 86, patk: 90, spat: 110, pdef: 84, sdef: 92, spd: 104 }, skills: ['bolt','storm','spark','tackle'], evolve: null, shape: 'fairy_star', desc: '银河拖尾长裙旋动时，仿佛整片星空都在闪耀。' },
   // —— 第四世代（道馆主题：岩雷守护者三形态，灵兽种；最终形态为雷霆道馆 BOSS）——
-  28: { id: 28, name: '磐石童', type: 'rock',    base: { hp: 56, atk: 52, def: 68, spd: 38 }, skills: ['tackle','rockfall'],                 evolve: { lv: 28, to: 29 }, shape: 'rock',    desc: '把小石块当作蛋抱着睡，梦里都在练习翻滚。' },
-  29: { id: 29, name: '岩雷卫', type: 'rock',    base: { hp: 78, atk: 78, def: 96, spd: 58 }, skills: ['rockfall','quake','spark','tackle'],   evolve: { lv: 42, to: 30 }, shape: 'rock',    desc: '岩甲缝隙间流淌着淡蓝的电纹，越愤怒越亮。' },
-  30: { id: 30, name: '霆岳王', type: 'thunder', base: { hp: 118, atk: 108, def: 104, spd: 92 }, skills: ['thunderstorm','bolt','quake','avalanche'], evolve: null, shape: 'rock', desc: '雷霆道馆的守护神，半血时雷云缠身进入狂暴形态。' },
+  28: { id: 28, name: '磐石童', type: 'rock',    base: { hp: 56, patk: 60, spat: 44, pdef: 82, sdef: 54, spd: 38 }, skills: ['tackle','rockfall'],                 evolve: { lv: 28, to: 29 }, shape: 'rock',    desc: '把小石块当作蛋抱着睡，梦里都在练习翻滚。' },
+  29: { id: 29, name: '岩雷卫', type: 'rock',    base: { hp: 78, patk: 90, spat: 66, pdef: 114, sdef: 78, spd: 58 }, skills: ['rockfall','quake','spark','tackle'],   evolve: { lv: 42, to: 30 }, shape: 'rock',    desc: '岩甲缝隙间流淌着淡蓝的电纹，越愤怒越亮。' },
+  30: { id: 30, name: '霆岳王', type: 'thunder', base: { hp: 118, patk: 100, spat: 116, pdef: 112, sdef: 96, spd: 92 }, skills: ['thunderstorm','bolt','quake','avalanche'], evolve: null, shape: 'rock', desc: '雷霆道馆的守护神，半血时雷云缠身进入狂暴形态。' },
   // —— 第五世代（熔火主题：炎凤三形态，灵兽种；最终形态为熔火道馆 BOSS）——
-  31: { id: 31, name: '火苗灵', type: 'fire', base: { hp: 54, atk: 58, def: 42, spd: 64 }, skills: ['tackle','ember'], evolve: { lv: 28, to: 32 }, shape: 'flame', desc: '头顶的火苗会随着心情摇曳，开心时窜得老高。' },
-  32: { id: 32, name: '烈羽兽', type: 'fire', base: { hp: 78, atk: 86, def: 62, spd: 96 }, skills: ['ember','fireblade','gust','tackle'], evolve: { lv: 42, to: 33 }, shape: 'flame', desc: '展开双翼时，层叠的焰羽会拖出一道炽热的弧光。' },
-  33: { id: 33, name: '焚天炎帝', type: 'fire', base: { hp: 116, atk: 112, def: 100, spd: 104 }, skills: ['solarflare','fireblade','inferno','gust'], evolve: null, shape: 'flame', desc: '熔火道馆的守护神，展翼时如烈焰遮蔽半空，半血时进入焚天形态。' }
+  31: { id: 31, name: '火苗灵', type: 'fire', base: { hp: 54, patk: 50, spat: 66, pdef: 42, sdef: 42, spd: 64 }, skills: ['tackle','ember'], evolve: { lv: 28, to: 32 }, shape: 'flame', desc: '头顶的火苗会随着心情摇曳，开心时窜得老高。' },
+  32: { id: 32, name: '烈羽兽', type: 'fire', base: { hp: 78, patk: 90, spat: 82, pdef: 58, sdef: 66, spd: 96 }, skills: ['ember','fireblade','gust','tackle'], evolve: { lv: 42, to: 33 }, shape: 'flame', desc: '展开双翼时，层叠的焰羽会拖出一道炽热的弧光。' },
+  33: { id: 33, name: '焚天炎帝', type: 'fire', base: { hp: 116, patk: 106, spat: 118, pdef: 104, sdef: 96, spd: 104 }, skills: ['solarflare','fireblade','inferno','gust'], evolve: null, shape: 'flame', desc: '熔火道馆的守护神，展翼时如烈焰遮蔽半空，半血时进入焚天形态。' }
 };
 
 /** 物种种族：省略 race 的默认为灵兽种（现有 18 只），妖精族显式标注 fairy */
@@ -357,28 +364,53 @@ export const ENCOUNTERS = [
   { id: 28, min: 26, max: 34, w: 2 }, { id: 29, min: 34, max: 42, w: 1 }
 ];
 
-export const NATURES = ['勇敢','冷静','活泼','内向','贪吃','耐心','急躁','温柔'];
+export type StatKey6 = 'hp' | 'patk' | 'spat' | 'pdef' | 'sdef' | 'spd';
 
-/** 性格修正：每个性格强化一项属性(+10%)、削弱一项(-10%)，构成 4 组对称配对。
- *  atk=攻击 def=防御 spd=速度 hp=生命。无修正的项不列出。 */
-export const NATURE_MODS: Record<string, Partial<Record<'hp'|'atk'|'def'|'spd', number>>> = {
-  勇敢: { atk: 1.1, spd: 0.9 },    // 攻↑ 速↓
-  急躁: { spd: 1.1, def: 0.9 },    // 速↑ 防↓
-  温柔: { hp: 1.1,  atk: 0.9 },    // 血↑ 攻↓
-  冷静: { def: 1.1, spd: 0.9 },    // 防↑ 速↓
-  活泼: { spd: 1.1, atk: 0.9 },    // 速↑ 攻↓
-  内向: { def: 1.1, atk: 0.9 },    // 防↑ 攻↓
-  贪吃: { hp: 1.1,  def: 0.9 },    // 血↑ 防↓
-  耐心: { atk: 1.1, def: 0.9 }     // 攻↑ 防↓
+/** 性格：每项强化一项六维属性(+10%)、削弱另一项(-10%)。
+ *  保留原 8 性格的语义（旧存档无需迁移），并扩充魔攻/魔防相关性格，
+ *  如「固执」= 物攻↑ 魔攻↓。 */
+export const NATURES = [
+  '勇敢','冷静','活泼','内向','贪吃','耐心','急躁','温柔',
+  '固执','保守','胆小','淘气','慎重','温和','乐天','悠闲','自大','沉着','莽撞','隐忍'
+];
+
+export const NATURE_MODS: Record<string, Partial<Record<StatKey6, number>>> = {
+  // 旧 8 性格：语义保持，atk→patk、def→pdef，避免老存档强度突变
+  勇敢: { patk: 1.1, spd: 0.9 },    // 物攻↑ 速度↓
+  急躁: { spd: 1.1, pdef: 0.9 },    // 速度↑ 物防↓
+  温柔: { hp: 1.1,  patk: 0.9 },    // 生命↑ 物攻↓
+  冷静: { pdef: 1.1, spd: 0.9 },    // 物防↑ 速度↓
+  活泼: { spd: 1.1, patk: 0.9 },    // 速度↑ 物攻↓
+  内向: { pdef: 1.1, patk: 0.9 },   // 物防↑ 物攻↓
+  贪吃: { hp: 1.1,  pdef: 0.9 },    // 生命↑ 物防↓
+  耐心: { patk: 1.1, pdef: 0.9 },   // 物攻↑ 物防↓
+  // 新增：魔攻 / 魔防 / 生命向性格
+  固执: { patk: 1.1, spat: 0.9 },   // 物攻↑ 魔攻↓
+  保守: { spat: 1.1, patk: 0.9 },   // 魔攻↑ 物攻↓
+  胆小: { spd: 1.1, spat: 0.9 },    // 速度↑ 魔攻↓
+  淘气: { pdef: 1.1, spat: 0.9 },   // 物防↑ 魔攻↓
+  慎重: { sdef: 1.1, spat: 0.9 },   // 魔防↑ 魔攻↓
+  温和: { sdef: 1.1, patk: 0.9 },   // 魔防↑ 物攻↓
+  乐天: { hp: 1.1,  sdef: 0.9 },    // 生命↑ 魔防↓
+  悠闲: { hp: 1.1,  spd: 0.9 },     // 生命↑ 速度↓
+  自大: { spat: 1.1, sdef: 0.9 },   // 魔攻↑ 魔防↓
+  沉着: { sdef: 1.1, spd: 0.9 },    // 魔防↑ 速度↓
+  莽撞: { patk: 1.1, hp: 0.9 },     // 物攻↑ 生命↓
+  隐忍: { sdef: 1.1, hp: 0.9 }      // 魔防↑ 生命↓
 };
+
+/** 六维属性中文短名（详情面板 / 雷达图 / 性格描述共用） */
+export const STAT_LABELS: Record<StatKey6, string> = {
+  hp: '生命', patk: '物攻', spat: '魔攻', pdef: '物防', sdef: '魔防', spd: '速度'
+};
+export const STAT_KEYS: StatKey6[] = ['hp','patk','spat','pdef','sdef','spd'];
 
 /** 性格修正的可读描述（详情面板/战斗提示用） */
 export function natureDesc(nature: string): string {
   const mod = NATURE_MODS[nature];
   if (!mod) return '无修正';
-  const label: Record<string, string> = { hp: '生命', atk: '攻击', def: '防御', spd: '速度' };
-  const up = Object.entries(mod).filter(([, v]) => (v as number) > 1).map(([k]) => label[k] + '↑');
-  const down = Object.entries(mod).filter(([, v]) => (v as number) < 1).map(([k]) => label[k] + '↓');
+  const up = Object.entries(mod).filter(([, v]) => (v as number) > 1).map(([k]) => STAT_LABELS[k as StatKey6] + '↑');
+  const down = Object.entries(mod).filter(([, v]) => (v as number) < 1).map(([k]) => STAT_LABELS[k as StatKey6] + '↓');
   return [...up, ...down].join(' ');
 }
 

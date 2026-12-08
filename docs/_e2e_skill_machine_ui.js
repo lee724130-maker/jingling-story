@@ -66,9 +66,9 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     natureMod: document.querySelector('.nature-mod')?.textContent || '',
     hasTmToggle: !!document.querySelector('.tm-toggle')
   }));
-  check('详情面板打开且显示 4 项有效属性', detail.open && detail.effStats.length === 4, detail);
+  check('详情面板打开且显示 6 项有效属性', detail.open && detail.effStats.length === 6, detail);
   // 勇敢：攻+10% 速-10%，IV15 → atk=(base52+lvl?+15)*1.1。至少验证数值非默认且性格修正显示
-  check('性格修正文案显示（攻击↑ 速度↓）', detail.natureMod.includes('攻击↑') && detail.natureMod.includes('速度↓'), detail);
+  check('性格修正文案显示（物攻↑ 速度↓）', detail.natureMod.includes('物攻↑') && detail.natureMod.includes('速度↓'), detail);
   check('有效属性已计算（非 0）', detail.effStats.every(v => Number(v) > 0), detail);
   check('技能机学习按钮存在', detail.hasTmToggle, detail);
 

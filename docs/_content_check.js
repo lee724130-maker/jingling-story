@@ -163,7 +163,23 @@ const growthPanel = read('web/src/components/Panel.tsx');
 const growthEngine = read('web/src/game/engine.ts');
 check('性格修正表 8 性格各双向修正', (gd.match(/^\s*(勇敢|冷静|活泼|内向|贪吃|耐心|急躁|温柔):\s*\{/gm) || []).length === 8 && /NATURE_MODS/.test(gd));
 check('effectiveStats 全 IV+性格生效', /effectiveStats\(/.test(growthRules) && /(iv\[0\]|iv\[2\]|iv\[3\])/.test(growthRules) && /mod\[key\]/.test(growthRules));
-check('伤害用有效攻防', /effectiveStats\(attacker\)\.atk/.test(growthRules) && /effectiveStats\(defender\)\.def/.test(growthRules));
+check('伤害按物/魔分别用有效攻防',
+  /skillCategory\(skillId\) === 'special'/.test(growthRules)
+  && /stA\.spat : stA\.patk/.test(growthRules) && /stD\.sdef : stD\.pdef/.test(growthRules));
+
+/* ---- 阶段 8 · 六维种族值 / 性格 / 雷达图 ---- */
+check('33 只精灵六维种族值已固化',
+  /base: \{ hp: \d+, patk: \d+, spat: \d+, pdef: \d+, sdef: \d+, spd: \d+ \}/.test(gd)
+  && (gd.match(/base: \{ hp: \d+, patk:/g) || []).length >= 33);
+check('20 性格含固执（物攻↑魔攻↓）且覆盖六维',
+  /固执: \{ patk: 1\.1, spat: 0\.9 \}/.test(gd) && /export type StatKey6/.test(gd)
+  && /STAT_KEYS: StatKey6\[\]/.test(gd));
+check('技能物魔分类与详情展示已接线',
+  /category\?: 'physical' \| 'special'/.test(gd) && /skillCategory\(id/.test(gd)
+  && /skillCategory\(sid\)/.test(growthPanel));
+check('六边形雷达图已渲染',
+  /className="stat-radar"/.test(growthPanel) && /radar-area/.test(growthPanel)
+  && /\.stat-radar\{/.test(read('web/src/styles.css')));
 check('速度先手判定存在', /isFaster/.test(growthRules) && /maybeEnemyFirst/.test(growthEngine) && /enemyTurn\(true\)/.test(growthEngine));
 check('升级 maxHp 带 IV/性格', /maxHpFor\(m\.species, m\.level, m\.iv, m\.nature\)/.test(growthRules));
 check('技能机定义 14 种且教会技能', /SKILL_MACHINES/.test(gd) && /isSkillMachineId/.test(gd) && (gd.match(/skill:\s*'(ember|bubble|vine|spark|rockfall|gust|blaze|surge|bolt|heal|thunderstorm|quake|solarflare|fireblade)'/g) || []).length === 14);

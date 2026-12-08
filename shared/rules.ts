@@ -2,25 +2,34 @@
  * 权威原则：伤害/捕获率/经验/升级/进化公式只在此定义一份，前后端共用，
  * 服务端结算时按这些规则从权威存档重算，客户端的本地模拟仅用于动画流畅。 */
 import type { Monster, StatusId, ElementType } from './types';
-import { MONSTERS, TYPE_CHART, SKILLS, NATURES, NATURE_MODS, BALLS, MISMATCH_FACTOR, STATUS_DEFS, isBallId, speciesRace, isStatusId,
+import { MONSTERS, TYPE_CHART, SKILLS, NATURES, NATURE_MODS, skillCategory, type StatKey6, BALLS, MISMATCH_FACTOR, STATUS_DEFS, isBallId, speciesRace, isStatusId,
   ABILITIES, ABILITY_IDS, SPECIES_ABILITIES, speciesAbility, isAbilityId, type AbilityId, GROWTH_CONFIG,
   WEATHERS, WEATHER_IDS, type WeatherId,
   TERRAINS, TERRAIN_IDS, terrainForDungeon, type TerrainId } from './gamedata';
 
-/** 个体有效属性：基础值 + 等级 + IV + 性格修正。
- *  - HP = base.hp*2 + level*2 + 10 + iv[0]，性格 hp 修正
- *  - 其余 = base + level + iv[index]，再乘性格系数（向下取整）
- *  IV 顺序 [生命, 攻击, 防御, 速度] = [0,1,2,3]。 */
+/** 个体有效属性：六维种族值 + 等级 + IV + 性格修正。
+ *  - HP  = base.hp*2  + level*2 + 10 + iv[0]
+ *  - 其余 = base.stat + level + 对应 iv，再乘性格系数（向下取整）
+ *  - 旧 IV 为 4 位 [生命, 攻击, 防御, 速度]：物攻/魔攻共用 iv[1]，物防/魔防共用 iv[2]，
+ *    这样老存档无需迁移，六维体系照常生效。
+ *  - 返回值保留 atk/def 两个别名（= 物攻/物防），兼容尚未迁移的旧调用。 */
 export function effectiveStats(m: Pick<Monster, 'species' | 'level'> & Partial<Pick<Monster, 'iv' | 'nature'>>) {
   const base = MONSTERS[m.species].base;
   const iv = m.iv || [0, 0, 0, 0];
   const mod = NATURE_MODS[m.nature || ''] || {};
-  const apply = (v: number, key: 'hp' | 'atk' | 'def' | 'spd') => Math.max(1, Math.floor(v * (mod[key] || 1)));
+  const apply = (v: number, key: StatKey6) => Math.max(1, Math.floor(v * (mod[key] || 1)));
+  const patk = apply(base.patk + m.level + (iv[1] || 0), 'patk');
+  const pdef = apply(base.pdef + m.level + (iv[2] || 0), 'pdef');
   return {
-    hp: apply(base.hp * 2 + m.level * 2 + 10 + (iv[0] || 0), 'hp'),
-    atk: apply(base.atk + m.level + (iv[1] || 0), 'atk'),
-    def: apply(base.def + m.level + (iv[2] || 0), 'def'),
-    spd: apply(base.spd + m.level + (iv[3] || 0), 'spd')
+    hp:  apply(base.hp * 2 + m.level * 2 + 10 + (iv[0] || 0), 'hp'),
+    patk,
+    spat: apply(base.spat + m.level + (iv[1] || 0), 'spat'),
+    pdef,
+    sdef: apply(base.sdef + m.level + (iv[2] || 0), 'sdef'),
+    spd: apply(base.spd + m.level + (iv[3] || 0), 'spd'),
+    // 旧字段别名，保证旧的 effectiveStats(m).atk / .def 调用不失效
+    atk: patk,
+    def: pdef
   };
 }
 
@@ -165,12 +174,14 @@ export function fullMultiplier(
 }
 
 /** 伤害计算：rng 为随机源（客户端 Math.random / 服务端按种子复算）
- *  攻防取双方有效属性（含 IV + 性格修正），同技能同等级下个体差异真正影响伤害。
+ *  物理技能用「物攻 / 物防」、魔法技能用「魔攻 / 魔防」，均含 IV + 性格修正。
  *  倍率统一走 fullMultiplier（属性 + 特性 + 天气 + 减伤），与 UI 提示同源。 */
 export function calcDamage(attacker: Monster, defender: Monster, skillId: string, rng: () => number, weather?: WeatherId, terrain?: TerrainId) {
   const sk = SKILLS[skillId];
-  const atk = effectiveStats(attacker).atk;
-  const def = effectiveStats(defender).def;
+  const stA = effectiveStats(attacker), stD = effectiveStats(defender);
+  const special = skillCategory(skillId) === 'special';
+  const atk = special ? stA.spat : stA.patk;
+  const def = special ? stD.sdef : stD.pdef;
   let dmg = Math.floor(((2 * attacker.level / 5 + 2) * sk.power * (atk / def)) / 50 + 2);
   const mult = fullMultiplier(sk.type, attacker.species, defender.species, weather, terrain, attacker, defender);
   dmg = Math.floor(dmg * mult * (0.85 + rng() * 0.3));

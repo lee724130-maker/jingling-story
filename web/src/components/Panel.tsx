@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { SaveData, Monster } from '@shared/types';
 import type { AbilityId } from '@shared/gamedata';
-import { MONSTERS, TYPES, ITEMS, SKILLS, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS, speciesRace, natureDesc, SKILL_MACHINES, TM_ORDER, ABILITIES, ABILITY_IDS, speciesAbility, GROWTH_ITEM_IDS } from '../game/config';
+import { MONSTERS, TYPES, ITEMS, SKILLS, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS, speciesRace, natureDesc, SKILL_MACHINES, TM_ORDER, ABILITIES, ABILITY_IDS, speciesAbility, GROWTH_ITEM_IDS, STAT_KEYS, STAT_LABELS, NATURE_MODS, skillCategory, type StatKey6 } from '../game/config';
 import { effectiveStats, monsterAbility, bondOf, bondTier, bondBonusText } from '@shared/rules';
 import SpiritArt from './SpiritArt';
 import TrainerPortrait from './TrainerPortrait';
@@ -52,6 +52,16 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
     const ivNames = ['生命','攻击','防御','速度'];
     const expNext = (m.level + 1) * 20;
     const st = effectiveStats(m);
+    // 六维雷达：种族值 × 性格修正，统一归一到 130 作为满格，形状直接反映精灵特长与性格倾向
+    const natureMod = NATURE_MODS[m.nature || ''] || {};
+    const radarSize = 240, radarC = radarSize / 2, radarR = 88;
+    const radarPt = (i: number, r: number) => {
+      const a = -Math.PI / 2 + i * Math.PI / 3;
+      return [radarC + Math.cos(a) * r, radarC + Math.sin(a) * r] as const;
+    };
+    const radarPoly = (vals: number[]) => vals.map((v, i) => radarPt(i, v * radarR).map(n => n.toFixed(1)).join(',')).join(' ');
+    const radarVals = STAT_KEYS.map(k => Math.min(1, def.base[k] * (natureMod[k] || 1) / 130));
+    const radarRings = [0.25, 0.5, 0.75, 1].map(r => radarPoly(STAT_KEYS.map(() => r)));
     const ownedTms = TM_ORDER.filter(id => (save.bag[id] || 0) > 0);
     const bond = bondOf(m), tier = bondTier(m);
     const ability = ABILITIES[monsterAbility(m)];
@@ -98,19 +108,41 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
           {o.label}{o.id === monsterAbility(m) && <small>当前</small>}
         </button>)}</div>
       </div>}
+      <div className="mon-detail-sec">六维种族值 · 性格倾向雷达</div>
+      <div className="stat-radar-wrap">
+        <svg className="stat-radar" viewBox={`0 0 ${radarSize} ${radarSize}`} role="img" aria-label="六维种族值雷达图">
+          {radarRings.map((pts, i) => <polygon key={i} className="radar-ring" points={pts} />)}
+          {STAT_KEYS.map((_, i) => {
+            const [x, y] = radarPt(i, radarR);
+            return <line key={i} className="radar-axis" x1={radarC} y1={radarC} x2={x} y2={y} />;
+          })}
+          <polygon className="radar-area" points={radarPoly(radarVals)} />
+          {STAT_KEYS.map((k, i) => {
+            const [x, y] = radarPt(i, radarR + 16);
+            const mod = natureMod[k] || 1;
+            const cls = mod > 1 ? ' radar-up' : mod < 1 ? ' radar-down' : '';
+            return <text key={k} className={'radar-label' + cls} x={x} y={y}
+              textAnchor={x < radarC - 8 ? 'end' : x > radarC + 8 ? 'start' : 'middle'} dominantBaseline="middle">
+              {STAT_LABELS[k]}{mod > 1 ? '↑' : mod < 1 ? '↓' : ''}<tspan className="radar-num"> {def.base[k]}</tspan>
+            </text>;
+          })}
+        </svg>
+        <div className="radar-side">
+          <div className="radar-note">实线 = 种族值 × 性格修正（满格 130）</div>
+          <div className="radar-legend"><span className="lg-up">↑ 强化</span><span className="lg-down">↓ 削弱</span></div>
+          <div className="radar-note">魔攻 / 魔防分别与物攻 / 物防共用个体值槽位。</div>
+        </div>
+      </div>
       <div className="mon-detail-sec">有效属性（种族 + 等级 + 个体值 + 性格）</div>
-      <div className="effective-stats">
-        <div><span>HP</span><b>{st.hp}</b></div>
-        <div><span>攻击</span><b>{st.atk}</b></div>
-        <div><span>防御</span><b>{st.def}</b></div>
-        <div><span>速度</span><b>{st.spd}</b></div>
+      <div className="effective-stats six">
+        {STAT_KEYS.map(k => <div key={k}><span>{STAT_LABELS[k]}</span><b>{st[k]}</b></div>)}
       </div>
       <div className="mon-detail-sec">技能</div>
       <div className="mon-detail-skills">{m.skills.map((sid,i) => {
         const t = TYPES[SKILLS[sid]?.type];
         return <div key={i} className="skill-chip" style={{ ['--type-color' as any]: t?.color || '#9aa3ad' }}>
           <span className="skill-type-dot" />{SKILLS[sid]?.name || sid}
-          <small>{t?.name || ''}属性 · 威力 {SKILLS[sid]?.power || '-'}</small>
+          <small>{t?.name || ''}属性 · {SKILLS[sid]?.kind === 'heal' ? '回复' : skillCategory(sid) === 'special' ? '魔攻' : '物攻'} · 威力 {SKILLS[sid]?.power || '-'}</small>
         </div>;
       })}</div>
       <div className="growth-inline">
@@ -353,7 +385,7 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
       <p>5. 战斗与探索得经验，升级进化；精灵性别与性格捕获时随机。<b>妖精秘境</b>在副本列表末位，栖息妖精一族。</p>
       <p>6. 右上角<b>☰ 菜单</b>里有队伍 / 背包 / 图鉴 / 任务 / 每日 / 竞技场 / 成就 / 世界志 / 主线 / 商店 / 存档 / 说明，按 Esc 也可打开。</p>
       <p>7. 队伍面板可<b>设为出战、调整顺序、仓库存取、放生</b>；点精灵看详情，可用<b>技能机</b>替换技能（商店购买）。</p>
-      <p>8. <b>性格 ±10% 强化/削弱属性</b>，个体值 IV 全项影响生命/攻/防/速，<b>速度决定先手</b>——同种精灵也有强弱差异，详情面板看有效属性。</p>
+      <p>8. 每只精灵有<b>生命 / 物攻 / 魔攻 / 物防 / 魔防 / 速度</b>六维种族值，按特长分配（岩石系物防高、水系魔攻高、雷系速度快）；<b>性格 ±10% 强化一项、削弱另一项</b>（如固执＝物攻↑魔攻↓）。物理技能比物攻/物防，魔法技能比魔攻/魔防，<b>速度决定先手</b>；详情面板的六边形雷达直接展示数值方向。</p>
       <p>9. 「任务」是一次性引导，「成就」是收集/战斗/养成/探索/剧情/球种六类长期目标；完成后点<b>领取</b>拿奖励，有红点提示。</p>
       <p>10. 技能有<b>威力与独立使用次数（PP）</b>：低威力次数多、高威力次数少（如冲撞 40 威力 45 次）。PP 用尽不会自动恢复，只能用其他技能，或用<b>精力草</b>补充；<b>活力草</b>分小/中/大档回复 50/100/200 HP，均已在商店上架、背包分组显示。</p>
       <p>11. 部分技能命中后会附加<b>异常状态</b>：中毒每回合扣 1/8 生命、麻痹降速且可能无法行动、睡眠无法行动；技能卡直接显示对当前敌人的<b>效果倍率</b>。用<b>解毒草 / 舒筋草 / 醒神草</b>可战斗内外解除，状态战斗后保留直至解除或战败全队恢复。</p>

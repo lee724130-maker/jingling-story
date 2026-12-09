@@ -1198,5 +1198,14 @@ check('详情面板三按钮 + 今日余次 + 反馈台词 + 移动端适配',
 check('亲密度互动三层测试脚本齐全（逻辑/HTTP/UI）',
   ['_e2e_bond_logic.js','_e2e_bond_http.js','_visual_bond.js'].every(f => fs.existsSync(path.join(__dirname, f))));
 
+/* ---- 阶段 10.5 · 精灵图集内部白底精修（2026-12-09）---- */
+check('内部白块二次精修脚本已固化',
+  /module\.exports = \{ polishCell, SHEETS \}/.test(read('docs/_polish_spirit_alpha.js'))
+  && /region\.length < MIN_AREA/.test(read('docs/_polish_spirit_alpha.js'))
+  && /require\('\.\/_polish_spirit_alpha'\)/.test(read('docs/_make_spirit_alpha.js'))
+  && /require\('\.\/_polish_spirit_alpha'\)/.test(read('docs/_make_gen6_alpha.js')));
+check('白底诊断与视觉审计工具齐备',
+  ['_diag_spirit_alpha.js','_analyze_inner_white.js','_spirit_white_mark.js','_spirit_alpha_zoom.js'].every(f => fs.existsSync(path.join(__dirname, f))));
+
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

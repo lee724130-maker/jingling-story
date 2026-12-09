@@ -112,5 +112,17 @@ function compose(){
     fs.writeFileSync(dest,PNG.sync.write(sheet));
     console.log('WROTE',file,(fs.statSync(dest).size/1024).toFixed(0)+'KB');
   }
+  // 二次精修：清理腿间/缝隙等「与边缘不连通」的内部白底块（见 _polish_spirit_alpha.js）
+  const { polishCell } = require('./_polish_spirit_alpha');
+  let cleared = 0;
+  for (const [file,cols,rows] of SHEETS) {
+    const fp = path.join(OUT,file);
+    const png = PNG.sync.read(fs.readFileSync(fp));
+    const cw=Math.floor(png.width/cols), ch=Math.floor(png.height/rows);
+    for(let row=0;row<rows;row++)for(let col=0;col<cols;col++)
+      cleared += polishCell(png.data,png.width,col*cw,row*ch,cw,ch);
+    fs.writeFileSync(fp,PNG.sync.write(png));
+  }
+  console.log('INNER WHITE CLEARED',cleared,'px');
 }
 compose();

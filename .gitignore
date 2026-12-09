@@ -50,3 +50,12 @@ docs/scene_frost.png
 docs/scene_meteor.png
 docs/scene_dawn.png
 docs/scene_trinity.png
+
+# 阶段10.5 白底精修过程产物（原始单图备份/标注审计截图）；成品图集在 web/public/art/
+# 诊断/审计脚本（_diag/_analyze/_polish/_spirit_alpha_audit/_spirit_white_mark/_spirit_alpha_zoom）保留入库
+docs/_spirit_backup/
+docs/_spirit_alpha_audit.html
+docs/_white_marks.json
+docs/_spirit_alpha_audit.png
+docs/_spirit_mark_*.png
+docs/_spirit_zoom_*.png

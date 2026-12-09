@@ -99,6 +99,13 @@ function compose(){
     }
     console.log(`  cell ${k} ${name}: bbox ${bb.w}x${bb.h} -> ${dw}x${dh} @ [${col},${row}]`);
   });
+  // 二次精修：清理腿间/缝隙等「与边缘不连通」的内部白底块（见 _polish_spirit_alpha.js）
+  const { polishCell } = require('./_polish_spirit_alpha');
+  let cleared=0;
+  for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++)
+    cleared += polishCell(sheet.data,W,col*cw,row*ch,cw,ch);
+  console.log('INNER WHITE CLEARED',cleared,'px');
+
   const buf=PNG.sync.write(sheet);
   fs.writeFileSync(PREVIEW,buf);
   fs.writeFileSync(PROD,buf);

@@ -16,8 +16,8 @@ const qs = read('shared/quests.ts');
 
 // 1) 物种：30 只（灵兽 18 + 妖精 9 + 道馆世代 3），id 连续
 const speciesIds = [...gd.matchAll(/^\s*(\d+):\s*\{\s*id:\s*\d+/gm)].map(m => Number(m[1]));
-check('物种定义 33 只', speciesIds.length === 33, { count: speciesIds.length });
-check('物种 id 为 1-33 连续', speciesIds.every((v, i) => v === i + 1));
+check('物种定义 43 只', speciesIds.length === 43, { count: speciesIds.length });
+check('物种 id 为 1-43 连续', speciesIds.every((v, i) => v === i + 1));
 
 // 2) 技能引用：所有 species 的 skills 都在 SKILLS 中定义
 const skillDefs = new Set([...gd.matchAll(/^\s*(\w+):\s*\{\s*name:/gm)].map(m => m[1]));
@@ -37,9 +37,9 @@ const cells = [...gd.matchAll(/\b(\d+):\s*\[(\d+),\s*(\d+)(?:,\s*(\d+))?\]/g)].m
 }));
 const missingCells = speciesIds.filter(id => !cells.some(c => c.id === id));
 check('图集映射覆盖全部物种', missingCells.length === 0, { missingCells });
-const badCell = cells.filter(c => c.col > 2 || c.row > (c.sheet === 2 ? 2 : (c.sheet === 3 || c.sheet === 4) ? 0 : 1) || c.sheet > 4);
-check('图集格子在各自布局范围内（sheet0/1=3x2，sheet2=3x3，sheet3/4=3x1）', badCell.length === 0, { badCell });
-check('五张图集均有物种使用', [0, 1, 2, 3, 4].every(s => cells.some(c => c.sheet === s)));
+const badCell = cells.filter(c => c.col > 2 || c.row > (c.sheet === 2 ? 2 : (c.sheet === 3 || c.sheet === 4) ? 0 : c.sheet === 5 ? 3 : 1) || c.sheet > 5);
+check('图集格子在各自布局范围内（sheet0/1=3x2，sheet2=3x3，sheet3/4=3x1，sheet5=3x4）', badCell.length === 0, { badCell });
+check('六张图集均有物种使用', [0, 1, 2, 3, 4, 5].every(s => cells.some(c => c.sheet === s)));
 const sheet1Cells = cells.filter(c => c.sheet === 1);
 const sheet1Keys = sheet1Cells.map(c => c.col + ',' + c.row);
 check('第二世代 6 只各占独立格子', sheet1Cells.length === 6 && new Set(sheet1Keys).size === 6, { sheet1Keys });
@@ -54,14 +54,14 @@ check('第五世代图集 3 只各占独立格（sheet4 3x1）', (() => {
 
 // 5) 副本：9 个（含妖精秘境、雷霆道馆、熔火深渊/熔火道馆），id 唯一，概率和为 1，遭遇物种存在，解锁标记引用真实任务
 const dungeonIds = [...dg.matchAll(/^\s{2}(\w+):\s*\{\s*id:\s*'\1'/gm)].map(m => m[1]);
-check('副本数量 9 个', dungeonIds.length === 9, { dungeonIds, count: dungeonIds.length });
+check('副本数量 13 个', dungeonIds.length === 13, { dungeonIds, count: dungeonIds.length });
 check('副本 id 唯一', new Set(dungeonIds).size === dungeonIds.length);
 const encSpecies = [...dg.matchAll(/\{\s*species:\s*(\d+),\s*w:\s*\d+\s*\}/g)].map(m => Number(m[1]));
 const badEnc = [...new Set(encSpecies.filter(s => !speciesIds.includes(s)))];
 check('副本遭遇物种均存在', badEnc.length === 0, { badEnc });
 const rates = [...dg.matchAll(/rates:\s*\{\s*monster:\s*([\d.]+),\s*item:\s*([\d.]+),\s*nothing:\s*([\d.]+)\s*\}/g)]
   .map(m => Number(m[1]) + Number(m[2]) + Number(m[3]));
-check('全部副本概率和为 1', rates.length === 9 && rates.every(r => Math.abs(r - 1) < 1e-9), { rates });
+check('全部副本概率和为 1', rates.length === 13 && rates.every(r => Math.abs(r - 1) < 1e-9), { rates });
 // 解锁标记必须指向 quests.ts 中存在的任务 id
 const questIds = [...qs.matchAll(/id:\s*'([^']+)',\s*stage:/g)].map(m => m[1]);
 const unlockFlags = [...dg.matchAll(/unlockFlag:\s*'quest:([^:]+):claimed'/g)].map(m => m[1]);
@@ -75,12 +75,12 @@ check('图鉴大师目标提升到 12', /id: 'collector'[\s\S]*?goal: 12/.test(q
 // 7) 主线剧情：14 章，id/stage 唯一连续，每章有多段台词、奖励、解锁条件，服务端接口接通
 const st = read('shared/story.ts');
 const chapterIds = [...st.matchAll(/id:\s*'([^']+)',\s*stage:\s*(\d+)/g)].map(m => ({ id: m[1], stage: Number(m[2]) }));
-check('主线章节 14 章', chapterIds.length === 14, { count: chapterIds.length, ids: chapterIds.map(c => c.id) });
+check('主线章节 18 章', chapterIds.length === 18, { count: chapterIds.length, ids: chapterIds.map(c => c.id) });
 check('章节 id 唯一', new Set(chapterIds.map(c => c.id)).size === chapterIds.length);
-check('章节 stage 为 1-14 连续', chapterIds.map(c => c.stage).sort((a,b)=>a-b).every((v, i) => v === i + 1));
+check('章节 stage 为 1-18 连续', chapterIds.map(c => c.stage).sort((a,b)=>a-b).every((v, i) => v === i + 1));
 const lineCounts = [...st.matchAll(/lines:\s*\[([\s\S]*?)\],\s*\n\s*require:/g)].map(m => (m[1].match(/'/g) || []).length / 2);
-check('每章至少 3 段对话台词', lineCounts.length === 14 && lineCounts.every(n => n >= 3), { lineCounts });
-check('每章都有解锁条件与奖励', (st.match(/require:\s*\{/g) || []).length === 14 && (st.match(/reward:\s*\{/g) || []).length === 14);
+check('每章至少 3 段对话台词', lineCounts.length === 18 && lineCounts.every(n => n >= 3), { lineCounts });
+check('每章都有解锁条件与奖励', (st.match(/require:\s*\{/g) || []).length === 18 && (st.match(/reward:\s*\{/g) || []).length === 18);
 check('剧情已读标记格式为 story:<id>:read', /story:\$\{id\}:read/.test(st));
 const svc = read('server/src/game/game.service.ts');
 const ctrl = read('server/src/game/game.controller.ts');
@@ -429,7 +429,7 @@ const abilityIds = [...abilityGd.matchAll(/^\s*(blaze|torrent|verdant|thunder|st
 check('特性定义 8 种', abilityIds.length === 8, { count: abilityIds.length, ids: abilityIds });
 const spAbBlock = (abilityGd.match(/SPECIES_ABILITIES[^=]*=\s*\{([\s\S]*?)\};/) || [])[1] || '';
 const speciesAbilityLines = [...spAbBlock.matchAll(/\d+:\s*'(blaze|torrent|verdant|thunder|sturdy|swift|clarity|resonance)'/g)].map(m => m[1]);
-check('SPECIES_ABILITIES 覆盖全部 33 只物种', speciesAbilityLines.length === 33, { count: speciesAbilityLines.length });
+check('SPECIES_ABILITIES 覆盖全部 43 只物种', speciesAbilityLines.length === 43, { count: speciesAbilityLines.length });
 check('物种特性值均在 8 种定义内', speciesAbilityLines.every(a => abilityIds.includes(a)));
 check('speciesAbility 缺省回退 resonance', /speciesAbility\(species[\s\S]{0,100}\|\|\s*'resonance'/.test(abilityGd));
 const weatherIds = [...abilityGd.matchAll(/^\s*(clear|sun|rain|storm|sand|wind):\s*\{\s*id:\s*'\1'/gm)].map(m => m[1]);
@@ -470,10 +470,10 @@ const terrainDefs = [...terrainGd.matchAll(/^\s*(plain|grass|shore|cave|frost|ma
 check('场地定义 8 种', terrainDefs.length === 8, { count: terrainDefs.length, ids: terrainDefs });
 const dungeonTerrainBlock = (terrainGd.match(/DUNGEON_TERRAIN[^=]*=\s*\{([\s\S]*?)\};/) || [])[1] || '';
 const dungeonTerrainPairs = [...dungeonTerrainBlock.matchAll(/(\w+):\s*'(plain|grass|shore|cave|frost|magma|bloom|dojo)'/g)].map(m => m[1]);
-check('9 副本场地映射', dungeonTerrainPairs.length === 9, { count: dungeonTerrainPairs.length, pairs: dungeonTerrainPairs });
+check('13 副本场地映射', dungeonTerrainPairs.length === 13, { count: dungeonTerrainPairs.length, pairs: dungeonTerrainPairs });
 check('terrainForDungeon 回退 plain', /terrainForDungeon[\s\S]{0,120}\|\|\s*'plain'/.test(terrainGd));
-check('副本定义含 terrain 字段且 9 个都填', /terrain:\s*import\('\.\/gamedata'\)\.TerrainId/.test(terrainDg)
-  && (terrainDg.match(/terrain:\s*'(plain|grass|shore|cave|frost|magma|bloom|dojo)'/g) || []).length === 9);
+check('副本定义含 terrain 字段且 13 个都填', /terrain:\s*import\('\.\/gamedata'\)\.TerrainId/.test(terrainDg)
+  && (terrainDg.match(/terrain:\s*'(plain|grass|shore|cave|frost|magma|bloom|dojo)'/g) || []).length === 13);
 check('规则层场地增伤与先手函数', /export function terrainBoost\(/.test(terrainRules) && /export function terrainSpeed\(/.test(terrainRules));
 check('fullMultiplier 含场地因子', /terrainBoost\(terrain, skillType\)/.test(terrainRules));
 check('calcDamage/typeMultiplier 透传 terrain',
@@ -1110,6 +1110,50 @@ check('状态栏移除精灵球伪元素 + 右下角队伍球',
   && /function TeamBalls\(/.test(battleUxSrc)
   && /team=\{save\.team\} currentId=\{ally\.id\}/.test(battleUxSrc)
   && /tb-down/.test(battleUxSrc));
+
+/* ---- 阶段 9 · 第六世代三链 + 第三道馆三关 + 馆主战（2026-12-09）---- */
+const dg6 = read('shared/dungeons.ts');
+const boss6 = read('shared/bosses.ts');
+const gd6 = gd;
+check('第六世代 10 只精灵定义（34-43，三链+馆主）',
+  /34:\s*\{[^}]*name: '霜晶兽'/.test(gd6) && /36:\s*\{[^}]*name: '极光皇'/.test(gd6)
+  && /39:\s*\{[^}]*name: '星陨巨兽'/.test(gd6) && /42:\s*\{[^}]*name: '曦光天马'/.test(gd6)
+  && /43:\s*\{[^}]*name: '三辉圣兽'/.test(gd6));
+check('第六世代三条进化链闭合（30/44 级）',
+  /34:[\s\S]{0,220}evolve: \{ lv: 30, to: 35 \}/.test(gd6)
+  && /35:[\s\S]{0,220}evolve: \{ lv: 44, to: 36 \}/.test(gd6)
+  && /37:[\s\S]{0,220}evolve: \{ lv: 30, to: 38 \}/.test(gd6)
+  && /40:[\s\S]{0,220}evolve: \{ lv: 30, to: 41 \}/.test(gd6));
+check('第六世代六维种族值 + 特性映射齐全',
+  (gd6.match(/base: \{ hp: \d+, patk:/g) || []).length >= 43
+  && /43: 'resonance'/.test(gd6) && /40: 'swift'/.test(gd6) && /37: 'sturdy'/.test(gd6));
+check('第 6 张图集 3x4 与 sheet5 映射齐全',
+  /\{ cols: 3, rows: 4 \}/.test(gd6) && /spirits_astral\.png/.test(gd6)
+  && /34: \[0,0,5\], 35: \[0,1,5\], 36: \[0,2,5\]/.test(gd6)
+  && /43: \[0,3,5\]/.test(gd6)
+  && fs.existsSync('web/public/art/spirits_astral.png'));
+check('三关副本线性解锁 + 第三道馆三关全通门槛',
+  /id: 'frost'/.test(dg6) && /id: 'meteor'/.test(dg6) && /id: 'dawn'/.test(dg6)
+  && /unlockFlag: 'boss:frost_trial:cleared'/.test(dg6)
+  && /unlockFlag: 'boss:meteor_trial:cleared'/.test(dg6)
+  && /id: 'trinity'/.test(dg6)
+  && /unlockAll: \['boss:frost_trial:cleared', 'boss:meteor_trial:cleared', 'boss:dawn_trial:cleared'\]/.test(dg6));
+check('isDungeonUnlocked 支持 unlockAll 全条件',
+  /unlockAll\?: string\[\]/.test(dg6)
+  && /def\.unlockAll\.every\(f => flags\.includes\(f\)\)/.test(dg6));
+check('4 个新 BOSS 配置（三关关底 + 馆主 Lv65/血3.6）',
+  /frost_trial:\s*\{/.test(boss6) && /meteor_trial:\s*\{/.test(boss6) && /dawn_trial:\s*\{/.test(boss6)
+  && /trinity_dojo:\s*\{/.test(boss6) && /species: 43,\s*level: 65/.test(boss6)
+  && /hpMult: 3\.6/.test(boss6) && /phase2At: 0\.5/.test(boss6));
+check('第三道馆四张场景图接入',
+  /sceneFrost:\s*'\/art\/scene_frost\.png'/.test(gd6)
+  && /sceneMeteor:\s*'\/art\/scene_meteor\.png'/.test(gd6)
+  && /sceneDawn:\s*'\/art\/scene_dawn\.png'/.test(gd6)
+  && /sceneTrinity:\s*'\/art\/scene_trinity\.png'/.test(gd6)
+  && ['frost','meteor','dawn','trinity'].every(n => fs.existsSync('web/public/art/scene_' + n + '.png')));
+check('第三道馆剧情续章 stage 15-18',
+  /id: 'trinity_call', stage: 15/.test(st) && /id: 'frost_triumph', stage: 16/.test(st)
+  && /id: 'star_dawn', stage: 17/.test(st) && /id: 'trinity_crown', stage: 18/.test(st));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

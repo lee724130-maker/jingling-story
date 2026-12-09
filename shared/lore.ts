@@ -140,6 +140,52 @@ export const LORE_ENTRIES: LoreEntry[] = [
       '当两座道馆的雷与火同时平息，三族妖精重新聚首，双生花便会再度盛开。花音相信，那一天已经不远了。'
     ],
     require: { text: '读完终章「群星之约」后解锁', met: s => flag(s, 'story:starlight_vow:read') }
+  },
+  // —— 第三道馆三重试炼与三辉圣兽 ——
+  {
+    id: 'frost_sanctuary', category: 'place', title: '霜寒之境', subtitle: '极光长明的冰川圣殿', icon: '❄',
+    art: '/art/scene_frost.png',
+    paragraphs: [
+      '大陆极北的冰川圣殿，终年被极光照耀。霜晶兽一族在此栖息，体内流淌着永不结冰的寒泉。',
+      '守护者极光皇头戴流转的极光冰冕，半血时冰冕迸发，整座圣殿会陷入极昼。'
+    ],
+    require: { text: '击败霜寒之境的极光皇后解锁', met: s => flag(s, 'boss:frost_trial:cleared') }
+  },
+  {
+    id: 'meteor_ruins', category: 'place', title: '星陨遗迹', subtitle: '坠星划过的古老废墟', icon: '✦',
+    art: '/art/scene_meteor.png',
+    paragraphs: [
+      '一片布满陨石坑的古老遗迹，陨铁间流淌着雷纹。星陨兽一族守护着天外坠星的秘密。',
+      '守护者星陨巨兽巨躯如山，半血时陨星加身，雷光会照亮整片废墟。'
+    ],
+    require: { text: '击败星陨遗迹的星陨巨兽后解锁', met: s => flag(s, 'boss:meteor_trial:cleared') }
+  },
+  {
+    id: 'dawn_temple', category: 'place', title: '曦光神殿', subtitle: '日出之巅的悬浮神殿', icon: '☀',
+    art: '/art/scene_dawn.png',
+    paragraphs: [
+      '悬浮于云海之上的神殿，曦光圣羽一族在此沐浴晨曦。翅尖的暖焰点燃了每一根石柱。',
+      '守护者曦光天马鬃毛如日轮，半血时化作曜日形态，神殿会被圣光笼罩。'
+    ],
+    require: { text: '击败曦光神殿的曦光天马后解锁', met: s => flag(s, 'boss:dawn_trial:cleared') }
+  },
+  {
+    id: 'trinity_dojo', category: 'place', title: '第三道馆', subtitle: '三辉汇聚的最终试炼', icon: '✧',
+    art: '/art/scene_trinity.png',
+    paragraphs: [
+      '唯有通过霜寒、星陨、曦光三重试炼的挑战者，才能踏入这座道馆。三色光辉在大厅中交汇。',
+      '馆主的伙伴三辉圣兽集三种力量于一身，半血时三辉共鸣，进入统御形态。它一直在等待懂得与精灵同心的训练家。'
+    ],
+    require: { text: '击败第三道馆馆主后解锁', met: s => flag(s, 'boss:trinity_dojo:cleared') }
+  },
+  {
+    id: 'trinity_beast', category: 'species', title: '三辉圣兽', subtitle: '融合三系力量的传说灵兽', icon: '✦',
+    art: '/art/spirits_astral.png',
+    paragraphs: [
+      '集霜寒之晶、星陨之铁、曦光之焰于一身的传说灵兽。三种力量在它身上共鸣，而非彼此冲突。',
+      '它并非某个道馆的私有之物，而是大陆灵脉平衡的象征。只有三辉试炼全部通过者，才被允许与它相遇。'
+    ],
+    require: { text: '捕获 1 只三辉圣兽后解锁', met: s => s.pokedex?.caught?.includes(43) }
   }
 ];
 

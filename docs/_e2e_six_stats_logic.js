@@ -25,8 +25,8 @@ const KEYS = ['hp','patk','spat','pdef','sdef','spd'];
 const ids = Object.keys(MONSTERS).map(Number).sort((a, b) => a - b);
 
 /* ---- 1) 33 只精灵的六维种族值 ---- */
-check('全部 33 只精灵均有六维种族值',
-  ids.length === 33 && ids.every(id => KEYS.every(k => Number.isFinite(MONSTERS[id].base[k]) && MONSTERS[id].base[k] > 0)),
+check('全部 43 只精灵均有六维种族值',
+  ids.length === 43 && ids.every(id => KEYS.every(k => Number.isFinite(MONSTERS[id].base[k]) && MONSTERS[id].base[k] > 0)),
   { count: ids.length });
 check('六维数值均在合理区间 20~130',
   ids.every(id => KEYS.every(k => { const v = MONSTERS[id].base[k]; return v >= 20 && v <= 130; })));

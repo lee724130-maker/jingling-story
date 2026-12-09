@@ -266,6 +266,70 @@ export const STORY_CHAPTERS: StoryChapter[] = [
       met: (s) => s.progress.flags.includes('story:new_life:read')
         && (s.arena?.wins || 0) >= 10 },
     reward: { coins: 1500, ball_best: 5 }
+  },
+  // —— 第三道馆篇章（三关引导 + 馆主决战）——
+  {
+    id: 'trinity_call', stage: 15,
+    title: '第十五章 · 三辉的召唤',
+    subtitle: '向导 小岚',
+    speaker: '向导 小岚',
+    scene: '/art/scene_frost.png',
+    lines: [
+      '传说大陆尽头有一座第三道馆，馆主守着一种从未见过的力量。',
+      '想去那里，得先通过三重试炼：霜寒之境、星陨遗迹、曦光神殿。',
+      '每一关的守护者，都是对应进化链的最终形态。听说它们半血时会变身，千万别轻敌。',
+      '三关全部通关，道馆的大门才会为你打开。带上最信赖的伙伴，出发吧！'
+    ],
+    require: { text: '读完终章「万象同行」后开启',
+      met: (s) => s.progress.flags.includes('story:together_again:read') },
+    reward: { coins: 600, ball_good: 5 }
+  },
+  {
+    id: 'frost_triumph', stage: 16,
+    title: '第十六章 · 极昼之证',
+    subtitle: '霜寒之境 · 守护者',
+    speaker: '霜寒之境的守护者',
+    scene: '/art/scene_frost.png',
+    lines: [
+      '极光在你面前缓缓收拢——极光皇承认了你的力量。',
+      '霜寒之境的冰冕，只为能抵御极昼试炼的人点亮。',
+      '星陨的轨迹已经指向下一处遗迹，去吧，让三辉重新汇聚。'
+    ],
+    require: { text: '击败霜寒之境的极光皇后开启',
+      met: (s) => s.progress.flags.includes('boss:frost_trial:cleared') },
+    reward: { coins: 500, ball_good: 4 }
+  },
+  {
+    id: 'star_dawn', stage: 17,
+    title: '第十七章 · 陨星与曦光',
+    subtitle: '星陨遗迹 · 守护者',
+    speaker: '星陨遗迹的守护者',
+    scene: '/art/scene_dawn.png',
+    lines: [
+      '星陨巨兽化作流光散去，曦光神殿的日轮已在远方升起。',
+      '陨星记录着大陆的过去，曦光预示着它的未来。',
+      '当霜寒、星陨、曦光三辉齐聚，第三道馆的馆主便会现身。'
+    ],
+    require: { text: '击败曦光神殿的曦光天马后开启',
+      met: (s) => s.progress.flags.includes('boss:dawn_trial:cleared') },
+    reward: { coins: 600, ball_best: 3 }
+  },
+  {
+    id: 'trinity_crown', stage: 18,
+    title: '终章 · 三辉加冕',
+    subtitle: '第三道馆馆主',
+    speaker: '第三道馆馆主',
+    scene: '/art/scene_trinity.png',
+    lines: [
+      '三辉圣兽低下头——它终于认可了集齐三种试炼之力的你。',
+      '霜寒教会你坚韧，星陨教会你沉稳，曦光教会你希望。',
+      '三辉圣兽并非不可战胜，它一直在等一个懂得与精灵同心的训练家。',
+      '从青芽村的第一只伙伴，到今日的三辉加冕，你们走过了一整片大陆。',
+      '道馆的灯火会为后来者长明。而你的故事，才刚刚写下新的篇章。'
+    ],
+    require: { text: '击败第三道馆馆主的三辉圣兽后开启',
+      met: (s) => s.progress.flags.includes('boss:trinity_dojo:cleared') },
+    reward: { coins: 2000, ball_best: 8 }
   }
 ];
 

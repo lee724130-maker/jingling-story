@@ -54,9 +54,9 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
       titles: cards.map(c => c.querySelector('.story-title')?.textContent)
     };
   });
-  check('剧情面板显示 14 章（含孵化与竞技场终章）', list.total === 14, { total: list.total });
-  check('选宠后第 1 章可阅读', list.ready === 1 && list.locked === 13, { ready: list.ready, locked: list.locked });
-  check('章节标题完整显示', list.titles.length === 14 && list.titles.every(Boolean), { titles: list.titles });
+  check('剧情面板显示 18 章（含第三道馆终章）', list.total === 18, { total: list.total });
+  check('选宠后第 1 章可阅读', list.ready === 1 && list.locked === 17, { ready: list.ready, locked: list.locked });
+  check('章节标题完整显示', list.titles.length === 18 && list.titles.every(Boolean), { titles: list.titles });
 
   // 服务端权威：直接调 API 阅读未解锁章节（growth 需 Lv10），应被拒
   const lockR = await page.evaluate(async () => {

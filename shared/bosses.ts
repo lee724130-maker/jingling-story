@@ -57,6 +57,60 @@ export const BOSSES: Record<string, BossDef> = {
     intro: '道馆首领 焚天炎帝 展开了遮天烈翼！炽热的火焰将整座道馆映得通红。',
     phase2Line: '焚天炎帝 生命过半，烈焰冲天——焚天形态！',
     reward: { coins: 900, tm: 'tm_solarflare', ball: 'ball_best', ballCount: 3 }
+  },
+  // —— 第三道馆三关关底 BOSS（各由对应链最终形态守关）——
+  frost_trial: {
+    id: 'frost_trial',
+    name: '霜寒之境 · 极光皇',
+    species: 36,
+    level: 52,
+    hpMult: 2.8,
+    phase2At: 0.5,
+    phase1Skills: ['surge', 'storm', 'bubble'],
+    phase2Skills: ['torrent', 'torrent', 'surge', 'storm'],
+    intro: '霜寒之境的守护者 极光皇 现身！极光在冰冕上流转，寒气逼人。',
+    phase2Line: '极光皇 生命过半，冰冕迸发——极昼形态！',
+    reward: { coins: 400, ball: 'ball_good', ballCount: 4 }
+  },
+  meteor_trial: {
+    id: 'meteor_trial',
+    name: '星陨遗迹 · 星陨巨兽',
+    species: 39,
+    level: 56,
+    hpMult: 3.0,
+    phase2At: 0.5,
+    phase1Skills: ['avalanche', 'quake', 'bolt'],
+    phase2Skills: ['thunderstorm', 'quake', 'quake', 'avalanche'],
+    intro: '星陨遗迹的守护者 星陨巨兽 挡住了去路！陨星在它身周缓缓旋转。',
+    phase2Line: '星陨巨兽 生命过半，陨星加身——坠星形态！',
+    reward: { coins: 480, ball: 'ball_good', ballCount: 5 }
+  },
+  dawn_trial: {
+    id: 'dawn_trial',
+    name: '曦光神殿 · 曦光天马',
+    species: 42,
+    level: 60,
+    hpMult: 3.0,
+    phase2At: 0.5,
+    phase1Skills: ['fireblade', 'storm', 'gust'],
+    phase2Skills: ['solarflare', 'solarflare', 'fireblade', 'storm'],
+    intro: '曦光神殿的守护者 曦光天马 展翼而立！日轮般的光芒照亮整座神殿。',
+    phase2Line: '曦光天马 生命过半，鬃毛化作日轮——曜日形态！',
+    reward: { coins: 560, ball: 'ball_good', ballCount: 5 }
+  },
+  // —— 第三道馆馆主：集三关之力的终极 BOSS ——
+  trinity_dojo: {
+    id: 'trinity_dojo',
+    name: '第三道馆馆主 · 三辉圣兽',
+    species: 43,
+    level: 65,
+    hpMult: 3.6,
+    phase2At: 0.5,
+    phase1Skills: ['torrent', 'quake', 'solarflare'],
+    phase2Skills: ['thunderstorm', 'solarflare', 'torrent', 'quake'],
+    intro: '第三道馆馆主召出了 三辉圣兽！霜寒、星陨、曦光三辉在它身上共鸣。',
+    phase2Line: '三辉圣兽 生命过半，三色光辉冲天——统御形态！',
+    reward: { coins: 1500, tm: 'tm_solarflare', ball: 'ball_best', ballCount: 8 }
   }
 };
 

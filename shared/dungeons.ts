@@ -3,7 +3,7 @@
  * 探索判定与物品发放由服务端按种子权威结算；遭遇精灵只返回种类/等级，进战斗后走原有结算。
  * 场景图：各副本独立 AI 主题图（scene_meadow/scene_stream/scene_cavern），与主面板村庄图风格统一。 */
 
-export type DungeonId = 'meadow' | 'stream' | 'cavern' | 'glacier' | 'volcano' | 'fairy' | 'dojo' | 'ember' | 'flame';
+export type DungeonId = 'meadow' | 'stream' | 'cavern' | 'glacier' | 'volcano' | 'fairy' | 'dojo' | 'ember' | 'flame' | 'frost' | 'meteor' | 'dawn' | 'trinity';
 
 export interface DungeonDef {
   id: DungeonId;
@@ -26,6 +26,8 @@ export interface DungeonDef {
   terrain: import('./gamedata').TerrainId;
   /** 解锁所需主线标记（空=默认解锁） */
   unlockFlag?: string;
+  /** 全部满足才解锁（用于「通关三关才能挑战馆主」这类多条件副本） */
+  unlockAll?: string[];
   /** 道馆 BOSS：命中怪物时按 bossRate 触发 BOSS 战，其余为普通遭遇 */
   bossId?: string;
   bossRate?: number;
@@ -198,6 +200,86 @@ export const DUNGEONS: Record<DungeonId, DungeonDef> = {
     ],
     unlockFlag: 'story:ember_call:read',
     bossId: 'flame_dojo', bossRate: 0.35
+  },
+  // —— 第三道馆三关（线性解锁：霜寒 → 星陨 → 曦光，各以链最终形态守关）——
+  frost: {
+    id: 'frost', name: '霜寒之境', subtitle: '试炼首关 · Lv.48-54',
+    desc: '极光长明的冰川圣殿，霜晶兽一族在此栖息。守关者极光皇会在半血时迸发极昼形态。',
+    bg: ART.sceneFrost, accent: '#7dd8f5', terrain: 'frost',
+    encounters: [
+      { species: 34, w: 24 }, { species: 35, w: 20 }, { species: 36, w: 8 },
+      { species: 15, w: 12 }, { species: 16, w: 10 }, { species: 11, w: 8 }, { species: 12, w: 6 }
+    ],
+    level: [48, 54],
+    rates: { monster: 0.66, item: 0.24, nothing: 0.10 },
+    items: [
+      { item: 'ball_good', min: 2, max: 4, w: 34 },
+      { item: 'herb_large', min: 1, max: 2, w: 30 },
+      { item: 'energy_large', min: 1, max: 1, w: 24 },
+      { item: 'coins', min: 140, max: 240, w: 12 }
+    ],
+    unlockFlag: 'story:together_again:read',
+    bossId: 'frost_trial', bossRate: 0.35
+  },
+  meteor: {
+    id: 'meteor', name: '星陨遗迹', subtitle: '试炼次关 · Lv.52-58',
+    desc: '坠星划过的古老遗迹，星陨兽一族守护着陨铁的秘密。守关者星陨巨兽会在半血时陨星加身。',
+    bg: ART.sceneMeteor, accent: '#9b8ce0', terrain: 'cave',
+    encounters: [
+      { species: 37, w: 24 }, { species: 38, w: 20 }, { species: 39, w: 8 },
+      { species: 28, w: 12 }, { species: 29, w: 10 }, { species: 9, w: 8 }, { species: 10, w: 6 }
+    ],
+    level: [52, 58],
+    rates: { monster: 0.66, item: 0.24, nothing: 0.10 },
+    items: [
+      { item: 'ball_good', min: 3, max: 5, w: 34 },
+      { item: 'herb_large', min: 2, max: 2, w: 30 },
+      { item: 'energy_large', min: 1, max: 1, w: 24 },
+      { item: 'coins', min: 180, max: 280, w: 12 }
+    ],
+    unlockFlag: 'boss:frost_trial:cleared',
+    bossId: 'meteor_trial', bossRate: 0.35
+  },
+  dawn: {
+    id: 'dawn', name: '曦光神殿', subtitle: '试炼终关 · Lv.56-62',
+    desc: '日出之巅的悬浮神殿，曦光圣羽一族沐浴在圣光中。守关者曦光天马会在半血时化作日轮。',
+    bg: ART.sceneDawn, accent: '#ffc861', terrain: 'magma',
+    encounters: [
+      { species: 40, w: 24 }, { species: 41, w: 20 }, { species: 42, w: 8 },
+      { species: 31, w: 12 }, { species: 32, w: 10 }, { species: 13, w: 8 }, { species: 14, w: 6 }
+    ],
+    level: [56, 62],
+    rates: { monster: 0.66, item: 0.24, nothing: 0.10 },
+    items: [
+      { item: 'ball_good', min: 3, max: 5, w: 34 },
+      { item: 'herb_large', min: 2, max: 2, w: 30 },
+      { item: 'energy_large', min: 1, max: 1, w: 24 },
+      { item: 'coins', min: 220, max: 340, w: 12 }
+    ],
+    unlockFlag: 'boss:meteor_trial:cleared',
+    bossId: 'dawn_trial', bossRate: 0.35
+  },
+  // —— 第三道馆：三关全通后方可挑战馆主三辉圣兽 ——
+  trinity: {
+    id: 'trinity', name: '第三道馆', subtitle: '馆主战 · Lv.65',
+    desc: '集霜寒、星陨、曦光三辉于一体的最终道馆。唯有通过三重试炼的挑战者，才有资格面对馆主的三辉圣兽。',
+    bg: ART.sceneTrinity, accent: '#e8c86a', terrain: 'dojo',
+    encounters: [
+      { species: 36, w: 12 }, { species: 39, w: 12 }, { species: 42, w: 12 },
+      { species: 43, w: 4 }, { species: 35, w: 10 }, { species: 38, w: 10 }, { species: 41, w: 10 },
+      { species: 30, w: 8 }, { species: 33, w: 6 }, { species: 27, w: 6 }
+    ],
+    level: [60, 66],
+    rates: { monster: 0.68, item: 0.22, nothing: 0.10 },
+    items: [
+      { item: 'ball_best', min: 1, max: 2, w: 30 },
+      { item: 'energy_large', min: 1, max: 2, w: 28 },
+      { item: 'herb_large', min: 2, max: 3, w: 24 },
+      { item: 'coins', min: 300, max: 500, w: 18 }
+    ],
+    unlockFlag: 'story:trinity_call:read',
+    unlockAll: ['boss:frost_trial:cleared', 'boss:meteor_trial:cleared', 'boss:dawn_trial:cleared'],
+    bossId: 'trinity_dojo', bossRate: 0.40
   }
 };
 
@@ -207,9 +289,12 @@ export function isDungeonId(v: string): v is DungeonId {
   return ['meadow', 'stream', 'cavern', 'glacier', 'volcano', 'fairy', 'dojo', 'ember', 'flame'].includes(v);
 }
 
-/** 副本是否解锁（按存档 flags 判定） */
+/** 副本是否解锁（按存档 flags 判定）。
+ *  unlockFlag 单个前置 + unlockAll 全部前置，二者同时满足才解锁。 */
 export function isDungeonUnlocked(def: DungeonDef, flags: string[]): boolean {
-  return !def.unlockFlag || flags.includes(def.unlockFlag);
+  if (def.unlockFlag && !flags.includes(def.unlockFlag)) return false;
+  if (def.unlockAll && !def.unlockAll.every(f => flags.includes(f))) return false;
+  return true;
 }
 
 /** 从加权池抽取一项（客户端预览用，权威判定在服务端） */

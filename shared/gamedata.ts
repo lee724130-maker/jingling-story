@@ -59,7 +59,12 @@ export const SPECIES_ABILITIES: Record<number, AbilityId> = {
   13: 'blaze', 14: 'blaze', 15: 'torrent', 16: 'sturdy', 17: 'verdant', 18: 'verdant',
   19: 'verdant', 20: 'verdant', 21: 'clarity', 22: 'torrent', 23: 'torrent', 24: 'resonance',
   25: 'thunder', 26: 'swift', 27: 'clarity', 28: 'sturdy', 29: 'sturdy', 30: 'sturdy',
-  31: 'blaze', 32: 'blaze', 33: 'blaze'
+  31: 'blaze', 32: 'blaze', 33: 'blaze',
+  // 第六世代：霜寒链潮汐、星陨链磐石、曦光链疾风、馆主共鸣
+  34: 'torrent', 35: 'torrent', 36: 'torrent',
+  37: 'sturdy', 38: 'sturdy', 39: 'sturdy',
+  40: 'swift', 41: 'swift', 42: 'swift',
+  43: 'resonance'
 };
 export function speciesAbility(species: number): AbilityId {
   return SPECIES_ABILITIES[species] || 'resonance';
@@ -120,7 +125,8 @@ export const TERRAIN_IDS = Object.keys(TERRAINS) as TerrainId[];
 /** 副本 id → 场地（固定映射；缺省回退 plain） */
 export const DUNGEON_TERRAIN: Record<string, TerrainId> = {
   meadow: 'grass', stream: 'shore', cavern: 'cave', glacier: 'frost',
-  volcano: 'magma', fairy: 'bloom', dojo: 'dojo', ember: 'magma', flame: 'magma'
+  volcano: 'magma', fairy: 'bloom', dojo: 'dojo', ember: 'magma', flame: 'magma',
+  frost: 'frost', meteor: 'cave', dawn: 'magma', trinity: 'dojo'
 };
 export function terrainForDungeon(dungeonId: string | undefined): TerrainId {
   return (dungeonId && DUNGEON_TERRAIN[dungeonId]) || 'plain';
@@ -222,7 +228,21 @@ export const MONSTERS: Record<number, Species> = {
   // —— 第五世代（熔火主题：炎凤三形态，灵兽种；最终形态为熔火道馆 BOSS）——
   31: { id: 31, name: '火苗灵', type: 'fire', base: { hp: 54, patk: 50, spat: 66, pdef: 42, sdef: 42, spd: 64 }, skills: ['tackle','ember'], evolve: { lv: 28, to: 32 }, shape: 'flame', desc: '头顶的火苗会随着心情摇曳，开心时窜得老高。' },
   32: { id: 32, name: '烈羽兽', type: 'fire', base: { hp: 78, patk: 90, spat: 82, pdef: 58, sdef: 66, spd: 96 }, skills: ['ember','fireblade','gust','tackle'], evolve: { lv: 42, to: 33 }, shape: 'flame', desc: '展开双翼时，层叠的焰羽会拖出一道炽热的弧光。' },
-  33: { id: 33, name: '焚天炎帝', type: 'fire', base: { hp: 116, patk: 106, spat: 118, pdef: 104, sdef: 96, spd: 104 }, skills: ['solarflare','fireblade','inferno','gust'], evolve: null, shape: 'flame', desc: '熔火道馆的守护神，展翼时如烈焰遮蔽半空，半血时进入焚天形态。' }
+  33: { id: 33, name: '焚天炎帝', type: 'fire', base: { hp: 116, patk: 106, spat: 118, pdef: 104, sdef: 96, spd: 104 }, skills: ['solarflare','fireblade','inferno','gust'], evolve: null, shape: 'flame', desc: '熔火道馆的守护神，展翼时如烈焰遮蔽半空，半血时进入焚天形态。' },
+  // —— 第六世代·霜寒极光链（三关之一；水/风系，最终形态「极光皇」为霜寒之境关底 BOSS）——
+  34: { id: 34, name: '霜晶兽', type: 'water', base: { hp: 52, patk: 44, spat: 60, pdef: 50, sdef: 62, spd: 52 }, skills: ['tackle','bubble'], evolve: { lv: 30, to: 35 }, shape: 'frost', desc: '体内流淌着极寒的霜泉，呼气会在空中凝出细小的冰晶。' },
+  35: { id: 35, name: '冰凌兽', type: 'water', base: { hp: 74, patk: 60, spat: 88, pdef: 74, sdef: 90, spd: 68 }, skills: ['bubble','surge','gust','tackle'], evolve: { lv: 44, to: 36 }, shape: 'frost', desc: '背脊耸立着冰棱，跑动时会留下一道寒霜的轨迹。' },
+  36: { id: 36, name: '极光皇', type: 'water', base: { hp: 96, patk: 76, spat: 112, pdef: 92, sdef: 114, spd: 88 }, skills: ['surge','torrent','storm','bubble'], evolve: null, shape: 'frost', desc: '霜寒之境的守护者，周身环绕着流转的极光，半血时冰冕迸发进入极昼形态。' },
+  // —— 第六世代·幽夜星陨链（三关之一；岩/雷系，最终形态「星陨巨兽」为星陨遗迹关底 BOSS）——
+  37: { id: 37, name: '陨石兽', type: 'rock', base: { hp: 56, patk: 60, spat: 42, pdef: 74, sdef: 52, spd: 38 }, skills: ['tackle','rockfall'], evolve: { lv: 30, to: 38 }, shape: 'meteor', desc: '像一块坠落的星石，身上布满会发光的细小矿脉。' },
+  38: { id: 38, name: '星陨卫', type: 'rock', base: { hp: 80, patk: 90, spat: 64, pdef: 108, sdef: 78, spd: 56 }, skills: ['rockfall','quake','spark','tackle'], evolve: { lv: 44, to: 39 }, shape: 'meteor', desc: '岩甲缝隙间嵌着陨铁，能引动天外坠星的力量。' },
+  39: { id: 39, name: '星陨巨兽', type: 'rock', base: { hp: 112, patk: 116, spat: 74, pdef: 128, sdef: 92, spd: 68 }, skills: ['avalanche','quake','bolt','thunderstorm'], evolve: null, shape: 'meteor', desc: '星陨遗迹的守护者，巨躯如山，半血时陨星加身进入坠星形态。' },
+  // —— 第六世代·曦光圣羽链（三关之一；火/风系，最终形态「曦光天马」为曦光神殿关底 BOSS）——
+  40: { id: 40, name: '曦光雏', type: 'fire', base: { hp: 50, patk: 56, spat: 58, pdef: 44, sdef: 46, spd: 70 }, skills: ['tackle','ember'], evolve: { lv: 30, to: 41 }, shape: 'dawn', desc: '翅尖燃着晨曦般的暖焰，拍打时会洒落金色的光羽。' },
+  41: { id: 41, name: '云翎兽', type: 'fire', base: { hp: 76, patk: 84, spat: 90, pdef: 66, sdef: 70, spd: 98 }, skills: ['ember','fireblade','gust','tackle'], evolve: { lv: 44, to: 42 }, shape: 'dawn', desc: '展翼时能乘风而上，云翎在阳光下泛着圣洁的光泽。' },
+  42: { id: 42, name: '曦光天马', type: 'fire', base: { hp: 98, patk: 104, spat: 118, pdef: 84, sdef: 90, spd: 112 }, skills: ['solarflare','fireblade','storm','gust'], evolve: null, shape: 'dawn', desc: '曦光神殿的守护者，鬃毛如日轮燃烧，半血时展翼进入曜日形态。' },
+  // —— 第六世代·第三道馆馆主专属「三辉圣兽」（融合霜寒/星陨/曦光三系力量）——
+  43: { id: 43, name: '三辉圣兽', type: 'normal', base: { hp: 124, patk: 118, spat: 118, pdef: 116, sdef: 116, spd: 108 }, skills: ['thunderstorm','solarflare','torrent','quake'], evolve: null, shape: 'trinity', desc: '第三道馆馆主的伙伴，集霜寒、星陨、曦光三辉于一体，半血时三辉共鸣进入统御形态。' }
 };
 
 /** 物种种族：省略 race 的默认为灵兽种（现有 18 只），妖精族显式标注 fairy */
@@ -236,7 +256,8 @@ export const SPIRIT_LAYOUT: { cols: number; rows: number }[] = [
   { cols: 3, rows: 2 }, // sheet 1
   { cols: 3, rows: 3 }, // sheet 2 妖精族
   { cols: 3, rows: 1 }, // sheet 3 道馆世代（3 只一横排）
-  { cols: 3, rows: 1 }  // sheet 4 熔火世代（3 只一横排）
+  { cols: 3, rows: 1 }, // sheet 4 熔火世代（3 只一横排）
+  { cols: 3, rows: 4 }  // sheet 5 第六世代：前 3 行 = 霜寒/星陨/曦光链，第 4 行 = 馆主三辉圣兽
 ];
 
 /** 6 种球：灵兽球系抓灵兽种对症，妖精球系抓妖精种对症；错配按 0.6 系数衰减 */
@@ -361,7 +382,10 @@ export const ENCOUNTERS = [
   { id: 2, min: 10, max: 13, w: 4 }, { id: 4, min: 10, max: 13, w: 3 }, { id: 8, min: 10, max: 13, w: 3 },
   { id: 13, min: 14, max: 20, w: 3 }, { id: 15, min: 14, max: 20, w: 3 }, { id: 17, min: 14, max: 20, w: 3 },
   { id: 14, min: 24, max: 30, w: 2 }, { id: 16, min: 24, max: 30, w: 2 }, { id: 18, min: 24, max: 30, w: 2 },
-  { id: 28, min: 26, max: 34, w: 2 }, { id: 29, min: 34, max: 42, w: 1 }
+  { id: 28, min: 26, max: 34, w: 2 }, { id: 29, min: 34, max: 42, w: 1 },
+  // 第六世代：三关专属链在野外的低权重遭遇（馆主 43 为专属 BOSS，不进野外池）
+  { id: 34, min: 26, max: 34, w: 2 }, { id: 37, min: 26, max: 34, w: 2 }, { id: 40, min: 26, max: 34, w: 2 },
+  { id: 35, min: 34, max: 42, w: 1 }, { id: 38, min: 34, max: 42, w: 1 }, { id: 41, min: 34, max: 42, w: 1 }
 ];
 
 export type StatKey6 = 'hp' | 'patk' | 'spat' | 'pdef' | 'sdef' | 'spd';
@@ -440,12 +464,17 @@ export const ART = {
   sceneVolcano: '/art/scene_volcano.png',
   sceneFairy: '/art/scene_fairy.png',
   sceneDojo: '/art/scene_dojo.png',
-  sceneFlame: '/art/scene_flame.png'
+  sceneFlame: '/art/scene_flame.png',
+  // 第六世代：霜寒/星陨/曦光三关场景 + 第三道馆场景
+  sceneFrost: '/art/scene_frost.png',
+  sceneMeteor: '/art/scene_meteor.png',
+  sceneDawn: '/art/scene_dawn.png',
+  sceneTrinity: '/art/scene_trinity.png'
 };
 /** 精灵群像图集：sheet 0 = 初代 12 只(3×2)，sheet 1 = 第二世代 6 只(3×2)，
  *  sheet 2 = 妖精族 9 只(3×3)，sheet 3 = 道馆世代 3 只(3×1)。
  *  布局差异见 SPIRIT_LAYOUT，AGNES 生成后覆盖同名文件即可。 */
-export const SPIRIT_SHEETS = [ART.spirits, '/art/spirits2.png', '/art/spirits_fairy.png', '/art/spirits_dojo.png', '/art/spirits_flame.png'];
+export const SPIRIT_SHEETS = [ART.spirits, '/art/spirits2.png', '/art/spirits_fairy.png', '/art/spirits_dojo.png', '/art/spirits_flame.png', '/art/spirits_astral.png'];
 /** [col, row, sheet]  sheet 省略默认 0（兼容旧写法） */
 export const SPIRIT_CELL: Record<number, [number, number, number?]> = {
   1: [0,0,0], 2: [0,0,0],
@@ -464,7 +493,12 @@ export const SPIRIT_CELL: Record<number, [number, number, number?]> = {
   // 道馆世代：spirits_dojo.png 的 3×1 格（磐石童 / 岩雷卫 / 霆岳王）
   28: [0,0,3], 29: [1,0,3], 30: [2,0,3],
   // 熔火世代：spirits_flame.png 的 3×1 格（火苗灵 / 烈羽兽 / 焚天炎帝）
-  31: [0,0,4], 32: [1,0,4], 33: [2,0,4]
+  31: [0,0,4], 32: [1,0,4], 33: [2,0,4],
+  // 第六世代：spirits_astral.png 的 3×4 格（每列一条链，行0/1/2 = 一/二/三形态，行3 = 馆主）
+  34: [0,0,5], 35: [0,1,5], 36: [0,2,5],
+  37: [1,0,5], 38: [1,1,5], 39: [1,2,5],
+  40: [2,0,5], 41: [2,1,5], 42: [2,2,5],
+  43: [0,3,5]
 };
 
 export const TILE = 32;

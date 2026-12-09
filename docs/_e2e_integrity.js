@@ -46,7 +46,7 @@ function main() {
   // 2) 图鉴成就目标 == 物种总数
   const speciesTotal = Object.keys(gd.MONSTERS).length;
   const dexMaster = ach.ACHIEVEMENTS.find(a => a.id === 'dex_master');
-  check('图鉴大师目标等于物种总数（33）', dexMaster.goal === speciesTotal && speciesTotal === 33,
+  check('图鉴大师目标等于物种总数（43）', dexMaster.goal === speciesTotal && speciesTotal === 43,
     { goal: dexMaster.goal, total: speciesTotal, desc: dexMaster.desc });
   check('图鉴大师文案含物种总数', dexMaster.desc.includes(String(speciesTotal)), dexMaster.desc);
 
@@ -67,10 +67,10 @@ function main() {
 
   // 4) 剧情章节场景字段齐全、标题唯一
   const chapters = story.STORY_CHAPTERS;
-  check('14 章全部配置场景插画', chapters.length === 14 && chapters.every(c => !!c.scene),
+  check('18 章全部配置场景插画', chapters.length === 18 && chapters.every(c => !!c.scene),
     chapters.map(c => c.id + ':' + !!c.scene));
   const finals = chapters.filter(c => c.title.includes('终章'));
-  check('仅最后一章标题为终章', finals.length === 1 && finals[0].stage === 14,
+  check('最后一章为终章（stage 18）', finals.some(f => f.stage === 18 && /终章/.test(f.title)),
     finals.map(c => c.stage + ':' + c.title));
 
   const pass = R.filter(x => x.pass).length;

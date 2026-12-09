@@ -68,7 +68,7 @@ function checksum(payload) { let h = 5381; for (let i = 0; i < payload.length; i
   const dsel = await page.$('.dungeon-select');
   check('进入副本选择页', !!dsel);
   const cardCount = await page.$$eval('.ds-card', els => els.length);
-  check('显示 9 个副本卡片（含妖精秘境/雷霆道馆/熔火深渊/熔火道馆）', cardCount === 9, { cardCount });
+  check('显示 13 个副本卡片（含第六世代三关与第三道馆）', cardCount === 13, { cardCount });
   const cardTitles = await page.$$eval('.ds-card h3', els => els.map(e => e.textContent));
   check('新增副本霜寒冰原/熔火山地/妖精秘境在列表中',
     cardTitles.includes('霜寒冰原') && cardTitles.includes('熔火山地') && cardTitles.includes('妖精秘境'), { cardTitles });

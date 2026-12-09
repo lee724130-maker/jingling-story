@@ -358,6 +358,25 @@ export interface GrowthResetResult {
   data: SaveData;
 }
 
+/** 精灵亲密度互动：客户端只上报精灵 id + 互动类型，增量/次数/道具全部由服务端权威判定 */
+export interface BondInteractDto {
+  monsterId: string;
+  action: 'feed' | 'pet' | 'play';
+}
+export interface BondInteractResult {
+  monsterId: string;
+  action: 'feed' | 'pet' | 'play';
+  bondBefore: number;
+  bondAfter: number;
+  gained: number;
+  tier: number;
+  dailyLeft: number;
+  line: string;
+  message: string;
+  version: number;
+  data: SaveData;
+}
+
 /** 探索上报：客户端只上报副本 id、幂等键与随机种子，结果由服务端按种子权威判定 */
 export interface ExploreDto {
   exploreId: string;       // 幂等键，一次点击一个

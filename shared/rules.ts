@@ -4,6 +4,7 @@
 import type { Monster, StatusId, ElementType } from './types';
 import { MONSTERS, TYPE_CHART, SKILLS, NATURES, NATURE_MODS, skillCategory, type StatKey6, BALLS, MISMATCH_FACTOR, STATUS_DEFS, isBallId, speciesRace, isStatusId,
   ABILITIES, ABILITY_IDS, SPECIES_ABILITIES, speciesAbility, isAbilityId, type AbilityId, GROWTH_CONFIG,
+  BOND_ACTIONS, BOND_ACTION_IDS, bondCounterKey, type BondAction,
   WEATHERS, WEATHER_IDS, type WeatherId,
   TERRAINS, TERRAIN_IDS, terrainForDungeon, type TerrainId } from './gamedata';
 
@@ -89,7 +90,7 @@ export function bondBonusText(m: Partial<Pick<Monster, 'bond'>>): string {
   return `伤害 +${(v / GROWTH_CONFIG.bondMax * GROWTH_CONFIG.bondAttackMax * 100).toFixed(1)}% · 减伤 ${(v / GROWTH_CONFIG.bondMax * GROWTH_CONFIG.bondGuardMax * 100).toFixed(1)}%`;
 }
 /** 战斗胜利后增长羁绊（服务端权威执行），返回实际增长量 */
-export function gainBond(m: Monster, amount = GROWTH_CONFIG.bondWinGain): number {
+export function gainBond(m: Monster, amount: number = GROWTH_CONFIG.bondWinGain): number {
   const before = bondOf(m);
   m.bond = Math.min(GROWTH_CONFIG.bondMax, before + Math.max(0, Math.floor(amount)));
   return m.bond - before;
@@ -389,4 +390,40 @@ export function checksum(payload: string): string {
   let h = 5381;
   for (let i = 0; i < payload.length; i++) h = ((h << 5) + h + payload.charCodeAt(i)) >>> 0;
   return h.toString(16).padStart(8, '0');
+}
+
+/* ---- 精灵亲密度互动（纯逻辑，前后端共用）---- */
+
+/** 互动类型白名单校验 */
+export function isBondAction(v: unknown): v is BondAction {
+  return typeof v === 'string' && (BOND_ACTION_IDS as readonly string[]).includes(v);
+}
+/** 从存档每日计数读取某互动今日已用次数（老档/跨天缺省 0，跨天清零由服务端 ensureSaveShape 负责） */
+export function bondDailyUsed(counters: Record<string, number> | undefined, action: BondAction): number {
+  if (!counters || typeof counters !== 'object') return 0;
+  const v = Number(counters[bondCounterKey(action)]);
+  return Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0;
+}
+/** 某互动今日剩余次数 */
+export function bondDailyLeft(counters: Record<string, number> | undefined, action: BondAction): number {
+  const def = BOND_ACTIONS[action];
+  if (!def) return 0;
+  return Math.max(0, def.dailyLimit - bondDailyUsed(counters, action));
+}
+/** 互动能否进行：次数未用完 + （如需道具）背包有货 + 羁绊未满。返回失败原因或 null。 */
+export function bondBlockReason(counters: Record<string, number> | undefined, bag: Record<string, number> | undefined,
+  action: BondAction, bond: number): string | null {
+  const def = BOND_ACTIONS[action];
+  if (!def) return '未知互动';
+  if (bondOf(bond) >= GROWTH_CONFIG.bondMax) return '羁绊已满';
+  if (bondDailyLeft(counters, action) <= 0) return '今日互动次数已用完';
+  if (def.item && (Number(bag?.[def.item]) || 0) < 1) return '道具不足';
+  return null;
+}
+/** 互动反馈文案：按羁绊层级挑选（等级越高台词越亲近），纯函数无随机源，随机由调用方取 index。 */
+export function bondLine(action: BondAction, tier: number, index: number): string {
+  const def = BOND_ACTIONS[action];
+  if (!def) return '';
+  const lines = def.lines;
+  return lines[Math.abs(Math.floor(index)) % lines.length] || lines[0];
 }

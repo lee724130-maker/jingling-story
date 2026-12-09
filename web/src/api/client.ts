@@ -1,5 +1,5 @@
 /* API 客户端：账号/角色登录 + 存档（对接 NestJS 后端） */
-import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult, GrowthResetDto, GrowthResetResult, DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult, ArenaExchangeDto, ArenaExchangeResult, SeasonClaimDto, SeasonClaimResult, EggHatchDto, EggHatchResult, EggWarmDto, EggWarmResult, AccountCharacter, Gender } from '@shared/types';
+import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult, GrowthResetDto, GrowthResetResult, DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult, ArenaExchangeDto, ArenaExchangeResult, SeasonClaimDto, SeasonClaimResult, EggHatchDto, EggHatchResult, EggWarmDto, EggWarmResult, AccountCharacter, Gender, BondInteractDto, BondInteractResult } from '@shared/types';
 
 const TOKEN_KEY = 'jingling_token';
 const ACCOUNT_TOKEN_KEY = 'jingling_account_token';
@@ -206,6 +206,11 @@ export const api = {
   /** 技能遗忘/回忆（服务端权威重置初始技能池并补满 PP，扣遗忘石） */
   async resetGrowthSkills(dto: GrowthResetDto): Promise<{ ok: boolean; result: GrowthResetResult | null; message: string }> {
     const r = await request<GrowthResetResult>('/api/game/growth/reset', { method: 'POST', body: JSON.stringify(dto) });
+    return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+  /** 精灵亲密度互动（服务端权威判次数/道具/增量，喂食用零食） */
+  async interactBond(dto: BondInteractDto): Promise<{ ok: boolean; result: BondInteractResult | null; message: string }> {
+    const r = await request<BondInteractResult>('/api/game/bond/interact', { method: 'POST', body: JSON.stringify(dto) });
     return { ok: r.code === 0, result: r.data, message: r.message };
   }
 };

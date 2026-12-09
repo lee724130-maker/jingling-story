@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import type { SaveData, Monster } from '@shared/types';
 import type { AbilityId } from '@shared/gamedata';
-import { MONSTERS, TYPES, ITEMS, SKILLS, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS, speciesRace, natureDesc, SKILL_MACHINES, TM_ORDER, ABILITIES, ABILITY_IDS, speciesAbility, GROWTH_ITEM_IDS, STAT_KEYS, STAT_LABELS, NATURE_MODS, skillCategory, type StatKey6 } from '../game/config';
-import { effectiveStats, monsterAbility, bondOf, bondTier, bondBonusText } from '@shared/rules';
+import { MONSTERS, TYPES, ITEMS, SKILLS, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS, speciesRace, natureDesc, SKILL_MACHINES, TM_ORDER, ABILITIES, ABILITY_IDS, speciesAbility, GROWTH_ITEM_IDS, STAT_KEYS, STAT_LABELS, NATURE_MODS, skillCategory, BOND_ACTIONS, BOND_ACTION_IDS, bondCounterKey, type StatKey6 } from '../game/config';
+import { effectiveStats, monsterAbility, bondOf, bondTier, bondBonusText, bondDailyLeft, isBondAction } from '@shared/rules';
 import SpiritArt from './SpiritArt';
 import TrainerPortrait from './TrainerPortrait';
 
@@ -26,16 +26,19 @@ interface PanelProps {
   onRerollGrowth?: (monsterId: string, lock: number[]) => void;
   onSetAbility?: (monsterId: string, ability: AbilityId) => void;
   onResetSkills?: (monsterId: string) => void;
+  /** 亲密度互动：喂食/抚摸/玩耍，服务端权威执行；onDone 回传台词与增量用于反馈动画 */
+  onInteractBond?: (monsterId: string, action: 'feed' | 'pet' | 'play', onDone?: (line: string, gained: number) => void) => void;
   busy?: boolean;
 }
 
 export default function Panel({ name, save, onClose, onNavigate, onReorder, onStore, onRelease, onUseItem, onLearnSkill,
-  onRerollGrowth, onSetAbility, onResetSkills, busy }: PanelProps) {
+  onRerollGrowth, onSetAbility, onResetSkills, onInteractBond, busy }: PanelProps) {
   const [detail, setDetail] = useState<Monster | null>(null);
   const [useItemMode, setUseItemMode] = useState<string | null>(null); // 背包道具：选精灵后服务端权威使用
   const [learnTm, setLearnTm] = useState<string | null>(null); // 技能机学习：当前选中的技能机 id
   const [growthLocks, setGrowthLocks] = useState<boolean[]>([false, false, false, false]); // 洗练锁定槽位
   const [abilityPick, setAbilityPick] = useState(false); // 特性胶囊选择展开
+  const [bondFx, setBondFx] = useState<{ monsterId: string; line: string; gained: number } | null>(null); // 互动反馈（存档刷新后展示）
 
   // 服务端权威操作后存档对象会整体替换，按 id 找回最新精灵让详情实时刷新
   useEffect(() => {
@@ -87,6 +90,26 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
             <b>{bond}/100</b>
             <small>{bondBonusText(m)}</small>
           </div>
+          <div className="bond-interact">
+            {BOND_ACTION_IDS.map(a => {
+              const def = BOND_ACTIONS[a];
+              const left = bondDailyLeft(save.daily?.counters, a);
+              const noItem = !!def.item && (save.bag[def.item] || 0) < 1;
+              const disabled = busy || left <= 0 || noItem || bond >= 100;
+              return <button key={a} className="bond-act" disabled={disabled}
+                title={`${def.name} · 羁绊 +${def.gain}${def.item ? ` · 消耗${ITEMS[def.item as keyof typeof ITEMS].name}` : ''}`}
+                onClick={() => onInteractBond?.(m.id, a, (line, gained) => {
+                  setBondFx({ monsterId: m.id, line, gained });
+                  window.setTimeout(() => setBondFx(null), 3200);
+                })}>
+                <span className="bond-act-icon">{def.icon}</span>
+                <span className="bond-act-name">{def.name}</span>
+                <small>{noItem ? '缺零食' : `今日 ${left} 次`}</small>
+              </button>;
+            })}
+          </div>
+          {bondFx && bondFx.monsterId === m.id &&
+            <div className="bond-fx">+{bondFx.gained} 羁绊 · {bondFx.line}</div>}
         </div>
       </div>
       <div className="detail-ability-line" title={`特性 · ${ability.name}：${ability.desc}`}>
@@ -389,7 +412,7 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
       <p>9. 「任务」是一次性引导，「成就」是收集/战斗/养成/探索/剧情/球种六类长期目标；完成后点<b>领取</b>拿奖励，有红点提示。</p>
       <p>10. 技能有<b>威力与独立使用次数（PP）</b>：低威力次数多、高威力次数少（如冲撞 40 威力 45 次）。PP 用尽不会自动恢复，只能用其他技能，或用<b>精力草</b>补充；<b>活力草</b>分小/中/大档回复 50/100/200 HP，均已在商店上架、背包分组显示。</p>
       <p>11. 部分技能命中后会附加<b>异常状态</b>：中毒每回合扣 1/8 生命、麻痹降速且可能无法行动、睡眠无法行动；技能卡直接显示对当前敌人的<b>效果倍率</b>。用<b>解毒草 / 舒筋草 / 醒神草</b>可战斗内外解除，状态战斗后保留直至解除或战败全队恢复。</p>
-      <p>12. 精灵详情可培养<b>羁绊度</b>（出战获胜积累，满级伤害 +10% / 减伤 8%），用<b>洗练石</b>重算 IV（可锁定项目）、<b>特性胶囊</b>切换 8 种特性、<b>遗忘石</b>回忆初始技能并补满 PP；道具均在商店出售。</p>
+      <p>12. 精灵详情可培养<b>羁绊度</b>（出战获胜积累，满级伤害 +10% / 减伤 8%），还可用<b>抚摸 / 玩耍 / 喂食</b>主动互动加速培养（每日限次，喂食需商店的精灵零食）。用<b>洗练石</b>重算 IV（可锁定项目）、<b>特性胶囊</b>切换 8 种特性、<b>遗忘石</b>回忆初始技能并补满 PP；道具均在商店出售。</p>
       <p>13. <b>每日任务</b>每天 0 点重置：探索/胜场/捕获/养成/竞技场达成后领奖，进度由服务端自动记录，有红点提示。</p>
       <p>14. <b>天空竞技场</b>每天 5 次挑战，对手是 11 位预设流派强者（新秀→大师），胜利赢竞技积分、落败也有安慰分；积分可在竞技场商店兑换球与道具。</p>
       <p>15. 技能有<b>命中率</b>（技能卡上的 acc，75%~100%）：高威力技能更容易落空，速度高于对手可小幅提升命中；<b>连续两次未命中后，第三次必定命中</b>，不会一直空砍。</p>

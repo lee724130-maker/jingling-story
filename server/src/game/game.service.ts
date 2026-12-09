@@ -14,12 +14,14 @@ import {
   GrowthResetDto, GrowthResetResult,
   DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult,
   ArenaExchangeDto, ArenaExchangeResult, SeasonClaimDto, SeasonClaimResult,
-  EggHatchDto, EggHatchResult, EggWarmDto, EggWarmResult
+  EggHatchDto, EggHatchResult, EggWarmDto, EggWarmResult,
+  BondInteractDto, BondInteractResult
 } from '../../../shared/types';
 import { seededRandom, captureRate, grantExp, makeMonster, checksum, refillPp, restorePp, ppMax, applyStatus, clearStatus,
-  gainBond, rerollIv, monsterAbility, maxHpFor } from '../../../shared/rules';
+  gainBond, rerollIv, monsterAbility, maxHpFor, bondOf, bondTier, isBondAction,
+  bondDailyLeft, bondBlockReason, bondLine } from '../../../shared/rules';
 import { MONSTERS, BALLS, isBallId, speciesRace, SKILL_MACHINES, isSkillMachineId, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS,
-  isHealItem, isEnergyItem, isCureItem, isStatusId, isAbilityId, ITEMS } from '../../../shared/gamedata';
+  isHealItem, isEnergyItem, isCureItem, isStatusId, isAbilityId, ITEMS, GROWTH_CONFIG, BOND_ACTIONS, bondCounterKey } from '../../../shared/gamedata';
 import { QUESTS, questFlag } from '../../../shared/quests';
 import { STORY_CHAPTERS, storyFlag } from '../../../shared/story';
 import { ACHIEVEMENTS, achievementFlag } from '../../../shared/achievements';
@@ -1018,6 +1020,47 @@ export class GameService {
       data: {
         monsterId: dto.monsterId, skills,
         message: `${MONSTERS[m.species].name} 回忆起了初始技能！`,
+        version: written.version, data: written.data
+      }
+    };
+  }
+
+  /** 精灵亲密度互动：喂食/抚摸/玩耍。客户端只上报 monsterId + action，
+   *  每日次数、道具消耗、羁绊增量全部由服务端按权威存档判定，防伪造刷羁绊。 */
+  async interactBond(uid: number, dto: BondInteractDto): Promise<{ code: number; message: string; data: BondInteractResult | null }> {
+    if (!uid || !dto?.monsterId || !isBondAction(dto.action)) {
+      return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    }
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    const found = this.findMonster(save, dto.monsterId);
+    if (!found) return { code: ERR.BAD_PARAMS, message: '找不到该精灵', data: null };
+
+    // 服务端按权威 daily 判定次数（ensureSaveShape 已保证跨天清零），不接受客户端次数
+    const counters = save.daily?.counters;
+    const m = (found.zone === 'team' ? save.team : save.storage)[found.index];
+    const before = bondOf(m);
+    const reason = bondBlockReason(counters, save.bag, dto.action, before);
+    if (reason) return { code: ERR.BAD_PARAMS, message: reason, data: null };
+
+    const def = BOND_ACTIONS[dto.action];
+    // gainBond 自身已返回实际增量（已裁剪到上限），不可再减 before
+    const gained = gainBond(m, def.gain);
+    // 消耗道具（喂食）
+    if (def.item) save.bag[def.item] = (save.bag[def.item] || 0) - 1;
+    // 累加每日次数（bumpDaily 会处理跨天与初始化）
+    this.bumpDaily(save, bondCounterKey(dto.action));
+    const tier = bondTier(m);
+    const line = bondLine(dto.action, tier, before + gained);
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: {
+        monsterId: dto.monsterId, action: dto.action,
+        bondBefore: before, bondAfter: bondOf(m), gained, tier,
+        dailyLeft: bondDailyLeft(save.daily?.counters, dto.action), line,
+        message: `${MONSTERS[m.species].name}：${line}`,
         version: written.version, data: written.data
       }
     };

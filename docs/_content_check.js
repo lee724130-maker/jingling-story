@@ -13,6 +13,14 @@ const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const gd = read('shared/gamedata.ts');
 const dg = read('shared/dungeons.ts');
 const qs = read('shared/quests.ts');
+const bondRules = read('shared/rules.ts');
+const bondTypes = read('shared/types.ts');
+const bondCtrl = read('server/src/game/game.controller.ts');
+const bondSvc = read('server/src/game/game.service.ts');
+const cli = read('web/src/api/client.ts');
+const app = read('web/src/App.tsx');
+const panel = read('web/src/components/Panel.tsx');
+const css = read('web/src/styles.css');
 
 // 1) 物种：30 只（灵兽 18 + 妖精 9 + 道馆世代 3），id 连续
 const speciesIds = [...gd.matchAll(/^\s*(\d+):\s*\{\s*id:\s*\d+/gm)].map(m => Number(m[1]));
@@ -1154,6 +1162,41 @@ check('第三道馆四张场景图接入',
 check('第三道馆剧情续章 stage 15-18',
   /id: 'trinity_call', stage: 15/.test(st) && /id: 'frost_triumph', stage: 16/.test(st)
   && /id: 'star_dawn', stage: 17/.test(st) && /id: 'trinity_crown', stage: 18/.test(st));
+
+/* ---- 阶段 10 · 精灵亲密度互动（2026-12-09）---- */
+check('三种互动配置齐全（喂食+12/抚摸+5/玩耍+8，每日 2/3/2）',
+  /feed:\s*\{\s*id: 'feed'[\s\S]{0,80}gain: 12,\s*dailyLimit: 2,\s*item: 'bond_snack'/.test(gd)
+  && /pet:\s*\{\s*id: 'pet'[\s\S]{0,80}gain: 5,\s*dailyLimit: 3/.test(gd)
+  && /play:\s*\{\s*id: 'play'[\s\S]{0,80}gain: 8,\s*dailyLimit: 2/.test(gd)
+  && /export const BOND_ACTION_IDS/.test(gd));
+check('精灵零食道具与商店购买已接入',
+  /bond_snack:\s*\{ id: 'bond_snack', name: '精灵零食'/.test(gd)
+  && /bond_snack:\s*\{ name: '精灵零食（喂食羁绊\+12）', price: 60 \}/.test(read('shared/maps.ts')));
+check('互动白名单 / 每日余次 / 阻挡原因 / 反馈台词纯逻辑齐全',
+  /export function isBondAction/.test(bondRules) && /export function bondDailyUsed/.test(bondRules)
+  && /export function bondDailyLeft/.test(bondRules) && /export function bondBlockReason/.test(bondRules)
+  && /export function bondLine/.test(bondRules));
+check('互动请求与返回 DTO 已定义',
+  /export interface BondInteractDto/.test(bondTypes) && /export interface BondInteractResult/.test(bondTypes)
+  && /gained: number/.test(bondTypes) && /dailyLeft: number/.test(bondTypes) && /line: string/.test(bondTypes));
+check('服务端权威互动：白名单+道具扣除+每日计数+上限裁剪',
+  /@Post\('bond\/interact'\)/.test(bondCtrl)
+  && /async interactBond\(uid: number, dto: BondInteractDto\)/.test(bondSvc)
+  && /isBondAction\(dto\.action\)/.test(bondSvc)
+  && /const gained = gainBond\(m, def\.gain\);/.test(bondSvc)
+  && !/gainBond\(m, def\.gain\) - before/.test(bondSvc)
+  && /save\.bag\[def\.item\] = \(save\.bag\[def\.item\] \|\| 0\) - 1/.test(bondSvc)
+  && /this\.bumpDaily\(save, bondCounterKey\(dto\.action\)\)/.test(bondSvc));
+check('客户端只提交 monsterId+action，不信任伪造字段',
+  /body: JSON\.stringify\(dto\)/.test(cli)
+  && /api\.interactBond\(\{ monsterId, action \}\)/.test(app));
+check('详情面板三按钮 + 今日余次 + 反馈台词 + 移动端适配',
+  /BOND_ACTION_IDS\.map/.test(panel) && /className="bond-act"/.test(panel)
+  && /bondDailyLeft\(save\.daily\?\.counters/.test(panel) && /className="bond-fx"/.test(panel)
+  && /\.bond-interact\{/.test(css) && /\.bond-fx\{/.test(css)
+  && /\.bond-act\{ min-width:60px/.test(css));
+check('亲密度互动三层测试脚本齐全（逻辑/HTTP/UI）',
+  ['_e2e_bond_logic.js','_e2e_bond_http.js','_visual_bond.js'].every(f => fs.existsSync(path.join(__dirname, f))));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

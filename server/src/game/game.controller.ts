@@ -1,7 +1,7 @@
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../common/auth.guard';
 import { GameService } from './game.service';
-import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, AchievementClaimDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, SkillLearnDto, GrowthRerollDto, GrowthAbilityDto, GrowthResetDto, DailyClaimDto, ArenaChallengeDto, ArenaExchangeDto, SeasonClaimDto, EggHatchDto, EggWarmDto } from '../../../shared/types';
+import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, AchievementClaimDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, SkillLearnDto, GrowthRerollDto, GrowthAbilityDto, GrowthResetDto, DailyClaimDto, ArenaChallengeDto, ArenaExchangeDto, SeasonClaimDto, EggHatchDto, EggWarmDto, BondInteractDto } from '../../../shared/types';
 
 /* 服务端权威结算：战斗/捕获奖励由服务端按共享规则重算，客户端只上报上下文 */
 @Controller('api/game')
@@ -138,6 +138,12 @@ export class GameController {
   @Post('growth/reset')
   async resetGrowthSkills(@Req() req: any, @Body() dto: GrowthResetDto): Promise<ApiResponse<any>> {
     const r = await this.game.resetGrowthSkills(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('bond/interact')
+  async interactBond(@Req() req: any, @Body() dto: BondInteractDto): Promise<ApiResponse<any>> {
+    const r = await this.game.interactBond(req.user.uid, dto);
     return { code: r.code, message: r.message, data: r.data };
   }
 }

@@ -332,8 +332,27 @@ export const ITEMS = {
   reroll_stone: { id: 'reroll_stone', name: '洗练石', desc: '重算个体值 IV，可锁定不想改变的项目' },
   ability_capsule: { id: 'ability_capsule', name: '特性胶囊', desc: '把精灵特性切换为指定的 8 种特性之一' },
   forget_stone: { id: 'forget_stone', name: '遗忘石', desc: '遗忘所学技能，回忆物种初始技能并补满 PP' },
-  warm_stone: { id: 'warm_stone', name: '暖石', desc: '让一枚培育中的精灵蛋立即推进 3 步孵化进度' }
+  warm_stone: { id: 'warm_stone', name: '暖石', desc: '让一枚培育中的精灵蛋立即推进 3 步孵化进度' },
+  bond_snack: { id: 'bond_snack', name: '精灵零食', desc: '喂食精灵，羁绊 +12（每日最多 2 次）' }
 };
+
+/** 精灵亲密度互动配置（服务端权威执行，客户端只传 monsterId + 互动类型）。
+ *  feed 消耗零食有每日上限；pet/play 免费但每日次数有限，跨天由 daily 框架清零。 */
+export type BondAction = 'feed' | 'pet' | 'play';
+export const BOND_ACTIONS: Record<BondAction, {
+  id: BondAction; name: string; icon: string; gain: number;
+  dailyLimit: number; item?: string; lines: string[];
+}> = {
+  feed: { id: 'feed', name: '喂食', icon: '🍖', gain: 12, dailyLimit: 2, item: 'bond_snack',
+    lines: ['津津有味地吃了起来，开心地蹭了蹭你。', '摇着尾巴把零食吃得干干净净。', '吃完还意犹未尽地抬头看你。'] },
+  pet:  { id: 'pet',  name: '抚摸', icon: '🤚', gain: 5,  dailyLimit: 3,
+    lines: ['舒服地眯起眼睛，发出轻轻的叫声。', '把头蹭进你的手心，十分乖巧。', '安静地靠着你，像是撒娇。'] },
+  play: { id: 'play', name: '玩耍', icon: '🎾', gain: 8,  dailyLimit: 2,
+    lines: ['追着光球跑了好几圈，玩得不亦乐乎。', '兴奋地跳来跳去，尾巴摇个不停。', '玩累了，满足地趴在你脚边。'] }
+};
+export const BOND_ACTION_IDS = Object.keys(BOND_ACTIONS) as BondAction[];
+/** 每日互动计数键（写入 save.daily.counters，跨天自动清零） */
+export const bondCounterKey = (action: BondAction) => 'bond_' + action;
 
 /** 方向C 成长道具白名单（服务端权威消费，前端背包/商店分组） */
 export const GROWTH_ITEM_IDS = ['reroll_stone', 'ability_capsule', 'forget_stone'] as const;

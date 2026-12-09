@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { api } from './api/client';
-import type { SaveData, Gender, ExploreDto, AccountCharacter, GrowthRerollDto, GrowthAbilityDto } from '@shared/types';
+import type { SaveData, Gender, ExploreDto, AccountCharacter, GrowthRerollDto, GrowthAbilityDto, BondInteractDto } from '@shared/types';
 import type { AbilityId } from '@shared/gamedata';
 import { GameEngine, type EngineState } from './game/engine';
 import { createNewSave, migrateSave } from './game/model';
@@ -697,6 +697,18 @@ export default function App() {
   };
   const handleResetSkills = (monsterId: string) =>
     withPanelOp(() => api.resetGrowthSkills({ monsterId }), '技能回忆失败');
+  const handleInteractBond = (monsterId: string, action: BondInteractDto['action'], onDone?: (line: string, gained: number) => void) => {
+    const eng = engineRef.current;
+    if (!eng || panelBusy) return;
+    setPanelBusy(true);
+    api.interactBond({ monsterId, action }).then(r => {
+      if (!r.ok || !r.result) { showToast(r.message || '互动失败'); return; }
+      eng.applySave(r.result.data, r.result.version);
+      onDone?.(r.result.line, r.result.gained);
+      showToast(r.result.message);
+    }).catch((e: any) => showToast('互动失败: ' + e.message))
+      .finally(() => setPanelBusy(false));
+  };
 
   // 副本探索：生成种子与校验和，交服务端权威判定；命中精灵则暂存遭遇并同步存档
   const handleExplore = useCallback(async () => {
@@ -798,6 +810,7 @@ export default function App() {
               onReorder={handleReorder} onStore={handleStore} onRelease={handleRelease} onUseItem={handleUseItem}
               onLearnSkill={handleLearnSkill} onRerollGrowth={handleRerollGrowth}
               onSetAbility={handleSetAbility} onResetSkills={handleResetSkills}
+              onInteractBond={handleInteractBond}
               onNavigate={(n) => {
                 if (n === 'quest') { setPanel(null); setQuestOpen(true); }
                 else if (n === 'shop') { setPanel(null); setShopOpen(true); }

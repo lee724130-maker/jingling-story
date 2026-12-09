@@ -117,9 +117,9 @@ async function accountWith(savePatch) {
     check('进化成就活力草 +5', r.data.data.bag.herb === 5, 'herb=' + r.data.data.bag.herb);
   }
 
-  // 7) 剧情类成就：注入 14 章 read flag → story_all，顶级球 +3
+  // 7) 剧情类成就：注入全部 18 章 read flag → story_all，顶级球 +3
   {
-    const flags = ['awaken','first_trail','first_win','bonds','growth','horizon','dojo_call','dojo_triumph','ember_call','flame_triumph','fairy_call','starlight_vow','new_life','together_again'].map(id => 'story:' + id + ':read');
+    const flags = ['awaken','first_trail','first_win','bonds','growth','horizon','dojo_call','dojo_triumph','ember_call','flame_triumph','fairy_call','starlight_vow','new_life','together_again','trinity_call','frost_triumph','star_dawn','trinity_crown'].map(id => 'story:' + id + ':read');
     const { token } = await accountWith({ progress: { map: 'qingya', flags } });
     const r = await post('/api/game/achievement/claim', { achievementId: 'story_all' }, token);
     check('传说续写成就领奖成功', r.code === 0, 'code=' + r.code + ' ' + r.message);

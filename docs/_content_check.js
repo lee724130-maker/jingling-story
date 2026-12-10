@@ -911,7 +911,7 @@ check('暂停菜单含每日任务/竞技场入口',
   /key: 'daily'/.test(pauseSrc) && /key: 'arena'/.test(pauseSrc)
   && /dailyClaimable/.test(pauseSrc));
 check('每日任务/竞技场面板已实现',
-  /allDailyViews/.test(dailyPanelSrc) && /timeLeft/.test(dailyPanelSrc)
+  /allDailyViews/.test(dailyPanelSrc) && /dailyTimeLeft/.test(dailyPanelSrc)
   && /arenaView/.test(arenaPanelSrc) && /arena-challenge/.test(arenaPanelSrc)
   && /arena-shop/.test(arenaPanelSrc));
 check('竞技场战斗走独立结算避免刷资源',
@@ -1267,6 +1267,54 @@ check('时段与天气样式落地',
   && /@keyframes ambWindLine/.test(css) && /@keyframes ambTwinkle/.test(css));
 check('天气时段三层测试脚本齐全（逻辑/HTTP/UI）',
   ['_e2e_weather_logic.js', '_e2e_weather_http.js', '_visual_weather.js'].every(f => fs.existsSync(path.join(__dirname, f))));
+
+/* ---- 阶段 12 · 每周挑战（2026-12-10）---- */
+const w12Src = read('shared/weekly.ts');
+const w12Svc = read('server/src/game/game.service.ts');
+const w12Ctrl = read('server/src/game/game.controller.ts');
+const w12Client = read('web/src/api/client.ts');
+const w12Panel = read('web/src/components/DailyPanel.tsx');
+const w12App = read('web/src/App.tsx');
+const w12Pause = read('web/src/components/PauseMenu.tsx');
+const w12Css = read('web/src/styles.css');
+const w12Types = read('shared/types.ts');
+
+check('每周挑战数据层配置齐全',
+  /WEEKLY_CHALLENGES: WeeklyDef\[\]/.test(w12Src) && /WEEKLY_COUNTERS/.test(w12Src)
+  && (w12Src.match(/counter: '/g) || []).length >= 5);
+check('周键与倒计时按 UTC+8 计算（含跨零点）',
+  /GAME_TZ_OFFSET_MS = 8 \* 3600_000/.test(w12Src) && /getUTCDay\(\)/.test(w12Src)
+  && /weeklyEndAt/.test(w12Src) && /weeklyRemainMs/.test(w12Src));
+check('跨周清零与旧档补齐',
+  /export function ensureWeekly/.test(w12Src) && /save\.weekly\.week !== week/.test(w12Src)
+  && /counters = \{\}/.test(w12Src) && /claimed = \[\]/.test(w12Src));
+check('存档新增 weekly 字段与领取 DTO',
+  /weekly\?: \{/.test(w12Types) && /export interface WeeklyClaimDto/.test(w12Types)
+  && /export interface WeeklyClaimResult/.test(w12Types));
+check('服务端计数共用事件源且只认白名单',
+  /this\.bumpWeekly\(save, counter, n\)/.test(w12Svc) && /isWeeklyCounter\(counter\)/.test(w12Svc)
+  && /if \(bossDef\) this\.bumpWeekly\(save, 'boss'\)/.test(w12Svc)
+  && /this\.bumpWeekly\(save, 'bond'\)/.test(w12Svc));
+check('服务端领取权威校验（每周一次 + 进度达标）',
+  /async claimWeekly\(uid: number, dto: WeeklyClaimDto\)/.test(w12Svc)
+  && /ensureWeekly\(save\)/.test(w12Svc)
+  && /save\.weekly!\.claimed\.includes\(def\.id\)/.test(w12Svc)
+  && /< def\.goal/.test(w12Svc) && /grantReward\(save, def\.reward\)/.test(w12Svc));
+check('周挑战领取路由已注册', /@Post\('weekly\/claim'\)/.test(w12Ctrl));
+check('前端 API 接线周挑战', /claimWeekly\(dto: WeeklyClaimDto\)/.test(w12Client)
+  && /'\/api\/game\/weekly\/claim'/.test(w12Client));
+check('任务面板双页签（每日 / 每周）',
+  /task-tab/.test(w12Panel) && /allWeeklyViews/.test(w12Panel)
+  && /weeklyRemainMs/.test(w12Panel) && /onClaimWeekly/.test(w12Panel));
+check('App 接线领取与红点',
+  /handleClaimWeekly/.test(w12App) && /onClaimWeekly=\{handleClaimWeekly\}/.test(w12App)
+  && /weeklyClaimableCount\(engSave\)/.test(w12App));
+check('暂停菜单红点含每周挑战', /weeklyClaimable/.test(w12Pause)
+  && /dailyClaimable \+ weeklyClaimable/.test(w12Pause));
+check('页签样式落地', /\.task-tabs\{/.test(w12Css) && /\.task-tab\.active/.test(w12Css)
+  && /\.task-dot\{/.test(w12Css));
+check('每周挑战三层测试脚本齐全（逻辑/HTTP/UI）',
+  ['_e2e_weekly_logic.js', '_e2e_weekly_http.js', '_visual_weekly.js'].every(f => fs.existsSync(path.join(__dirname, f))));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

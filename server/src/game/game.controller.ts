@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../common/auth.guard';
 import { GameService } from './game.service';
-import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, AchievementClaimDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, SkillLearnDto, GrowthRerollDto, GrowthAbilityDto, GrowthResetDto, DailyClaimDto, ArenaChallengeDto, ArenaExchangeDto, SeasonClaimDto, EggHatchDto, EggWarmDto, BondInteractDto } from '../../../shared/types';
+import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, AchievementClaimDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, SkillLearnDto, GrowthRerollDto, GrowthAbilityDto, GrowthResetDto, DailyClaimDto, ArenaChallengeDto, ArenaExchangeDto, SeasonClaimDto, EggHatchDto, EggWarmDto, BondInteractDto, WeeklyClaimDto } from '../../../shared/types';
 
 /* 服务端权威结算：战斗/捕获奖励由服务端按共享规则重算，客户端只上报上下文 */
 @Controller('api/game')
@@ -30,6 +30,12 @@ export class GameController {
   @Post('quest/claim')
   async claimQuest(@Req() req: any, @Body() dto: QuestClaimDto): Promise<ApiResponse<any>> {
     const r = await this.game.claimQuest(req.user.uid, dto);
+    return { code: r.code, message: r.message, data: r.data };
+  }
+
+  @Post('weekly/claim')
+  async claimWeekly(@Req() req: any, @Body() dto: WeeklyClaimDto): Promise<ApiResponse<any>> {
+    const r = await this.game.claimWeekly(req.user.uid, dto);
     return { code: r.code, message: r.message, data: r.data };
   }
 

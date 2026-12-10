@@ -15,7 +15,8 @@ import {
   DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult,
   ArenaExchangeDto, ArenaExchangeResult, SeasonClaimDto, SeasonClaimResult,
   EggHatchDto, EggHatchResult, EggWarmDto, EggWarmResult,
-  BondInteractDto, BondInteractResult, WorldStateResult
+  BondInteractDto, BondInteractResult, WorldStateResult,
+  WeeklyClaimDto, WeeklyClaimResult
 } from '../../../shared/types';
 import { seededRandom, captureRate, grantExp, makeMonster, checksum, refillPp, restorePp, ppMax, applyStatus, clearStatus,
   gainBond, rerollIv, monsterAbility, maxHpFor, bondOf, bondTier, isBondAction,
@@ -31,6 +32,7 @@ import { STARTER_CHOICES, SHOP_ITEMS } from '../../../shared/maps';
 import { DUNGEONS, isDungeonId, isDungeonUnlocked, pickWeighted, type DungeonId } from '../../../shared/dungeons';
 import { BOSSES, isBossId, bossClearedFlag } from '../../../shared/bosses';
 import { DAILIES, dateKey } from '../../../shared/dailies';
+import { WEEKLY_CHALLENGES, ensureWeekly, weeklyKey, isWeeklyCounter } from '../../../shared/weekly';
 import { arenaOpponent, arenaShopItem, ARENA_DAILY_LIMIT, seasonWeekKey, seasonMilestone } from '../../../shared/arena';
 import { EGGS, EGG_DROP_RATE, MAX_EGGS, WARM_STONE_ID, eggReady, isEggId, makeEgg, pickEggSpecies, rollEggDrop, tickEggs, applyWarmStone, type EggId } from '../../../shared/eggs';
 
@@ -114,6 +116,16 @@ export class GameService {
     }
     if (!save.daily.counters || typeof save.daily.counters !== 'object') save.daily.counters = {};
     save.daily.counters[counter] = Math.max(0, Math.min(999, (Number(save.daily.counters[counter]) || 0) + n));
+    // 同一事件源同时累加周挑战（只认白名单键，bond_* 之类会被忽略）
+    this.bumpWeekly(save, counter, n);
+  }
+
+  /** 每周挑战计数：与每日共用事件源（由 bumpDaily 统一转发，避免各处漏加）。
+   *  只认 WEEKLY_COUNTERS 白名单；跨周由 ensureWeekly 清零，这里只负责 +1，上限 999 防溢出。 */
+  private bumpWeekly(save: SaveData, counter: string, n = 1) {
+    if (!isWeeklyCounter(counter)) return;
+    ensureWeekly(save);
+    save.weekly!.counters[counter] = Math.max(0, Math.min(999, (Number(save.weekly!.counters[counter]) || 0) + n));
   }
 
   private async persist(uid: number, save: SaveData, result: Omit<SettleResult, 'version' | 'data'>): Promise<SettleOutcome> {
@@ -215,6 +227,8 @@ export class GameService {
       save.profile.battles++;
       save.profile.wins++;
       this.bumpDaily(save, 'win');
+      // 周挑战「击败首领」：每次击败都计数，不限于首通（首通另发稀有奖励）
+      if (bossDef) this.bumpWeekly(save, 'boss');
       expGained = Math.floor(dto.enemyLevel * 12);
       if (ally && ally.hp > 0) {
         const r = grantExp(ally, expGained);
@@ -223,8 +237,7 @@ export class GameService {
         gainBond(ally);
       }
       // BOSS 首通奖励：服务端按权威 flag 判定，仅第一次击败时发稀有技能机/高级球/灵石
-      if (bossDef && !save.progress.flags.includes(bossClearedFlag(bossDef.id))) {
-        const rw = bossDef.reward;
+      if (bossDef && !save.progress.flags.includes(bossClearedFlag(bossDef.id))) {        const rw = bossDef.reward;
         save.progress.flags.push(bossClearedFlag(bossDef.id));
         save.resources.coins += rw.coins;
         coinsGained += rw.coins;
@@ -375,6 +388,34 @@ export class GameService {
     return {
       code: ERR.OK, message: 'ok',
       data: { dailyId: def.id, reward: def.reward, version: written.version, data: written.data }
+    };
+  }
+
+  /** 每周挑战领取：进度与奖励全由服务端按权威存档判定；每周每项只能领一次。
+   *  领奖前先 ensureWeekly——旧周的进度不能用来领本周奖励。 */
+  async claimWeekly(uid: number, dto: WeeklyClaimDto): Promise<{ code: number; message: string; data: WeeklyClaimResult | null }> {
+    if (!uid || !dto?.weeklyId) return { code: ERR.BAD_PARAMS, message: '参数不完整', data: null };
+    const def = WEEKLY_CHALLENGES.find(d => d.id === dto.weeklyId);
+    if (!def) return { code: ERR.BAD_PARAMS, message: '周挑战不存在', data: null };
+
+    const row = await store.getSave(uid);
+    if (!row) return { code: ERR.BAD_PARAMS, message: '存档不存在', data: null };
+    const save: SaveData = JSON.parse(JSON.stringify(row.data));
+    ensureWeekly(save);
+    const week = weeklyKey();
+    if (save.weekly!.claimed.includes(def.id)) {
+      return { code: ERR.DUPLICATE_SETTLE, message: '本周奖励已领取', data: null };
+    }
+    if ((Number(save.weekly!.counters[def.counter]) || 0) < def.goal) {
+      return { code: ERR.BAD_PARAMS, message: '挑战尚未完成', data: null };
+    }
+
+    this.grantReward(save, def.reward);
+    save.weekly!.claimed.push(def.id);
+    const written = await store.putSave(uid, row.version + 1, save);
+    return {
+      code: ERR.OK, message: 'ok',
+      data: { weeklyId: def.id, reward: def.reward, week, version: written.version, data: written.data }
     };
   }
 
@@ -1075,6 +1116,8 @@ export class GameService {
     if (def.item) save.bag[def.item] = (save.bag[def.item] || 0) - 1;
     // 累加每日次数（bumpDaily 会处理跨天与初始化）
     this.bumpDaily(save, bondCounterKey(dto.action));
+    // 周挑战「羁绊时光」：按互动次数累计（bumpDaily 的键是 bond_feed/bond_pet/bond_play，不在此白名单）
+    this.bumpWeekly(save, 'bond');
     const tier = bondTier(m);
     const line = bondLine(dto.action, tier, before + gained);
     const written = await store.putSave(uid, row.version + 1, save);

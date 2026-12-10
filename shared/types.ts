@@ -67,6 +67,12 @@ export interface SaveData {
   };
   /** 精灵蛋：服务端权威发放，探索步数推进孵化；旧档缺省 */
   eggs?: EggItem[];
+  /** 每周挑战：week 为本周周一日期 YYYY-MM-DD（UTC+8），跨周由服务端清零 counters/claimed；旧档缺省 */
+  weekly?: {
+    week: string;
+    counters: Record<string, number>;
+    claimed: string[];
+  };
 }
 
 /** 存档中的一枚精灵蛋：uid 唯一，steps 为已累计探索步数 */
@@ -171,6 +177,16 @@ export interface DailyClaimDto { dailyId: string; }
 export interface DailyClaimResult {
   dailyId: string;
   reward: import('./quests').QuestReward;
+  version: number;
+  data: SaveData;
+}
+
+/** 每周挑战领取：客户端只传挑战 id，进度与奖励全由服务端按权威存档判定 */
+export interface WeeklyClaimDto { weeklyId: string; }
+export interface WeeklyClaimResult {
+  weeklyId: string;
+  reward: import('./quests').QuestReward;
+  week: string;
   version: number;
   data: SaveData;
 }

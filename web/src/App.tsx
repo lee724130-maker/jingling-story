@@ -11,6 +11,7 @@ import { drawSkillFx } from './game/battleFx';
 import { preloadSpirits } from './game/spiritCanvas';
 import { audio, type BgmScene } from './game/audio';
 import { claimableCount, allQuestViews } from '@shared/quests';
+import { weeklyClaimableCount } from '@shared/weekly';
 import { claimableAchievementCount, achievementRewardText } from '@shared/achievements';
 import { dailyClaimableCount, allDailyViews } from '@shared/dailies';
 import { arenaOpponent } from '@shared/arena';
@@ -493,8 +494,32 @@ export default function App() {
       if (rw.coins) parts.push(`◈${rw.coins}`);
       if (rw.ball) parts.push(`灵兽球×${rw.ball}`);
       if (rw.ball_good) parts.push(`优质球×${rw.ball_good}`);
+      if (rw.ball_best) parts.push(`顶级球×${rw.ball_best}`);
       if (rw.herb) parts.push(`活力草×${rw.herb}`);
       showToast('每日奖励已领取：' + parts.join(' '));
+    } catch (e: any) {
+      showToast('领取失败: ' + e.message);
+    } finally {
+      setClaiming(null);
+    }
+  };
+
+  // 每周挑战领奖：服务端按本周权威进度校验，每周每项限一次
+  const handleClaimWeekly = async (weeklyId: string) => {
+    const eng = engineRef.current;
+    if (!eng || claiming) return;
+    setClaiming(weeklyId);
+    try {
+      const r = await api.claimWeekly({ weeklyId });
+      if (!r.ok || !r.result) { showToast(r.message || '领取失败'); setClaiming(null); return; }
+      eng.applySave(r.result.data, r.result.version);
+      const rw = r.result.reward, parts: string[] = [];
+      if (rw.coins) parts.push(`◈${rw.coins}`);
+      if (rw.ball) parts.push(`灵兽球×${rw.ball}`);
+      if (rw.ball_good) parts.push(`优质球×${rw.ball_good}`);
+      if (rw.ball_best) parts.push(`顶级球×${rw.ball_best}`);
+      if (rw.herb) parts.push(`活力草×${rw.herb}`);
+      showToast('周挑战奖励已领取：' + parts.join(' '));
     } catch (e: any) {
       showToast('领取失败: ' + e.message);
     } finally {
@@ -826,7 +851,8 @@ export default function App() {
             onClose={() => setQuestOpen(false)} onClaim={handleClaim} claiming={claiming} />}
 
           {dailyOpen && engSave && <DailyPanel save={engSave}
-            onClose={() => setDailyOpen(false)} onClaim={handleClaimDaily} claiming={claiming} />}
+            onClose={() => setDailyOpen(false)} onClaim={handleClaimDaily}
+            onClaimWeekly={handleClaimWeekly} claiming={claiming} />}
 
           {arenaOpen && engSave && <ArenaPanel save={engSave}
             onClose={() => setArenaOpen(false)} onChallenge={handleArenaChallenge}
@@ -858,6 +884,7 @@ export default function App() {
             onOpenDaily={() => setDailyOpen(true)}
             onOpenArena={() => setArenaOpen(true)}
             dailyClaimable={dailyClaimableCount(engSave)}
+            weeklyClaimable={weeklyClaimableCount(engSave)}
             onOpenEgg={() => setEggOpen(true)}
             eggReady={readyEggCount(engSave)}
             onOpenAchievement={() => setAchievementOpen(true)}

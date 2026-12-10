@@ -1,0 +1,915 @@
+{
+  "report": {
+    "pc1366:login": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:login": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:home": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:battle": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [
+        ".msg-avatar(44>25)"
+      ],
+      "clipped": [
+        ".battle-msgbox(49>35)"
+      ],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:team": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:dex": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:bag": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:daily": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:quest": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:shop": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:world": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:story": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:achievement": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:arena": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:egg": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1920:profile": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:home": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:battle": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [
+        ".battle-msgbox(49>34)"
+      ],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:team": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:dex": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:bag": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:daily": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:quest": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:shop": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:world": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:story": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:achievement": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:arena": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:egg": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pc1366:profile": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:home": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [
+        ".b-home-hero@-119"
+      ],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:battle": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [
+        ".battle-msgbox(49>34)"
+      ],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:team": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:dex": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:bag": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:daily": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:quest": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:shop": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:world": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:story": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:achievement": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:arena": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:egg": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "pad768:profile": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:home": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [
+        ".b-hero-zone@-22",
+        ".b-home-hero@-88"
+      ],
+      "textOverflow": [],
+      "clipped": [
+        ".home-scene.home-scene-b(847>830)"
+      ],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:battle": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [
+        ".battle-msgbox(49>34)"
+      ],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:team": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:dex": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:bag": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:daily": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:quest": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:shop": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:world": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:story": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:achievement": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:arena": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:egg": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone390:profile": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:home": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [
+        ".b-hero-zone@-18",
+        ".b-home-hero@-60",
+        ".b-hero-name@-6"
+      ],
+      "textOverflow": [],
+      "clipped": [
+        ".home-scene.home-scene-b(639>626)",
+        ".b-hub-panel(498>374)"
+      ],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:battle": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [
+        ".battle-msgbox(49>34)"
+      ],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:team": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:dex": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:bag": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:daily": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:quest": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:shop": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:world": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:story": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:achievement": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:arena": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:egg": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phone320:profile": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:home": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [
+        ".b-hub-panel(356>329)"
+      ],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:battle": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [
+        ".battle-msgbox(49>34)"
+      ],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:team": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [
+        ".panel-body(405>280)"
+      ],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:dex": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:bag": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:daily": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:quest": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:shop": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:world": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:story": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:achievement": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:arena": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:egg": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    },
+    "phoneLandscape:profile": {
+      "pageOverflowX": false,
+      "bodyOverflowX": false,
+      "outOfView": [],
+      "textOverflow": [],
+      "clipped": [],
+      "tiny": [],
+      "overlaps": []
+    }
+  },
+  "issues": [
+    {
+      "state": "pc1920:battle",
+      "type": "textOverflow",
+      "value": [
+        ".msg-avatar(44>25)"
+      ]
+    },
+    {
+      "state": "pc1920:battle",
+      "type": "clipped",
+      "value": [
+        ".battle-msgbox(49>35)"
+      ]
+    },
+    {
+      "state": "pc1366:battle",
+      "type": "clipped",
+      "value": [
+        ".battle-msgbox(49>34)"
+      ]
+    },
+    {
+      "state": "pad768:home",
+      "type": "outOfView",
+      "value": [
+        ".b-home-hero@-119"
+      ]
+    },
+    {
+      "state": "pad768:battle",
+      "type": "clipped",
+      "value": [
+        ".battle-msgbox(49>34)"
+      ]
+    },
+    {
+      "state": "phone390:home",
+      "type": "outOfView",
+      "value": [
+        ".b-hero-zone@-22",
+        ".b-home-hero@-88"
+      ]
+    },
+    {
+      "state": "phone390:home",
+      "type": "clipped",
+      "value": [
+        ".home-scene.home-scene-b(847>830)"
+      ]
+    },
+    {
+      "state": "phone390:battle",
+      "type": "clipped",
+      "value": [
+        ".battle-msgbox(49>34)"
+      ]
+    },
+    {
+      "state": "phone320:home",
+      "type": "outOfView",
+      "value": [
+        ".b-hero-zone@-18",
+        ".b-home-hero@-60",
+        ".b-hero-name@-6"
+      ]
+    },
+    {
+      "state": "phone320:home",
+      "type": "clipped",
+      "value": [
+        ".home-scene.home-scene-b(639>626)",
+        ".b-hub-panel(498>374)"
+      ]
+    },
+    {
+      "state": "phone320:battle",
+      "type": "clipped",
+      "value": [
+        ".battle-msgbox(49>34)"
+      ]
+    },
+    {
+      "state": "phoneLandscape:home",
+      "type": "clipped",
+      "value": [
+        ".b-hub-panel(356>329)"
+      ]
+    },
+    {
+      "state": "phoneLandscape:battle",
+      "type": "clipped",
+      "value": [
+        ".battle-msgbox(49>34)"
+      ]
+    },
+    {
+      "state": "phoneLandscape:team",
+      "type": "clipped",
+      "value": [
+        ".panel-body(405>280)"
+      ]
+    }
+  ],
+  "errors": []
+}

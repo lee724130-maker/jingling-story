@@ -2706,3 +2706,92 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
   .bond-interact{ gap:4px; }
   .bond-act{ min-width:60px; padding:4px 6px; }
 }
+
+/* ===== 世界天气徽章（阶段11 天气时段轮换）=====
+ * 右上角常驻：时段图标 + 天气图标 + 天气名 + 下次轮换倒计时；点击展开详情浮层。
+ * 配色随时段走（--wp-color / --wp-light 由组件按 DAY_PHASES 注入）。 */
+.world-weather{ position:absolute; top:56px; right:13px; z-index:11;
+  display:flex; flex-direction:column; align-items:flex-end; }
+.ww-chip{ display:flex; align-items:center; gap:5px; height:30px; padding:0 9px 0 7px;
+  border-radius:16px; cursor:pointer; font-size:11.5px; font-weight:800; color:#2a2e42;
+  background:rgba(255,255,255,.9); border:1px solid var(--wp-color);
+  box-shadow:0 3px 12px rgba(52,60,104,.16); backdrop-filter:blur(6px);
+  transition:transform .12s, box-shadow .12s; }
+.ww-chip:hover{ transform:translateY(-1px); box-shadow:0 6px 16px rgba(52,60,104,.2); }
+.ww-chip.ww-active{ background:var(--wp-light); }
+.ww-phase{ font-size:13px; line-height:1; }
+.ww-wicon{ font-size:13px; font-weight:900; line-height:1; }
+.ww-wname{ letter-spacing:.4px; }
+.ww-timer{ font-variant-numeric:tabular-nums; font-size:10.5px; font-weight:700;
+  color:#fff; background:var(--wp-color); border-radius:9px; padding:2px 6px; }
+.ww-pop{ margin-top:6px; width:210px; padding:10px 11px; border-radius:13px;
+  background:rgba(255,255,255,.97); border:1px solid var(--line);
+  box-shadow:0 10px 26px rgba(52,60,104,.2); animation:bondPop .18s ease-out; }
+.ww-pop-head{ display:flex; justify-content:space-between; align-items:center; gap:6px;
+  font-size:12px; font-weight:900; margin-bottom:5px; }
+.ww-pop-desc{ font-size:11px; color:#5a6178; line-height:1.5; }
+.ww-pop-tags{ display:flex; flex-wrap:wrap; gap:4px; margin-top:7px; }
+.ww-tag{ font-size:10px; font-weight:800; padding:2px 7px; border-radius:8px; }
+.ww-tag.ww-up{ color:#b3341f; background:#ffe6dc; }
+.ww-tag.ww-down{ color:#1f6b46; background:#e2f6ea; }
+.ww-tag.ww-tag-neutral{ color:#7b8199; background:#eef1f9; }
+.ww-pop-foot{ margin-top:7px; padding-top:6px; border-top:1px dashed var(--line);
+  font-size:10px; color:var(--muted); }
+@media (max-width:560px){
+  .world-weather{ top:50px; right:9px; }
+  .ww-chip{ height:27px; font-size:10.5px; padding:0 8px 0 6px; }
+  .ww-wname{ display:none; }
+  .ww-pop{ width:184px; }
+}
+
+/* ===== 时段与天气氛围（阶段11）=====
+ * 由 SceneAmbience 的 data-phase / data-weather 驱动：整体色调随时段变化，
+ * 雨丝/沙尘/风线/星点按天气与时段增减。全部 pointer-events:none，不影响点击。 */
+.scene-ambience::after{ content:''; position:absolute; inset:0; pointer-events:none;
+  opacity:0; transition:opacity .9s ease; }
+.scene-ambience[data-phase="dawn"]::after{ opacity:1;
+  background:linear-gradient(180deg,rgba(255,196,140,.26),rgba(255,226,192,.08) 62%,transparent); }
+.scene-ambience[data-phase="day"]::after{ opacity:1;
+  background:linear-gradient(180deg,rgba(255,247,216,.15),transparent 56%); }
+.scene-ambience[data-phase="dusk"]::after{ opacity:1;
+  background:linear-gradient(180deg,rgba(255,148,92,.3),rgba(104,66,124,.2) 70%,rgba(52,44,88,.16)); }
+.scene-ambience[data-phase="night"]::after{ opacity:1;
+  background:linear-gradient(180deg,rgba(14,20,56,.52),rgba(26,22,54,.44) 68%,rgba(18,16,38,.5)); }
+/* 夜晚弱化光束、黄昏染暖 */
+.scene-ambience[data-phase="night"] .amb-sunbeam{ opacity:.16; }
+.scene-ambience[data-phase="night"] .amb-cloud{ opacity:.26; }
+.scene-ambience[data-phase="dusk"] .amb-sunbeam{ opacity:.55; filter:hue-rotate(-16deg); }
+
+.amb-star{ border-radius:50%; background:#fff; opacity:.3;
+  box-shadow:0 0 4px 1px rgba(255,255,255,.9),0 0 9px 2px rgba(180,200,255,.4);
+  animation:ambTwinkle 3.6s ease-in-out infinite; }
+@keyframes ambTwinkle{ 0%,100%{ opacity:.22; transform:scale(.85); } 50%{ opacity:.95; transform:scale(1.12); } }
+
+.amb-rain{ top:-14%; width:1.5px; height:16%; border-radius:1px;
+  background:linear-gradient(180deg,rgba(198,228,255,0),rgba(198,228,255,.85));
+  animation-name:ambRainFall; animation-timing-function:linear; animation-iteration-count:infinite; }
+@keyframes ambRainFall{ 0%{ transform:translateY(-12%); opacity:.15; }
+  14%{ opacity:.85; } 100%{ transform:translateY(760%); opacity:.08; } }
+
+.amb-sand{ border-radius:50%; background:rgba(224,200,152,.85);
+  box-shadow:0 0 5px 1px rgba(198,168,116,.5);
+  animation-name:ambSandDrift; animation-timing-function:linear; animation-iteration-count:infinite; }
+@keyframes ambSandDrift{ 0%{ transform:translate(-14vw,0); opacity:0; }
+  16%{ opacity:.8; } 84%{ opacity:.55; } 100%{ transform:translate(104vw,-6vh); opacity:0; } }
+
+.amb-windline{ width:34%; height:2px; border-radius:2px;
+  background:linear-gradient(90deg,transparent,rgba(190,240,235,.72),transparent);
+  animation:ambWindLine 5.6s linear infinite; }
+.amb-wl-a{ top:22%; }
+.amb-wl-b{ top:46%; width:26%; animation-delay:1.9s; }
+.amb-wl-c{ top:68%; width:30%; animation-delay:3.5s; }
+@keyframes ambWindLine{ 0%{ transform:translateX(-42vw); opacity:0; }
+  20%{ opacity:.8; } 78%{ opacity:.45; } 100%{ transform:translateX(104vw); opacity:0; } }
+
+@media (max-width:560px){
+  .amb-rain:nth-of-type(n+14){ display:none; }
+  .amb-star:nth-of-type(n+13){ display:none; }
+}
+
+/* 战斗天气条上的时段角标：小图标不抢主信息 */
+.weather-phase{ font-style:normal; font-size:11px; line-height:1; margin-left:1px; opacity:.8; }

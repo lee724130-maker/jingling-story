@@ -15,13 +15,15 @@ import {
   DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult,
   ArenaExchangeDto, ArenaExchangeResult, SeasonClaimDto, SeasonClaimResult,
   EggHatchDto, EggHatchResult, EggWarmDto, EggWarmResult,
-  BondInteractDto, BondInteractResult
+  BondInteractDto, BondInteractResult, WorldStateResult
 } from '../../../shared/types';
 import { seededRandom, captureRate, grantExp, makeMonster, checksum, refillPp, restorePp, ppMax, applyStatus, clearStatus,
   gainBond, rerollIv, monsterAbility, maxHpFor, bondOf, bondTier, isBondAction,
-  bondDailyLeft, bondBlockReason, bondLine } from '../../../shared/rules';
+  bondDailyLeft, bondBlockReason, bondLine,
+  dayPhaseAt, worldWeatherAt, weatherPeriodStart, weatherNextChangeAt, weatherRemainMs, weatherHitMult } from '../../../shared/rules';
 import { MONSTERS, BALLS, isBallId, speciesRace, SKILL_MACHINES, isSkillMachineId, HEAL_ITEMS, ENERGY_ITEMS, CURE_ITEMS, STATUS_DEFS,
-  isHealItem, isEnergyItem, isCureItem, isStatusId, isAbilityId, ITEMS, GROWTH_CONFIG, BOND_ACTIONS, bondCounterKey } from '../../../shared/gamedata';
+  isHealItem, isEnergyItem, isCureItem, isStatusId, isAbilityId, ITEMS, GROWTH_CONFIG, BOND_ACTIONS, bondCounterKey,
+  DAY_PHASES, WEATHERS, WORLD_CONFIG } from '../../../shared/gamedata';
 import { QUESTS, questFlag } from '../../../shared/quests';
 import { STORY_CHAPTERS, storyFlag } from '../../../shared/story';
 import { ACHIEVEMENTS, achievementFlag } from '../../../shared/achievements';
@@ -123,6 +125,28 @@ export class GameService {
   }
 
   /** 战斗结算：金币、经验、升级、进化全部按共享规则从权威存档重算 */
+  /** 世界状态（权威）：时段 + 天气 + 轮换倒计时。
+   *  不接受任何客户端参数——时段按服务端本地时间、天气按周期索引确定性算出，
+   *  客户端只展示；战斗天气亦取自同一函数，故两端永不打架。 */
+  worldState(): WorldStateResult {
+    const ts = Date.now();
+    const phaseId = dayPhaseAt(ts);
+    const weatherId = worldWeatherAt(ts);
+    const phase = DAY_PHASES[phaseId];
+    const w = WEATHERS[weatherId];
+    return {
+      ts,
+      phase: phaseId, phaseName: phase.name, phaseIcon: phase.icon, phaseDesc: phase.desc,
+      weather: weatherId, weatherName: w.name, weatherIcon: w.icon, weatherDesc: w.desc, weatherTip: w.tip || w.desc,
+      periodMin: WORLD_CONFIG.weatherPeriodMin,
+      periodStartAt: weatherPeriodStart(ts),
+      nextChangeAt: weatherNextChangeAt(ts),
+      remainMs: weatherRemainMs(ts),
+      hitMult: weatherHitMult(weatherId),
+      boost: { ...(w.boost || {}) }
+    };
+  }
+
   async settleBattle(uid: number, dto: BattleSettleDto): Promise<SettleOutcome> {
     const err = this.validCommon(uid, dto.battleId, this.battlePayload(dto), dto.clientChecksum);
     if (err) return { code: ERR.CHECKSUM_FAILED, message: err, data: null };

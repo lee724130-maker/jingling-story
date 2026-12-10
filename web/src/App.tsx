@@ -38,6 +38,7 @@ import DungeonScene from './components/DungeonScene';
 import PauseMenu from './components/PauseMenu';
 import { portraitOf } from './components/TrainerPortrait';
 import TeamRail from './components/TeamRail';
+import WorldWeather from './components/WorldWeather';
 
 /**
  * 手游式主流程（v2）：
@@ -790,6 +791,10 @@ export default function App() {
           {/* 左侧出战队伍栏：按队伍顺序展示 6 个槽位 */}
           {engSave && !inBattle && (stage === 'home' || stage === 'dungeon') &&
             <TeamRail save={engSave} onOpenTeam={() => setPanel('team')} />}
+
+          {/* 世界天气徽章：时段 + 天气 + 轮换倒计时（服务端权威，战斗内由战斗面板天气条承载） */}
+          {engSave && !inBattle && (stage === 'home' || stage === 'dungeons' || stage === 'dungeon') &&
+            <WorldWeather />}
 
           {/* 2D 战斗特效层（平时透明不吃事件） */}
           <canvas ref={canvasRef} className="fx-canvas" />

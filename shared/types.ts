@@ -377,6 +377,31 @@ export interface BondInteractResult {
   data: SaveData;
 }
 
+/** 世界状态（服务端权威）：当前时段 + 世界天气 + 轮换倒计时。
+ *  天气由服务端按共享规则 worldWeatherAt 计算，客户端只读、不接受任何参数，无法伪造。 */
+export interface WorldStateResult {
+  /** 服务端当前时间戳（毫秒），客户端据此校正本地倒计时 */
+  ts: number;
+  phase: string;          // dawn | day | dusk | night
+  phaseName: string;
+  phaseIcon: string;
+  phaseDesc: string;
+  weather: string;        // clear | sun | rain | storm | sand | wind
+  weatherName: string;
+  weatherIcon: string;
+  weatherDesc: string;
+  weatherTip: string;
+  /** 轮换周期（分钟）、本周期起点、下次切换时刻、剩余毫秒 */
+  periodMin: number;
+  periodStartAt: number;
+  nextChangeAt: number;
+  remainMs: number;
+  /** 天气命中修正倍率（1 = 无修正） */
+  hitMult: number;
+  /** 天气属性增伤表（属性 → 倍率） */
+  boost: Record<string, number>;
+}
+
 /** 探索上报：客户端只上报副本 id、幂等键与随机种子，结果由服务端按种子权威判定 */
 export interface ExploreDto {
   exploreId: string;       // 幂等键，一次点击一个

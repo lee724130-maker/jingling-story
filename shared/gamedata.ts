@@ -87,16 +87,58 @@ export type WeatherId = 'clear' | 'sun' | 'rain' | 'storm' | 'sand' | 'wind';
 export interface Weather {
   id: WeatherId; name: string; icon: string; color: string; light: string; desc: string;
   boost?: Partial<Record<ElementType, number>>;
+  /** 命中率乘算修正：恶劣天气削弱非必中技能（无值按 1 计，必中技能不受影响） */
+  hit?: number;
+  /** 天气专属提示（HUD / 战斗播报用） */
+  tip?: string;
 }
 export const WEATHERS: Record<WeatherId, Weather> = {
-  clear: { id: 'clear', name: '晴朗', icon: '○', color: '#7d8aa0', light: '#eef1f5', desc: '无天气修正' },
-  sun:   { id: 'sun',   name: '烈日', icon: '☀', color: '#e8663c', light: '#fff0e4', desc: '焰系 ×1.3 / 潮系 ×0.7', boost: { fire: 1.3, water: 0.7 } },
-  rain:  { id: 'rain',  name: '阴雨', icon: '☂', color: '#3c8ce8', light: '#e8f2ff', desc: '潮系 ×1.3 / 焰系 ×0.7', boost: { water: 1.3, fire: 0.7 } },
-  storm: { id: 'storm', name: '雷暴', icon: 'ϟ', color: '#d1a32b', light: '#fff8dc', desc: '雷系 ×1.3 / 岩系 ×0.7', boost: { thunder: 1.3, rock: 0.7 } },
-  sand:  { id: 'sand',  name: '沙暴', icon: '≋', color: '#a08963', light: '#f6f1e7', desc: '岩系 ×1.3 / 风系 ×0.7', boost: { rock: 1.3, wind: 0.7 } },
-  wind:  { id: 'wind',  name: '劲风', icon: '≈', color: '#63b6b0', light: '#e8f8f6', desc: '风系 ×1.3 / 木系 ×0.7', boost: { wind: 1.3, wood: 0.7 } }
+  clear: { id: 'clear', name: '晴朗', icon: '○', color: '#7d8aa0', light: '#eef1f5', desc: '无天气修正', hit: 1, tip: '视野通透，命中稳定' },
+  sun:   { id: 'sun',   name: '烈日', icon: '☀', color: '#e8663c', light: '#fff0e4', desc: '焰系 ×1.3 / 潮系 ×0.7', boost: { fire: 1.3, water: 0.7 }, hit: 1, tip: '烈日灼烧，焰系技能威力大涨' },
+  rain:  { id: 'rain',  name: '阴雨', icon: '☂', color: '#3c8ce8', light: '#e8f2ff', desc: '潮系 ×1.3 / 焰系 ×0.7 · 命中 ×0.95', boost: { water: 1.3, fire: 0.7 }, hit: 0.95, tip: '雨幕遮挡视线，命中略降' },
+  storm: { id: 'storm', name: '雷暴', icon: 'ϟ', color: '#d1a32b', light: '#fff8dc', desc: '雷系 ×1.3 / 岩系 ×0.7 · 命中 ×0.95', boost: { thunder: 1.3, rock: 0.7 }, hit: 0.95, tip: '雷光乱窜，招式不易锁敌' },
+  sand:  { id: 'sand',  name: '沙暴', icon: '≋', color: '#a08963', light: '#f6f1e7', desc: '岩系 ×1.3 / 风系 ×0.7 · 命中 ×0.9', boost: { rock: 1.3, wind: 0.7 }, hit: 0.9, tip: '沙尘蔽目，命中明显下降' },
+  wind:  { id: 'wind',  name: '劲风', icon: '≈', color: '#63b6b0', light: '#e8f8f6', desc: '风系 ×1.3 / 木系 ×0.7 · 命中 ×0.95', boost: { wind: 1.3, wood: 0.7 }, hit: 0.95, tip: '强风横吹，飞射招式容易偏离' }
 };
 export const WEATHER_IDS = Object.keys(WEATHERS) as WeatherId[];
+
+/* ---- 世界时段（阶段 11 天气时段轮换 2026-12-10）----
+ * 一天分四个时段，不同时段的天气权重不同：白天多烈日、夜晚多雷暴沙暴、
+ * 黄昏多阴雨、清晨多劲风。世界天气按时段权重 + 周期索引确定性选取（见 rules.worldWeatherAt），
+ * 同一周期内全球天气不变，前后端用同一函数算，服务端另有权威接口。 */
+export type DayPhaseId = 'dawn' | 'day' | 'dusk' | 'night';
+export interface DayPhase {
+  id: DayPhaseId; name: string; icon: string;
+  /** 起始小时（含）/ 结束小时（不含）；night 跨零点（20→5） */
+  from: number; to: number;
+  color: string; light: string; desc: string;
+  /** 该时段的天气权重（未列出的天气按 1 计） */
+  weatherBias: Partial<Record<WeatherId, number>>;
+}
+export const DAY_PHASES: Record<DayPhaseId, DayPhase> = {
+  dawn: {
+    id: 'dawn', name: '清晨', icon: '🌅', from: 5, to: 8, color: '#e8a06a', light: '#fff3e8',
+    desc: '晨光微露 · 劲风活跃', weatherBias: { wind: 2.4, clear: 1.6, rain: 0.7, sun: 0.5 }
+  },
+  day: {
+    id: 'day', name: '白昼', icon: '☀', from: 8, to: 17, color: '#e0a92e', light: '#fffbeb',
+    desc: '日头正盛 · 烈日频发', weatherBias: { sun: 2.6, clear: 1.6, storm: 0.7, sand: 0.8 }
+  },
+  dusk: {
+    id: 'dusk', name: '黄昏', icon: '🌇', from: 17, to: 20, color: '#d9704a', light: '#ffeadf',
+    desc: '晚霞渐起 · 阴雨将至', weatherBias: { rain: 2.0, wind: 1.6, sun: 0.6, clear: 0.9 }
+  },
+  night: {
+    id: 'night', name: '夜晚', icon: '🌙', from: 20, to: 5, color: '#5b6fc0', light: '#e9ecff',
+    desc: '夜色深沉 · 雷暴沙暴易成形', weatherBias: { storm: 2.4, sand: 1.8, clear: 0.8, sun: 0.15 }
+  }
+};
+export const DAY_PHASE_IDS: DayPhaseId[] = ['dawn', 'day', 'dusk', 'night'];
+
+/** 世界轮换参数：天气每 3 小时换一次（一天 8 个周期），与四时段叠加产生昼夜天气性格。 */
+export const WORLD_CONFIG = {
+  weatherPeriodMin: 180
+} as const;
 
 /* ---- 场地（战斗系统深化 2026-12-01）----
  * 场地按副本固定（每个副本一种地形），与随机天气互补：

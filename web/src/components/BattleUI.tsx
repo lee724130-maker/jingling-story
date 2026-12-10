@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import type { SaveData, Monster, BallId, Race } from '@shared/types';
 import type { BattleView } from '../game/engine';
-import { MONSTERS, TYPES, SKILLS, BALLS, ITEMS, HEAL_ITEMS, ENERGY_ITEMS, STATUS_DEFS, CURE_ITEMS, isStatusId, speciesRace, ABILITIES, WEATHERS, TERRAINS } from '../game/config';
-import { captureRate, monsterTypeMultiplier, monsterAbility, multiplierText, hitChance } from '@shared/rules';
+import { MONSTERS, TYPES, SKILLS, BALLS, ITEMS, HEAL_ITEMS, ENERGY_ITEMS, STATUS_DEFS, CURE_ITEMS, isStatusId, speciesRace, ABILITIES, WEATHERS, TERRAINS, DAY_PHASES } from '../game/config';
+import { captureRate, monsterTypeMultiplier, monsterAbility, multiplierText, hitChance, dayPhaseAt } from '@shared/rules';
 import SpiritArt from './SpiritArt';
 
 const hpPct = (m: Monster) => Math.max(0, m.hp / m.maxHp * 100);
@@ -295,6 +295,8 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, 
   }, [battle.boss?.id]);
   const bannerType = battle.skillFx ? TYPES[battle.skillFx.type] : null;
   const weather = WEATHERS[battle.weather] || WEATHERS.clear;
+  // 时段只影响展示（战斗内天气在开战时已锁定，中途不随时段跳变）
+  const phase = DAY_PHASES[dayPhaseAt(Date.now())] || DAY_PHASES.day;
   const terrain = TERRAINS[battle.terrain] || TERRAINS.plain;
   const aliveCount = save.team.filter(m => m.hp > 0).length;
   const ballTotal = owned(save, BALL_ORDER);
@@ -310,7 +312,10 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, 
             <div className="env-chip-stack">
               <div className={'weather-chip' + (battle.weather === 'clear' ? '' : ' weather-active')}
                 style={{ ['--weather-color' as any]: weather.color, ['--weather-light' as any]: weather.light }}
-                title={`当前天气 · ${weather.desc}`}><span className="weather-icon">{weather.icon}</span>{weather.name}</div>
+                title={`${phase.name} · 当前天气 ${weather.desc}${weather.tip ? '（' + weather.tip + '）' : ''}`}>
+                <span className="weather-icon">{weather.icon}</span>{weather.name}
+                <i className="weather-phase" title={`时段 · ${phase.name}（${phase.desc}）`}>{phase.icon}</i>
+              </div>
               <div className={'terrain-chip' + (battle.terrain === 'plain' ? '' : ' terrain-active')}
                 style={{ ['--terrain-color' as any]: terrain.color, ['--terrain-light' as any]: terrain.light }}
                 title={`当前场地 · ${terrain.desc}`}><span className="terrain-icon">{terrain.icon}</span>{terrain.name}</div>
@@ -370,7 +375,7 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, 
                 const eff = multiplierText(mult);
                 const effCls = mult >= 2 ? ' eff-super' : mult <= 0.5 ? ' eff-weak' : '';
                 const statusTag = sk.status ? STATUS_DEFS[sk.status].icon : '';
-                const acc = hitChance(ally, enemy, sid, battle.allyMissStreak);
+                const acc = hitChance(ally, enemy, sid, battle.allyMissStreak, battle.weather);
                 const guaranteed = battle.allyMissStreak >= 2;
                 return <button key={i} className={'actbtn skill-btn' + (empty ? ' pp-empty' : '') + (casting ? ' skill-casting' : '')}
                   style={{ ['--type-color' as any]: t.color, ['--type-light' as any]: t.light,

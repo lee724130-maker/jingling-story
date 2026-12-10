@@ -1,5 +1,5 @@
 /* API 客户端：账号/角色登录 + 存档（对接 NestJS 后端） */
-import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult, GrowthResetDto, GrowthResetResult, DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult, ArenaExchangeDto, ArenaExchangeResult, SeasonClaimDto, SeasonClaimResult, EggHatchDto, EggHatchResult, EggWarmDto, EggWarmResult, AccountCharacter, Gender, BondInteractDto, BondInteractResult } from '@shared/types';
+import type { ApiResponse, LoginResult, SaveData, SaveResult, BattleSettleDto, CaptureSettleDto, SettleResult, QuestClaimDto, QuestClaimResult, ChooseStarterDto, ChooseStarterResult, ShopBuyDto, ShopBuyResult, ExploreDto, ExploreResult, StoryAdvanceDto, StoryAdvanceResult, AchievementClaimDto, AchievementClaimResult, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, TeamOpResult, ItemUseResult, SkillLearnDto, SkillLearnResult, GrowthRerollDto, GrowthRerollResult, GrowthAbilityDto, GrowthAbilityResult, GrowthResetDto, GrowthResetResult, DailyClaimDto, DailyClaimResult, ArenaChallengeDto, ArenaChallengeResult, ArenaExchangeDto, ArenaExchangeResult, SeasonClaimDto, SeasonClaimResult, EggHatchDto, EggHatchResult, EggWarmDto, EggWarmResult, AccountCharacter, Gender, BondInteractDto, BondInteractResult, WorldStateResult } from '@shared/types';
 
 const TOKEN_KEY = 'jingling_token';
 const ACCOUNT_TOKEN_KEY = 'jingling_account_token';
@@ -212,5 +212,13 @@ export const api = {
   async interactBond(dto: BondInteractDto): Promise<{ ok: boolean; result: BondInteractResult | null; message: string }> {
     const r = await request<BondInteractResult>('/api/game/bond/interact', { method: 'POST', body: JSON.stringify(dto) });
     return { ok: r.code === 0, result: r.data, message: r.message };
+  },
+
+  /** 世界状态（时段 + 天气 + 倒计时）：服务端权威，客户端只读不传参 */
+  async worldState(): Promise<WorldStateResult | null> {
+    try {
+      const r = await request<WorldStateResult>('/api/game/world');
+      return r.code === 0 ? r.data : null;
+    } catch { return null; }
   }
 };

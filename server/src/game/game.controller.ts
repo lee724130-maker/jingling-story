@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../common/auth.guard';
 import { GameService } from './game.service';
 import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseStarterDto, ShopBuyDto, ExploreDto, StoryAdvanceDto, AchievementClaimDto, TeamReorderDto, TeamStoreDto, TeamReleaseDto, ItemUseDto, SkillLearnDto, GrowthRerollDto, GrowthAbilityDto, GrowthResetDto, DailyClaimDto, ArenaChallengeDto, ArenaExchangeDto, SeasonClaimDto, EggHatchDto, EggWarmDto, BondInteractDto } from '../../../shared/types';
@@ -8,6 +8,12 @@ import { ApiResponse, BattleSettleDto, CaptureSettleDto, QuestClaimDto, ChooseSt
 @UseGuards(AuthGuard)
 export class GameController {
   constructor(private readonly game: GameService) {}
+
+  /** 世界状态（时段 + 天气 + 轮换倒计时）：无入参，服务端权威计算，客户端不可伪造。 */
+  @Get('world')
+  async world(): Promise<ApiResponse<any>> {
+    return { code: 0, message: 'ok', data: this.game.worldState() };
+  }
 
   @Post('battle/settle')
   async settle(@Req() req: any, @Body() dto: BattleSettleDto): Promise<ApiResponse<any>> {

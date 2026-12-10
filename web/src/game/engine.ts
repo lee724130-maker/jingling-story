@@ -3,7 +3,7 @@ import type { Monster, SaveData, BattleSettleDto, CaptureSettleDto, SettleResult
 import { TILE, SKILLS, TYPES, MONSTERS, ENCOUNTERS, BALLS, STATUS_DEFS, STATUS_IDS, isStatusId, isBallId, speciesRace } from './config';
 import { isWalkable } from './sprites';
 import { rnd, newMonster, maxHpFor } from './model';
-import { checksum, seededRandom, captureRate, grantExp, isFaster, ppMax, refillPp, monsterTypeMultiplier, applyStatus, clearStatus, tickStatus as tickStatusInternal, statusBlocksAction, calcDamage, weatherForSeed, isStatusImmune, rollHit } from '@shared/rules';
+import { checksum, seededRandom, captureRate, grantExp, isFaster, ppMax, refillPp, monsterTypeMultiplier, applyStatus, clearStatus, tickStatus as tickStatusInternal, statusBlocksAction, calcDamage, worldWeatherAt, isStatusImmune, rollHit } from '@shared/rules';
 import type { WeatherId, TerrainId } from '@shared/gamedata';
 import { terrainForDungeon } from '@shared/gamedata';
 import type { DungeonId } from '@shared/dungeons';
@@ -521,7 +521,7 @@ export class GameEngine {
       options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: '',
       damageFx: null, shakeFx: null, missFx: null, allyMissStreak: 0, enemyMissStreak: 0, fxSpeed: this.fxSpeedSetting,
-      weather: weatherForSeed(this.battleSeed), terrain: terrainForDungeon(undefined)
+      weather: worldWeatherAt(Date.now()), terrain: terrainForDungeon(undefined)
     };
     this.maybeEnemyFirst();
   }
@@ -551,7 +551,7 @@ export class GameEngine {
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: '',
       damageFx: null, shakeFx: null, missFx: null, allyMissStreak: 0, enemyMissStreak: 0, fxSpeed: this.fxSpeedSetting,
       boss: boss ? { id: boss.id, name: boss.name, phase: 1, phase2At: boss.phase2At } : undefined,
-      weather: weatherForSeed(this.battleSeed),
+      weather: worldWeatherAt(Date.now()),
       terrain: terrainForDungeon(dungeonId)
     };
     if (!this.save.pokedex.seen.includes(speciesId)) this.save.pokedex.seen.push(speciesId);
@@ -603,10 +603,10 @@ export class GameEngine {
       if (b) { b.allyMissStreak = this.allyMissStreak; b.enemyMissStreak = this.enemyMissStreak; }
       return { hit, chance: hit ? 100 : 0 };
     }
-    const r = rollHit(attacker, defender, skillId, Math.random, streak);
+    const b = this.state.battle;
+    const r = rollHit(attacker, defender, skillId, Math.random, streak, b?.weather);
     if (side === 'ally') this.allyMissStreak = r.hit ? 0 : streak + 1;
     else this.enemyMissStreak = r.hit ? 0 : streak + 1;
-    const b = this.state.battle;
     if (b) { b.allyMissStreak = this.allyMissStreak; b.enemyMissStreak = this.enemyMissStreak; }
     return r;
   }

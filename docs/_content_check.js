@@ -455,8 +455,9 @@ check('澄明之心免疫异常状态', /isStatusImmune/.test(abilityRules) && /
   && /isStatusImmune\(target\)/.test(abilityEngine));
 check('引擎演出统一走共享 calcDamage', /calcDamage\(attacker, defender, skillId, Math\.random, b\?\.weather, b\?\.terrain\)/.test(abilityEngine)
   && !/const atk = effectiveStats\(attacker\)\.atk/.test(abilityEngine));
-check('战斗视图带 weather 且两处入口按种子设置', /weather: WeatherId/.test(abilityEngine)
-  && (abilityEngine.match(/weather: weatherForSeed\(this\.battleSeed\)/g) || []).length === 2);
+check('战斗视图带 weather 且两处入口取世界天气', /weather: WeatherId/.test(abilityEngine)
+  && (abilityEngine.match(/weather: worldWeatherAt\(Date\.now\(\)\)/g) || []).length === 2
+  && !/weatherForSeed\(this\.battleSeed\)/.test(abilityEngine));
 check('UI 显示特性信息与天气条', /(ability-line|info-ability)/.test(abilityUI) && /monsterAbility\(m\)/.test(abilityUI)
   && /weather-chip/.test(abilityUI) && /WEATHERS\[battle\.weather\]/.test(abilityUI));
 check('技能卡倍率提示传入天气', /monsterTypeMultiplier\(sk\.type, ally, enemy, battle\.weather(, battle\.terrain)?\)/.test(abilityUI));
@@ -1005,7 +1006,7 @@ check('备份预案专项 E2E 已固化',
 const battleUxSrc = read('web/src/components/BattleUI.tsx');
 const battleUxE2E = path.join(__dirname, '_e2e_battle_ux.js');
 check('技能卡显示当前命中率与保底必中',
-  /hitChance\(ally, enemy, sid, battle\.allyMissStreak\)/.test(battleUxSrc)
+  /hitChance\(ally, enemy, sid, battle\.allyMissStreak, battle\.weather\)/.test(battleUxSrc)
   && /skill-acc/.test(battleUxSrc) && /guaranteed \? '必中'/.test(battleUxSrc));
 check('连续落空保底提示已渲染',
   /pity-hint/.test(battleUxSrc) && /下一击必中/.test(battleUxSrc));
@@ -1206,6 +1207,66 @@ check('内部白块二次精修脚本已固化',
   && /require\('\.\/_polish_spirit_alpha'\)/.test(read('docs/_make_gen6_alpha.js')));
 check('白底诊断与视觉审计工具齐备',
   ['_diag_spirit_alpha.js','_analyze_inner_white.js','_spirit_white_mark.js','_spirit_alpha_zoom.js'].every(f => fs.existsSync(path.join(__dirname, f))));
+
+/* ---- 阶段 11 · 天气时段轮换（2026-12-10）---- */
+const w11Gd = read('shared/gamedata.ts');
+const w11Rules = read('shared/rules.ts');
+const w11Engine = read('web/src/game/engine.ts');
+const w11Battle = read('web/src/components/BattleUI.tsx');
+const w11Svc = read('server/src/game/game.service.ts');
+const w11Ctrl = read('server/src/game/game.controller.ts');
+const w11Client = read('web/src/api/client.ts');
+const w11Widget = read('web/src/components/WorldWeather.tsx');
+const w11Amb = read('web/src/components/SceneAmbience.tsx');
+
+check('四时段定义齐全（清晨/白昼/黄昏/夜晚）',
+  /id: 'dawn', name: '清晨'/.test(w11Gd) && /id: 'day', name: '白昼'/.test(w11Gd)
+  && /id: 'dusk', name: '黄昏'/.test(w11Gd) && /id: 'night', name: '夜晚'/.test(w11Gd)
+  && /DAY_PHASE_IDS: DayPhaseId\[\] = \['dawn', 'day', 'dusk', 'night'\]/.test(w11Gd));
+check('每个时段带天气权重（昼夜天气性格不同）',
+  (w11Gd.match(/weatherBias: \{/g) || []).length === 4);
+check('天气轮换周期为 3 小时', /weatherPeriodMin: 180/.test(w11Gd));
+check('天气带命中修正与专属提示',
+  /hit\?: number/.test(w11Gd) && /tip\?: string/.test(w11Gd)
+  && (w11Gd.match(/hit: 0\.9[05]?/g) || []).length >= 4);
+check('规则层世界天气纯函数齐全',
+  /export function dayPhaseAt\(/.test(w11Rules) && /export function worldWeatherAt\(/.test(w11Rules)
+  && /export function weatherPeriodIndex\(/.test(w11Rules) && /export function weatherPeriodStart\(/.test(w11Rules)
+  && /export function weatherNextChangeAt\(/.test(w11Rules) && /export function weatherRemainMs\(/.test(w11Rules)
+  && /export function weatherHitMult\(/.test(w11Rules));
+check('命中判定接入天气修正（必中技能不受影响）',
+  /weather\?: WeatherId\s*$/m.test(w11Rules) && /sk\.acc >= 100\) return 100/.test(w11Rules)
+  && /base \* weatherHitMult\(weather\)/.test(w11Rules)
+  && /missStreak = 0, weather\?: WeatherId/.test(w11Rules));
+check('引擎命中掷骰透传天气',
+  /rollHit\(attacker, defender, skillId, Math\.random, streak, b\?\.weather\)/.test(w11Engine));
+check('服务端提供世界状态权威接口',
+  /@Get\('world'\)/.test(w11Ctrl) && /worldState\(\): WorldStateResult/.test(w11Svc)
+  && /worldWeatherAt\(ts\)/.test(w11Svc) && /remainMs: weatherRemainMs\(ts\)/.test(w11Svc)
+  && /hitMult: weatherHitMult\(weatherId\)/.test(w11Svc));
+check('前端 API 封装世界状态（只读不传参）',
+  /async worldState\(\): Promise<WorldStateResult \| null>/.test(w11Client)
+  && /request<WorldStateResult>\('\/api\/game\/world'\)/.test(w11Client));
+check('天气徽章组件（时段+天气+倒计时+详情浮层）',
+  /const phaseId: DayPhaseId = dayPhaseAt\(ts\)/.test(w11Widget) && /DAY_PHASES\[phaseId\]/.test(w11Widget)
+  && /weatherRemainMs\(ts\)/.test(w11Widget) && /api\.worldState\(\)/.test(w11Widget)
+  && /className=\{'ww-chip'/.test(w11Widget) && /className="ww-pop"/.test(w11Widget));
+check('主页挂载天气徽章', /<WorldWeather \/>/.test(app));
+check('战斗天气条带时段角标',
+  /className="weather-phase"/.test(w11Battle)
+  && /DAY_PHASES\[dayPhaseAt\(Date\.now\(\)\)\]/.test(w11Battle)
+  && /hitChance\(ally, enemy, sid, battle\.allyMissStreak, battle\.weather\)/.test(w11Battle));
+check('场景氛围跟随时段与天气',
+  /data-phase=\{phase\}/.test(w11Amb) && /data-weather=\{weather\}/.test(w11Amb)
+  && /amb-rain/.test(w11Amb) && /amb-star/.test(w11Amb)
+  && /amb-sand/.test(w11Amb) && /amb-windline/.test(w11Amb));
+check('时段与天气样式落地',
+  /\.world-weather\{/.test(css) && /\.ww-chip\{/.test(css) && /\.ww-pop\{/.test(css)
+  && /\.scene-ambience\[data-phase="night"\]::after/.test(css)
+  && /@keyframes ambRainFall/.test(css) && /@keyframes ambSandDrift/.test(css)
+  && /@keyframes ambWindLine/.test(css) && /@keyframes ambTwinkle/.test(css));
+check('天气时段三层测试脚本齐全（逻辑/HTTP/UI）',
+  ['_e2e_weather_logic.js', '_e2e_weather_http.js', '_visual_weather.js'].every(f => fs.existsSync(path.join(__dirname, f))));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

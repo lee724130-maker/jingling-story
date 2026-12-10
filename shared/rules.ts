@@ -6,6 +6,7 @@ import { MONSTERS, TYPE_CHART, SKILLS, NATURES, NATURE_MODS, skillCategory, type
   ABILITIES, ABILITY_IDS, SPECIES_ABILITIES, speciesAbility, isAbilityId, type AbilityId, GROWTH_CONFIG,
   BOND_ACTIONS, BOND_ACTION_IDS, bondCounterKey, type BondAction,
   WEATHERS, WEATHER_IDS, type WeatherId,
+  DAY_PHASES, DAY_PHASE_IDS, type DayPhaseId, WORLD_CONFIG,
   TERRAINS, TERRAIN_IDS, terrainForDungeon, type TerrainId } from './gamedata';
 
 /** 个体有效属性：六维种族值 + 等级 + IV + 性格修正。
@@ -140,6 +141,76 @@ export function weatherForSeed(seed: number): WeatherId {
   return WEATHER_IDS[1 + Math.min(WEATHER_IDS.length - 2, Math.floor((r - 0.3) / 0.7 * (WEATHER_IDS.length - 1)))];
 }
 
+/* ---- 世界时段与天气轮换（阶段 11 2026-12-10）----
+ * 与上面的 weatherForSeed（每场随机）互补：世界天气按真实时间轮换，同一周期内全球一致。
+ * 全部为纯函数，同一 ts 在前后端算出同一结果；服务端 /api/game/world 亦用此函数返回权威值。 */
+
+/** 32 位雪崩混合：把「周期索引 + 时段盐」打散成 0~1 均匀分布，避免相邻周期落到同一天气。 */
+function mix32(n: number): number {
+  let h = (n ^ 0x9e3779b9) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/** 游戏时区固定 UTC+8（与部署机器时区无关，避免服务端跑 UTC 时前后端时段不一致）。 */
+const GAME_TZ_OFFSET_MS = 8 * 3600_000;
+
+/** 当前时段：按游戏时区（UTC+8）的小时落在 DAY_PHASES 的 [from, to) 区间；night 的 from>to 表示跨零点。 */
+export function dayPhaseAt(ts: number): DayPhaseId {
+  const h = new Date(ts + GAME_TZ_OFFSET_MS).getUTCHours();
+  for (const id of DAY_PHASE_IDS) {
+    const p = DAY_PHASES[id];
+    const inRange = p.from < p.to ? (h >= p.from && h < p.to) : (h >= p.from || h < p.to);
+    if (inRange) return id;
+  }
+  return 'night';
+}
+
+/** 天气周期索引：从纪元起按周期长度切分，同一索引内天气恒定。 */
+export function weatherPeriodIndex(ts: number, periodMin: number = WORLD_CONFIG.weatherPeriodMin): number {
+  return Math.floor(ts / (periodMin * 60_000));
+}
+
+/** 世界天气：按「周期索引 × 当前时段权重」确定性选取。
+ *  权重来自 DAY_PHASES[phase].weatherBias（未列出的天气按 1 计），故白天多烈日、夜晚多雷暴沙暴、
+ *  黄昏多阴雨、清晨多劲风。同一周期内全球一致，跨周期才可能变化。 */
+export function worldWeatherAt(ts: number, periodMin: number = WORLD_CONFIG.weatherPeriodMin): WeatherId {
+  const idx = weatherPeriodIndex(ts, periodMin);
+  const phase = dayPhaseAt(ts);
+  const salt = DAY_PHASE_IDS.indexOf(phase) + 1;
+  const weights = WEATHER_IDS.map(id => Math.max(0.01, DAY_PHASES[phase].weatherBias[id] ?? 1));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = mix32(idx * 31 + salt) * total;
+  for (let i = 0; i < WEATHER_IDS.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return WEATHER_IDS[i];
+  }
+  return 'clear';
+}
+
+/** 当前天气周期的起点时刻。 */
+export function weatherPeriodStart(ts: number, periodMin: number = WORLD_CONFIG.weatherPeriodMin): number {
+  const period = periodMin * 60_000;
+  return Math.floor(ts / period) * period;
+}
+
+/** 下次天气切换时刻（HUD 倒计时用）。 */
+export function weatherNextChangeAt(ts: number, periodMin: number = WORLD_CONFIG.weatherPeriodMin): number {
+  return weatherPeriodStart(ts, periodMin) + periodMin * 60_000;
+}
+
+/** 距离下次天气切换的剩余毫秒（不为负）。 */
+export function weatherRemainMs(ts: number, periodMin: number = WORLD_CONFIG.weatherPeriodMin): number {
+  return Math.max(0, weatherNextChangeAt(ts, periodMin) - ts);
+}
+
+/** 天气命中修正倍率：恶劣天气削弱非必中技能；无值/未知天气按 1 计。 */
+export function weatherHitMult(weather: WeatherId | undefined): number {
+  const w = weather && WEATHERS[weather];
+  return (w?.hit as number) || 1;
+}
+
 /** 受到伤害倍率：防御型特性（磐石之躯）减伤。 */
 export function guardMult(target: AbilityTarget): number {
   return ABILITIES[abilityOf(target)]?.guard || 1;
@@ -200,23 +271,26 @@ export function calcDamage(attacker: Monster, defender: Monster, skillId: string
 export function hitChance(
   attacker: Pick<Monster, 'species' | 'level'> & Partial<Pick<Monster, 'iv' | 'nature'>>,
   defender: Pick<Monster, 'species' | 'level'> & Partial<Pick<Monster, 'iv' | 'nature'>>,
-  skillId: string, missStreak = 0
+  skillId: string, missStreak = 0, weather?: WeatherId
 ): number {
   const sk = SKILLS[skillId];
+  // 必中技能（acc>=100）不受天气影响，保底必中链路也保持 100%
   if (!sk || sk.acc >= 100) return 100;
   if (missStreak >= 2) return 100;
   const diff = effectiveStats(attacker).spd - effectiveStats(defender).spd;
   const adj = Math.max(-10, Math.min(10, Math.round(diff / 10) * 2));
-  return Math.max(55, Math.min(100, sk.acc + adj));
+  const base = Math.min(100, sk.acc + adj);
+  // 恶劣天气按 WEATHERS.hit 乘算削弱（沙暴 0.9 / 阴雨雷暴劲风 0.95），下限 55%
+  return Math.max(55, Math.min(100, Math.round(base * weatherHitMult(weather))));
 }
 
 /** 命中掷骰：返回是否命中与本次实际命中率（chance 供 UI 播报/测试断言） */
 export function rollHit(
   attacker: Pick<Monster, 'species' | 'level'> & Partial<Pick<Monster, 'iv' | 'nature'>>,
   defender: Pick<Monster, 'species' | 'level'> & Partial<Pick<Monster, 'iv' | 'nature'>>,
-  skillId: string, rng: () => number, missStreak = 0
+  skillId: string, rng: () => number, missStreak = 0, weather?: WeatherId
 ): { hit: boolean; chance: number } {
-  const chance = hitChance(attacker, defender, skillId, missStreak);
+  const chance = hitChance(attacker, defender, skillId, missStreak, weather);
   return { hit: rng() * 100 < chance, chance };
 }
 

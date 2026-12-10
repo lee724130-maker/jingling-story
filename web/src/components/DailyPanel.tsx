@@ -50,7 +50,7 @@ export default function DailyPanel({ save, onClose, onClaim, onClaimWeekly, clai
   const leftText = isWeekly ? fmtRemain(weeklyRemainMs()) : dailyTimeLeft();
 
   return <div className="overlay panel">
-    <div className="panel-box">
+    <div className="panel-box compact">
       <div className="panel-head">
         <h2>{isWeekly ? '每周挑战' : '每日任务'}{' '}
           <span style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 400 }}>{doneCount}/{views.length} 已领取</span>
@@ -58,7 +58,10 @@ export default function DailyPanel({ save, onClose, onClaim, onClaimWeekly, clai
         <button className="iconbtn" onClick={onClose}>×</button>
       </div>
       <div className="panel-body">
-        <div className="task-tabs">
+        <div className="panel-split ps-two">
+          <div className="ps-col ps-side">
+            <div className="ps-label">任务分类</div>
+            <div className="task-tabs">
           <button className={'task-tab' + (!isWeekly ? ' active' : '')} onClick={() => setTab('daily')}>
             每日任务{dailyClaimable > 0 && <i className="task-dot" />}
           </button>
@@ -71,6 +74,11 @@ export default function DailyPanel({ save, onClose, onClaim, onClaimWeekly, clai
             ? <>每周一 0 点重置，整周累计。距重置还有 <b>{leftText}</b>。{claimable > 0 ? `当前有 ${claimable} 项可领取！` : ''}</>
             : <>每天 0 点重置，进度自动记录。距重置还有 <b>{leftText}</b>。{claimable > 0 ? `当前有 ${claimable} 项可领取！` : ''}</>}
         </div>
+        <div className="ps-stat"><span>已领取</span><b>{doneCount}/{views.length}</b></div>
+        <div className="ps-stat"><span>可领取</span><b>{claimable}</b></div>
+        <div className="ps-hint">进度由服务端自动记录，按期重置、每项限领一次。</div>
+          </div>
+          <div className="ps-col ps-scroll">
         <div className="quest-list">
           {views.map(v => {
             const pct = Math.min(100, Math.round(v.progress / v.goal * 100));
@@ -94,6 +102,8 @@ export default function DailyPanel({ save, onClose, onClaim, onClaimWeekly, clai
               </div>
             </div>;
           })}
+        </div>
+          </div>
         </div>
       </div>
     </div>

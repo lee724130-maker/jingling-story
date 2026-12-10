@@ -17,17 +17,25 @@ export default function EggPanel({ save, onClose, onHatch, onWarm, hatching, war
   const warmCount = save.bag?.[WARM_STONE_ID] || 0;
 
   return <div className="overlay panel">
-    <div className="panel-box">
+    <div className="panel-box compact">
       <div className="panel-head">
         <h2>孵化工坊 <span style={{fontSize:12,color:'var(--muted)',fontWeight:400}}>{eggs.length}/{MAX_EGGS} 枚 · {ready} 枚可孵化</span></h2>
         <button className="iconbtn" onClick={onClose}>×</button>
       </div>
       <div className="panel-body">
-        <div className="egg-intro">
-          探索时有机会捡到精灵蛋，每次探索推进 1 步；也可在竞技场商店用积分兑换星辉蛋。孵化后精灵会进入<b>仓库</b>，可在队伍面板编入队伍。
-          使用<b>暖石</b>可让一枚培育中的蛋立即推进 {WARM_STONE_STEPS} 步（当前持有 {warmCount} 颗）。
-        </div>
-        {eggs.length === 0
+        <div className="panel-split ps-two">
+          <div className="ps-col ps-side">
+            <div className="ps-label">孵化工坊</div>
+            <div className="egg-intro">
+              探索时有机会捡到精灵蛋，每次探索推进 1 步；也可在竞技场商店用积分兑换星辉蛋。孵化后精灵会进入<b>仓库</b>，可在队伍面板编入队伍。
+              使用<b>暖石</b>可让一枚培育中的蛋立即推进 {WARM_STONE_STEPS} 步（当前持有 {warmCount} 颗）。
+            </div>
+            <div className="ps-stat"><span>持有蛋</span><b>{eggs.length}/{MAX_EGGS}</b></div>
+            <div className="ps-stat"><span>可孵化</span><b>{ready}</b></div>
+            <div className="ps-stat"><span>暖石</span><b>{warmCount}</b></div>
+          </div>
+          <div className="ps-col ps-scroll">
+            {eggs.length === 0
           ? <div className="egg-empty">还没有精灵蛋。去副本里多探索几次吧，或许能捡到一枚。</div>
           : <div className="egg-grid">
               {eggs.map(e => {
@@ -62,6 +70,8 @@ export default function EggPanel({ save, onClose, onHatch, onWarm, hatching, war
                 </div>;
               })}
             </div>}
+          </div>
+        </div>
       </div>
     </div>
   </div>;

@@ -1,0 +1,490 @@
+{
+  "desktop-1024": {
+    "team": {
+      "w": 859,
+      "h": 705,
+      "pctW": 84,
+      "pctH": 92,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "dex": {
+      "w": 859,
+      "h": 705,
+      "pctW": 84,
+      "pctH": 92,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "bag": {
+      "w": 859,
+      "h": 705,
+      "pctW": 84,
+      "pctH": 92,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "daily": {
+      "w": 710,
+      "h": 705,
+      "pctW": 69,
+      "pctH": 92,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "quest": {
+      "w": 710,
+      "h": 705,
+      "pctW": 69,
+      "pctH": 92,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "shop": {
+      "w": 710,
+      "h": 705,
+      "pctW": 69,
+      "pctH": 92,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "world": {
+      "w": 710,
+      "h": 705,
+      "pctW": 69,
+      "pctH": 92,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "story": {
+      "w": 710,
+      "h": 705,
+      "pctW": 69,
+      "pctH": 92,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "achievement": {
+      "w": 710,
+      "h": 705,
+      "pctW": 69,
+      "pctH": 92,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "arena": {
+      "w": 710,
+      "h": 705,
+      "pctW": 69,
+      "pctH": 92,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "egg": {
+      "w": 710,
+      "h": 705,
+      "pctW": 69,
+      "pctH": 92,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "profile": {
+      "w": 710,
+      "h": 597,
+      "pctW": 69,
+      "pctH": 78,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    }
+  },
+  "wide-1600": {
+    "team": {
+      "w": 1189,
+      "h": 822,
+      "pctW": 74,
+      "pctH": 91,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "dex": {
+      "w": 1189,
+      "h": 822,
+      "pctW": 74,
+      "pctH": 91,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "bag": {
+      "w": 1189,
+      "h": 822,
+      "pctW": 74,
+      "pctH": 91,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "daily": {
+      "w": 982,
+      "h": 822,
+      "pctW": 61,
+      "pctH": 91,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "quest": {
+      "w": 982,
+      "h": 822,
+      "pctW": 61,
+      "pctH": 91,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "shop": {
+      "w": 982,
+      "h": 822,
+      "pctW": 61,
+      "pctH": 91,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "world": {
+      "w": 982,
+      "h": 822,
+      "pctW": 61,
+      "pctH": 91,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "story": {
+      "w": 982,
+      "h": 822,
+      "pctW": 61,
+      "pctH": 91,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "achievement": {
+      "w": 982,
+      "h": 822,
+      "pctW": 61,
+      "pctH": 91,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "arena": {
+      "w": 982,
+      "h": 822,
+      "pctW": 61,
+      "pctH": 91,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "egg": {
+      "w": 982,
+      "h": 822,
+      "pctW": 61,
+      "pctH": 91,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "profile": {
+      "w": 982,
+      "h": 822,
+      "pctW": 61,
+      "pctH": 91,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    }
+  },
+  "mobile-375": {
+    "team": {
+      "w": 353,
+      "h": 763,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "dex": {
+      "w": 353,
+      "h": 763,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "bag": {
+      "w": 353,
+      "h": 763,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "daily": {
+      "w": 353,
+      "h": 763,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "quest": {
+      "w": 353,
+      "h": 763,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "shop": {
+      "w": 353,
+      "h": 763,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "world": {
+      "w": 353,
+      "h": 763,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "story": {
+      "w": 353,
+      "h": 763,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "achievement": {
+      "w": 353,
+      "h": 763,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "arena": {
+      "w": 353,
+      "h": 763,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "egg": {
+      "w": 353,
+      "h": 763,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "profile": {
+      "w": 353,
+      "h": 637,
+      "pctW": 94,
+      "pctH": 78,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    }
+  },
+  "mobile-320": {
+    "team": {
+      "w": 301,
+      "h": 602,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "dex": {
+      "w": 301,
+      "h": 602,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "bag": {
+      "w": 301,
+      "h": 602,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "daily": {
+      "w": 301,
+      "h": 602,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "quest": {
+      "w": 301,
+      "h": 602,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "shop": {
+      "w": 301,
+      "h": 602,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "world": {
+      "w": 301,
+      "h": 602,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "story": {
+      "w": 301,
+      "h": 602,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "achievement": {
+      "w": 301,
+      "h": 602,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "arena": {
+      "w": 301,
+      "h": 602,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": true,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "egg": {
+      "w": 301,
+      "h": 602,
+      "pctW": 94,
+      "pctH": 94,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    },
+    "profile": {
+      "w": 301,
+      "h": 637,
+      "pctW": 94,
+      "pctH": 100,
+      "bodyScroll": false,
+      "overflowX": [],
+      "clipped": [],
+      "pageOverflowX": false
+    }
+  }
+}

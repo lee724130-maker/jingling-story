@@ -470,7 +470,7 @@ button,input,select,textarea{ -webkit-tap-highlight-color:transparent; font-fami
   border:2px solid var(--mon-color,var(--line)); box-shadow:0 2px 8px rgba(52,60,104,.14); }
 .mon-ball-thumb::before{ content:''; position:absolute; left:0; right:0; top:50%; height:2px; background:var(--mon-color,var(--line)); opacity:.5; }
 .mon-ball-thumb canvas{ position:relative; z-index:1; }
-.lead-star{ position:absolute; bottom:-4px; right:-4px; z-index:2; width:20px; height:20px; border-radius:50%;
+.lead-star{ position:absolute; bottom:0; right:0; z-index:2; width:20px; height:20px; border-radius:50%;
   display:grid; place-items:center; font-size:11px; color:#fff; background:var(--accent2); border:2px solid #fff; box-shadow:0 2px 5px rgba(52,60,104,.3); }
 .mon-type-tag{ display:inline-block; font-size:10px; font-weight:700; padding:1px 7px; border-radius:8px; margin-left:3px;
   color:var(--mon-color,var(--muted)); background:color-mix(in srgb,var(--mon-color,var(--muted)) 13%,#fff); }
@@ -2672,16 +2672,6 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 .mon-detail-ball .spirit-art{ filter:drop-shadow(0 6px 7px rgba(30,36,60,.24)); }
 
 /* ==========================================================================
- * 精灵详情：去掉精灵球线状底座，只展示精灵本体
- * 原 .mon-detail-ball 是圆形白底 + 蓝框 + 中线（精灵球造型），会压在精灵图上；
- * 透明底图集已就位，这里移除底座，仅保留轻量投影让精灵从面板里浮出来。
- * ========================================================================== */
-.mon-detail-ball{ width:auto !important; height:auto !important; background:none !important;
-  border:0 !important; box-shadow:none !important; }
-.mon-detail-ball::after{ content:none !important; display:none !important; }
-.mon-detail-ball .spirit-art{ filter:drop-shadow(0 6px 7px rgba(30,36,60,.24)); }
-
-/* ==========================================================================
  * 精灵亲密度互动：喂食 / 抚摸 / 玩耍（详情面板羁绊行下方）
  * 服务端权威判定每日次数与道具；按钮显示今日余次，满级/缺道具自动禁用。
  * ========================================================================== */
@@ -2806,3 +2796,104 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
   box-shadow:0 3px 10px rgba(52,60,104,.18); }
 .task-dot{ position:absolute; top:-3px; right:-3px; width:8px; height:8px; border-radius:50%;
   background:#e0522f; box-shadow:0 0 0 2px #fff; }
+
+/* ===== 面板分栏布局（阶段13）=====
+ * 内容少的栏目：左 30% + 中右 70%（panel-split.ps-two）
+ * 内容多的栏目：左 20% + 中 60% + 右 20%（panel-split.ps-three）
+ * 两栏用于任务/商店/世界志等；三栏用于队伍/图鉴/背包等密集信息面板。 */
+.panel-split{ display:grid; gap:14px; min-height:0; }
+.panel-split.ps-two{ grid-template-columns:30% minmax(0,1fr); }
+.panel-split.ps-three{ grid-template-columns:20% minmax(0,1fr) 20%; }
+.ps-col{ min-width:0; min-height:0; display:flex; flex-direction:column; gap:9px; }
+.ps-col.ps-scroll{ overflow-y:auto; overflow-x:hidden; padding-right:5px; }
+.ps-side{ background:linear-gradient(180deg,rgba(91,176,232,.08),rgba(255,255,255,.5));
+  border:1px solid #d6e8f2; border-radius:12px; padding:12px; }
+.ps-label{ font-size:11px; font-weight:800; color:#3a86c8; letter-spacing:1px;
+  padding-bottom:6px; border-bottom:1px dashed #cfe6d2; }
+.ps-stat{ display:flex; justify-content:space-between; gap:8px; font-size:12px; color:#4a6178; }
+.ps-stat b{ color:#2c6e8f; }
+.ps-hint{ font-size:11px; color:#7b8199; line-height:1.6; }
+.ps-empty{ display:grid; place-items:center; min-height:96px; border:1px dashed #cfe6d2;
+  border-radius:10px; color:#9aa3ad; font-size:12px; }
+/* 分组标题放进侧栏后压缩留白 */
+.ps-side .quest-intro,.ps-side .shop-lead{ padding:0; margin:0; font-size:11.5px; line-height:1.6; }
+.ps-side .task-tabs,.ps-side .world-tabs{ flex-direction:column; }
+.ps-side .task-tab,.ps-side .world-tab{ text-align:left; }
+/* 紧凑面板（内容少）：缩小宽度减少遮屏；信息密集面板维持原宽 */
+.panel-box.compact{ width:76%; }
+.panel-box.spacious{ width:92%; }
+/* 面板内容区随分栏铺满 */
+/* 分栏面板使用确定高度，让各列在固定框内独立滚动，而不是把整块内容裁掉 */
+.panel-box:has(.panel-split){ height:min(90%, 640px); }
+.panel-box:has(.panel-split) .panel-body{ flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+.panel-box:has(.panel-split) .panel-split{ flex:1; min-height:0; }
+/* 图鉴/背包的分栏外面还有语义容器，需让它一起参与高度分配 */
+.panel-box:has(.panel-split) .dex-wrap,
+.panel-box:has(.panel-split) .bag-manage{ flex:1; min-height:0; display:flex; flex-direction:column; }
+.panel-box:has(.panel-split) .dex-wrap .panel-split,
+.panel-box:has(.panel-split) .bag-manage .panel-split{ flex:1; min-height:0; }
+/* 竞技场原有固定宽度覆盖分栏宽度，这里统一回 76% */
+.panel-box.arena-box.compact{ width:76% !important; }
+/* 侧栏内长行折行，避免窄栏横向溢出 */
+.ps-side .shop-count{ flex-wrap:wrap; gap:4px; }
+.ps-side{ overflow-x:hidden; }
+
+@media (max-width:900px){
+  .panel-split.ps-three{ grid-template-columns:32% minmax(0,1fr); }
+  .panel-split.ps-three .ps-right{ display:none; }
+  .panel-box.compact{ width:84%; }
+}
+@media (max-width:560px){
+  .panel-split.ps-two,.panel-split.ps-three{ grid-template-columns:1fr; gap:10px; }
+  .panel-split .ps-col.ps-scroll{ overflow:visible; padding-right:0; }
+  .ps-side{ padding:9px 11px; }
+  .ps-side .task-tabs,.ps-side .world-tabs{ flex-direction:row; flex-wrap:wrap; }
+  .ps-side .task-tab,.ps-side .world-tab{ text-align:center; flex:1 1 auto; }
+  .panel-box.compact,.panel-box.spacious{ width:94%; }
+  .panel-box.arena-box.compact{ width:94% !important; }
+  /* 窄屏改为整块纵向滚动，避免分栏被裁剪 */
+  .panel-box:has(.panel-split){ height:94%; }
+  .panel-box:has(.panel-split) .panel-body{ overflow:auto; display:block; }
+  .panel-split.ps-three > .ps-col:last-child{ grid-column:auto; max-height:none; }
+}
+
+/* ===== 阶段13 分栏细节：各面板在窄栏内的自适应 ===== */
+/* 三栏在平板折成两栏后，最后一栏横跨整行而不是被挤到 32% 宽 */
+@media (min-width:561px) and (max-width:900px){
+  .panel-split.ps-three > .ps-col:last-child{ grid-column:1 / -1; max-height:34%; overflow-y:auto; }
+  .panel-split.ps-three > .ps-col:nth-child(2){ max-height:66%; }
+}
+/* 精灵详情：左栏 20% 竖排档案，中栏 60% 数值技能，右栏 20% 个体养成 */
+.detail-split .ps-detail-left .mon-detail-head{ flex-direction:column; align-items:flex-start; gap:4px; }
+.detail-split .ps-detail-left .mon-detail-ball{ align-self:center; }
+.detail-split .ps-detail-left .mon-detail-head h3{ font-size:15px; }
+.detail-split .ps-detail-left .bond-act{ min-width:52px; padding:4px 5px; }
+.detail-split .ps-detail-left .ability-pick-grid{ grid-template-columns:1fr; }
+.detail-split .ps-detail-mid .stat-radar-wrap{ justify-content:center; }
+.detail-split .ps-detail-mid .stat-radar{ width:218px; height:218px; }
+.detail-split .ps-detail-mid .radar-side{ flex:1 1 100%; min-width:0; }
+.detail-split .ps-detail-right .mon-detail-ivs>div{ flex-wrap:wrap; gap:4px; }
+.detail-split .ps-detail-right .mon-detail-ivs .ivbar{ min-width:52px; flex:1; }
+/* 队伍：中/右栏单列卡片，避免小列里两列互相挤压 */
+.team-split .card-grid{ grid-template-columns:1fr; }
+.team-split .team-empty-hint{ flex-direction:column; text-align:center; padding:10px 6px; gap:7px; }
+.team-split .mon-card{ padding:7px; gap:7px; }
+.team-split .mon-ball-thumb{ width:48px; height:48px; }
+.team-split .mon-ball-thumb .spirit-art{ width:44px !important; height:44px !important; }
+/* 背包：长文本道具行允许折行，数量与按钮不被挤出 */
+.bag-split .bag-row{ flex-wrap:wrap; padding:8px 2px; font-size:12px; }
+.bag-split .bag-count{ margin-left:auto; }
+/* 图鉴：窄栏里卡片自适应，统计里的捕获数单独一行 */
+.dex-split .dex-grid{ grid-template-columns:repeat(auto-fill,minmax(86px,1fr)); gap:6px; }
+.dex-split .dex-section-title{ font-size:12px; }
+.dex-split .dex-section-title>span{ display:block; font-size:10px; font-weight:400; }
+.dex-split .dex-sub-count{ color:#2c6e8f; }
+/* 竞技场：对手与商品单列，缩略图不再溢出裁切 */
+.arena-split .arena-opponents,.arena-split .arena-shop{ grid-template-columns:1fr; }
+.arena-split .arena-summary{ flex-direction:column; gap:5px; }
+.arena-split .arena-tabs{ flex-direction:column; }
+.arena-split .arena-tabs button{ width:100%; }
+.arena-split .arena-opp-art{ width:56px; height:56px; }
+.arena-split .arena-opp-art .spirit-art{ width:52px !important; height:52px !important; }
+/* 卡片内缩略图不再被旧 canvas 规则误伤 */
+.mon-ball-thumb .spirit-art{ position:relative; z-index:1; max-width:100%; max-height:100%; }

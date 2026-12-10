@@ -14,14 +14,17 @@ export default function WorldPanel({ save, onClose }: { save: SaveData; onClose:
   const selected = views.find(v => v.id === selectedId) || null;
 
   return <div className="overlay panel">
-    <div className="panel-box world-panel">
+    <div className="panel-box world-panel compact">
       <div className="panel-head">
         <h2>世界志 <span style={{ fontSize: 12, color: 'var(--muted)', fontWeight: 400 }}>
           {unlocked}/{views.length} 已解锁</span></h2>
         <button className="iconbtn" onClick={onClose}>×</button>
       </div>
       <div className="panel-body">
-        <div className="quest-intro">
+        <div className="panel-split ps-two">
+          <div className="ps-col ps-side">
+            <div className="ps-label">世界档案</div>
+            <div className="quest-intro">
           青芽村的风、两座道馆的雷与火、妖精秘境的花月星——走过的每一步都会让这段世界记录更加完整。
           继续冒险，解锁更多地域、人物与传说。
         </div>
@@ -32,6 +35,11 @@ export default function WorldPanel({ save, onClose }: { save: SaveData; onClose:
               style={{ ['--cat-color' as any]: LORE_CATEGORIES[c].color }}
               onClick={() => setTab(c)}>{LORE_CATEGORIES[c].icon} {LORE_CATEGORIES[c].name}</button>)}
         </div>
+        <div className="ps-stat"><span>已解锁</span><b>{unlocked}/{views.length}</b></div>
+        <div className="ps-stat"><span>当前筛选</span><b>{filtered.length} 条</b></div>
+        <div className="ps-hint">点击卡片查看词条详情；未解锁条目会显示解锁条件。</div>
+          </div>
+          <div className="ps-col ps-scroll">
         <div className="world-grid">
           {filtered.map(v => {
             const cat = LORE_CATEGORIES[v.category];
@@ -45,6 +53,8 @@ export default function WorldPanel({ save, onClose }: { save: SaveData; onClose:
               {v.unlocked && <span className="world-card-arrow">▸</span>}
             </button>;
           })}
+        </div>
+          </div>
         </div>
       </div>
     </div>

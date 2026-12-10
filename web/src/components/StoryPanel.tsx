@@ -28,16 +28,23 @@ export default function StoryPanel({ save, onClose, onRead, reading }: {
   const next = views.find(v => v.unlocked && !v.read);
 
   return <div className="overlay panel">
-    <div className="panel-box story-panel">
+    <div className="panel-box story-panel compact">
       <div className="panel-head">
         <h2>主线剧情 <span style={{fontSize:12,color:'var(--muted)',fontWeight:400}}>{readCount}/{STORY_CHAPTERS.length} 已阅</span></h2>
         <button className="iconbtn" onClick={onClose}>×</button>
       </div>
       <div className="panel-body">
-        <div className="quest-intro">
+        <div className="panel-split ps-two">
+          <div className="ps-col ps-side">
+            <div className="ps-label">章节导航</div>
+            <div className="quest-intro">
           跟随青芽村伙伴的脚步，重走这段冒险的起点。每章剧情读完后由服务端记录进度并发放奖励，
           {next ? `下一章：${next.title}` : readCount === STORY_CHAPTERS.length ? '主线剧情已全部读完。' : '继续冒险以解锁后续章节。'}
         </div>
+        <div className="ps-stat"><span>已阅读</span><b>{readCount}/{STORY_CHAPTERS.length}</b></div>
+        <div className="ps-hint">每章读完后由服务端记录进度并权威发放奖励。</div>
+          </div>
+          <div className="ps-col ps-scroll">
         <div className="story-list">
           {views.map(v => {
             const state = v.read ? 'read' : v.unlocked ? 'ready' : 'locked';
@@ -59,6 +66,8 @@ export default function StoryPanel({ save, onClose, onRead, reading }: {
               </div>
             </div>;
           })}
+        </div>
+          </div>
         </div>
       </div>
     </div>

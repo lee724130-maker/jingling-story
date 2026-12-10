@@ -19,19 +19,27 @@ export default function AchievementPanel({ save, onClose, onClaim, claiming }: {
   const shown = filter === 'all' ? views : views.filter(v => v.category === filter);
 
   return <div className="overlay panel">
-    <div className="panel-box ach-panel">
+    <div className="panel-box ach-panel compact">
       <div className="panel-head">
         <h2>成就 <span style={{fontSize:12,color:'var(--muted)',fontWeight:400}}>{doneCount}/{views.length} 已达成{claimable > 0 ? ` · ${claimable} 项可领取` : ''}</span></h2>
         <button className="iconbtn" onClick={onClose}>×</button>
       </div>
       <div className="panel-body">
-        <div className="ach-intro">成就是贯穿冒险的长期目标，进度自动记录。分类查看并领取代币、精灵球与活力草奖励。</div>
+        <div className="panel-split ps-two">
+          <div className="ps-col ps-side">
+            <div className="ps-label">成就分类</div>
+            <div className="ach-intro">成就是贯穿冒险的长期目标，进度自动记录。分类查看并领取代币、精灵球与活力草奖励。</div>
         <div className="ach-filters">
           <button className={'ach-filter' + (filter === 'all' ? ' active' : '')} onClick={() => setFilter('all')}>全部</button>
           {ACHIEVEMENT_CATEGORIES.map(c => (
             <button key={c.key} className={'ach-filter' + (filter === c.key ? ' active' : '')} onClick={() => setFilter(c.key)}>{c.icon} {c.name}</button>
           ))}
         </div>
+        <div className="ps-stat"><span>已达成</span><b>{doneCount}/{views.length}</b></div>
+        <div className="ps-stat"><span>可领取</span><b>{claimable}</b></div>
+        <div className="ps-stat"><span>当前筛选</span><b>{shown.length}</b></div>
+          </div>
+          <div className="ps-col ps-scroll">
         <div className="ach-list">
           {shown.map(v => {
             const pct = Math.min(100, Math.round(v.progress / v.goal * 100));
@@ -58,6 +66,8 @@ export default function AchievementPanel({ save, onClose, onClaim, claiming }: {
               </div>
             </div>;
           })}
+        </div>
+          </div>
         </div>
       </div>
     </div>

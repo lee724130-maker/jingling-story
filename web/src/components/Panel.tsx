@@ -76,6 +76,9 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
     ];
     const lockedCount = growthLocks.filter(Boolean).length;
     return <div className="mon-detail" style={{ ['--mon-color' as any]: TYPES[def.type].color }}>
+      <div className="panel-split ps-three detail-split">
+      {/* 左 20%：精灵本体 + 基础档案 + 羁绊互动 + 特性 */}
+      <div className="ps-col ps-side ps-detail-left">
       <button className="btn-back" onClick={() => { setDetail(null); setLearnTm(null); setAbilityPick(false); setGrowthLocks([false,false,false,false]); }}>← 返回</button>
       <div className="mon-detail-head">
         <div className="mon-detail-ball"><MonThumb species={m.species} size={96} /></div>
@@ -131,6 +134,9 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
           {o.label}{o.id === monsterAbility(m) && <small>当前</small>}
         </button>)}</div>
       </div>}
+      </div>
+      {/* 中 60%：六维雷达 + 有效属性 + 技能与技能机 */}
+      <div className="ps-col ps-scroll ps-detail-mid">
       <div className="mon-detail-sec">六维种族值 · 性格倾向雷达</div>
       <div className="stat-radar-wrap">
         <svg className="stat-radar" viewBox={`0 0 ${radarSize} ${radarSize}`} role="img" aria-label="六维种族值雷达图">
@@ -199,6 +205,10 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
           </div>
         )}
       </div>
+      </div>
+      {/* 右 20%：个体值与洗练 */}
+      <div className="ps-col ps-scroll ps-detail-right">
+      <div className="ps-label">个体养成</div>
       <div className="mon-detail-sec">个体值（IV）· 勾选锁定项后洗练</div>
       <div className="mon-detail-ivs">{m.iv.map((v,i) =>
         <div key={i}><span>{ivNames[i]}</span><div className="ivbar"><i style={{width:(v/15*100)+'%'}} /></div><b>{v}</b>
@@ -213,6 +223,8 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
           ✧ 洗练个体值（洗练石 ×{save.bag.reroll_stone || 0}）
         </button>
         <small className="growth-note">锁定 {lockedCount}/4 项 · 未锁定项由服务端按随机种子重算</small>
+      </div>
+      </div>
       </div>
     </div>;
   };
@@ -292,13 +304,29 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
         </div>;
       };
       return <div className="team-manage">
-        <div className="team-sec-title">出战队伍（{save.team.length}/6）</div>
-        <div className="card-grid">{save.team.map((m,i) => renderCard(m,i,'team'))}</div>
-        <div className="team-sec-title">仓库（{save.storage.length}）</div>
-        {save.storage.length ? <div className="card-grid">{save.storage.map((m,i) => renderCard(m,i,'storage'))}</div>
-          : <div className="team-empty-hint"><span className="empty-seal">空</span>
-              <div><b>行囊尚未装满</b><p>去副本探索，掷球收服新的伙伴吧。</p></div>
-            </div>}
+        <div className="panel-split ps-three team-split">
+          {/* 左 20%：队伍总览 */}
+          <div className="ps-col ps-side ps-team-left">
+            <div className="ps-label">队伍总览</div>
+            <div className="ps-stat"><span>出战</span><b>{save.team.length}/6</b></div>
+            <div className="ps-stat"><span>仓库</span><b>{save.storage.length}</b></div>
+            <div className="ps-stat"><span>图鉴捕获</span><b>{save.pokedex.caught.length}</b></div>
+            <div className="ps-hint">点击精灵卡片查看详情。用「设为出战 / ↑上移」调整顺序；放生只针对仓库精灵，按等级返还灵石。</div>
+          </div>
+          {/* 中 60%：出战队伍 */}
+          <div className="ps-col ps-scroll ps-team-mid">
+            <div className="team-sec-title">出战队伍（{save.team.length}/6）</div>
+            <div className="card-grid">{save.team.map((m,i) => renderCard(m,i,'team'))}</div>
+          </div>
+          {/* 右 20%：仓库 */}
+          <div className="ps-col ps-scroll ps-team-right">
+            <div className="team-sec-title">仓库（{save.storage.length}）</div>
+            {save.storage.length ? <div className="card-grid">{save.storage.map((m,i) => renderCard(m,i,'storage'))}</div>
+              : <div className="team-empty-hint"><span className="empty-seal">空</span>
+                  <div><b>行囊尚未装满</b><p>去副本探索，掷球收服新的伙伴吧。</p></div>
+                </div>}
+          </div>
+        </div>
         <p className="team-tip">提示：拖动不了？用「设为出战 / ↑上移」调整顺序；放生只针对仓库精灵，按等级返还灵石。</p>
       </div>;
     }
@@ -340,27 +368,43 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
         <span className="bag-count">×{save.bag[id]||0}</span>
         <button className="bag-use" disabled={busy || !save.bag[id]} onClick={() => setUseItemMode(id)}>使用</button>
       </div>;
-      return <>
-        <div className="bag-group-title">◉ 灵兽球系（抓灵兽种对症）</div>
-        {beastBalls.map(ballRow)}
-        <div className="bag-group-title">✿ 妖精球系（抓妖精种对症）</div>
-        {fairyBalls.map(ballRow)}
-        <div className="bag-group-title">✿ 活力草系（回复生命）</div>
-        {['herb_small', 'herb_medium', 'herb_large'].map(useRow)}
-        <div className="bag-group-title">✦ 精力草系（全技能补次数）</div>
-        {ENERGY_IDS.map(useRow)}
-        <div className="bag-group-title">✚ 状态解除（中毒 / 麻痹 / 睡眠）</div>
-        {['cure_poison', 'cure_paralysis', 'cure_sleep'].map(useRow)}
-        {ownedTmsBag().length > 0 && <>
-          <div className="bag-group-title">✦ 技能机（在精灵详情中使用）</div>
-          {ownedTmsBag().map(id => <div className="bag-row" key={id}><span className="bag-ball-icon">✦</span> {SKILL_MACHINES[id].name} — {SKILL_MACHINES[id].desc} <span className="bag-count">×{save.bag[id]||0}</span></div>)}
-        </>}
-        <div className="bag-group-title">✧ 养成成长（在精灵详情中使用）</div>
-        {GROWTH_ITEM_IDS.map(id => <div className="bag-row" key={id}><span className="bag-ball-icon">✧</span> {ITEMS[id].name} — {ITEMS[id].desc} <span className="bag-count">×{save.bag[id]||0}</span></div>)}
-        <div className="bag-group-title">其他</div>
-        {useRow('herb')}
-        <div className="bag-row">◈ 灵石 <span className="bag-count">{save.resources.coins}</span></div>
-      </>;
+      return <div className="bag-manage">
+        <div className="panel-split ps-three bag-split">
+          {/* 左 20%：背包概览 */}
+          <div className="ps-col ps-side ps-bag-left">
+            <div className="ps-label">背包概览</div>
+            <div className="ps-stat"><span>灵石</span><b>◈ {save.resources.coins}</b></div>
+            <div className="ps-stat"><span>球种</span><b>{[...beastBalls, ...fairyBalls].filter(id => (save.bag[id] || 0) > 0).length} 类</b></div>
+            <div className="ps-stat"><span>技能机</span><b>{ownedTmsBag().length} 种</b></div>
+            <div className="ps-hint">回复类道具可直接点击「使用」并指定精灵；技能机与养成道具请到精灵详情中使用。</div>
+          </div>
+          {/* 中 60%：球系与消耗品 */}
+          <div className="ps-col ps-scroll ps-bag-mid">
+            <div className="bag-group-title">◉ 灵兽球系（抓灵兽种对症）</div>
+            {beastBalls.map(ballRow)}
+            <div className="bag-group-title">✿ 妖精球系（抓妖精种对症）</div>
+            {fairyBalls.map(ballRow)}
+            <div className="bag-group-title">✿ 活力草系（回复生命）</div>
+            {['herb_small', 'herb_medium', 'herb_large'].map(useRow)}
+            <div className="bag-group-title">✦ 精力草系（全技能补次数）</div>
+            {ENERGY_IDS.map(useRow)}
+            <div className="bag-group-title">✚ 状态解除（中毒 / 麻痹 / 睡眠）</div>
+            {['cure_poison', 'cure_paralysis', 'cure_sleep'].map(useRow)}
+          </div>
+          {/* 右 20%：技能机与养成道具 */}
+          <div className="ps-col ps-scroll ps-bag-right">
+            {ownedTmsBag().length > 0 && <>
+              <div className="bag-group-title">✦ 技能机（在精灵详情中使用）</div>
+              {ownedTmsBag().map(id => <div className="bag-row" key={id}><span className="bag-ball-icon">✦</span> {SKILL_MACHINES[id].name} — {SKILL_MACHINES[id].desc} <span className="bag-count">×{save.bag[id]||0}</span></div>)}
+            </>}
+            <div className="bag-group-title">✧ 养成成长（在精灵详情中使用）</div>
+            {GROWTH_ITEM_IDS.map(id => <div className="bag-row" key={id}><span className="bag-ball-icon">✧</span> {ITEMS[id].name} — {ITEMS[id].desc} <span className="bag-count">×{save.bag[id]||0}</span></div>)}
+            <div className="bag-group-title">其他</div>
+            {useRow('herb')}
+            <div className="bag-row">◈ 灵石 <span className="bag-count">{save.resources.coins}</span></div>
+          </div>
+        </div>
+      </div>;
     }
     if (name === 'dex') {
       const renderDexCard = (m: typeof MONSTERS[number]) => {
@@ -387,11 +431,28 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
       };
       const beasts = Object.values(MONSTERS).filter(m => speciesRace(m.id) === 'beast');
       const fairies = Object.values(MONSTERS).filter(m => speciesRace(m.id) === 'fairy');
+      const beastCaught = beasts.filter(m => save.pokedex.caught.includes(m.id)).length;
+      const fairyCaught = fairies.filter(m => save.pokedex.caught.includes(m.id)).length;
       return <div className="dex-wrap">
-        <div className="dex-section-title">灵兽族 · {beasts.length} 种 <span>用灵兽球捕获</span></div>
-        <div className="dex-grid">{beasts.map(renderDexCard)}</div>
-        <div className="dex-section-title fairy">妖精族 · {fairies.length} 种 <span>用妖精球捕获</span></div>
-        <div className="dex-grid">{fairies.map(renderDexCard)}</div>
+        <div className="panel-split ps-three dex-split">
+          {/* 左 20%：图鉴统计 */}
+          <div className="ps-col ps-side ps-dex-left">
+            <div className="ps-label">图鉴统计</div>
+            <div className="ps-stat"><span>已捕获</span><b>{save.pokedex.caught.length}/{Object.keys(MONSTERS).length}</b></div>
+            <div className="ps-stat"><span>已遇见</span><b>{save.pokedex.seen.length}</b></div>
+            <div className="ps-hint">灵兽种用灵兽球、妖精种用妖精球捕获更准。点击图鉴卡片可查看种族值方向。</div>
+          </div>
+          {/* 中 60%：灵兽族 */}
+          <div className="ps-col ps-scroll ps-dex-mid">
+            <div className="dex-section-title">灵兽族 · {beasts.length} 种 <span className="dex-sub-count">已捕获 {beastCaught}</span><span>用灵兽球捕获</span></div>
+            <div className="dex-grid">{beasts.map(renderDexCard)}</div>
+          </div>
+          {/* 右 20%：妖精族 */}
+          <div className="ps-col ps-scroll ps-dex-right">
+            <div className="dex-section-title fairy">妖精族 · {fairies.length} 种 <span className="dex-sub-count">已捕获 {fairyCaught}</span><span>用妖精球捕获</span></div>
+            <div className="dex-grid">{fairies.map(renderDexCard)}</div>
+          </div>
+        </div>
       </div>;
     }
     if (name === 'save') return <div className="center-note">
@@ -424,8 +485,10 @@ export default function Panel({ name, save, onClose, onNavigate, onReorder, onSt
     return null;
   };
 
+  // 密集信息页（队伍/背包/图鉴/精灵详情）保留 92% 宽度，其余面板收窄到 76%
+  const dense = name === 'team' || name === 'bag' || name === 'dex';
   return <div className="overlay panel">
-    <div className="panel-box">
+    <div className={'panel-box ' + (dense ? 'spacious' : 'compact')}>
       <div className="panel-head"><h2>{titles[name]||name}</h2><button className="iconbtn" onClick={onClose}>×</button></div>
       <div className="panel-body">{content()}</div>
     </div>

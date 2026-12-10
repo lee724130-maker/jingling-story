@@ -60,7 +60,7 @@ async function checkPause(page, tag) {
   check(`${tag}：标题/设置/关闭/退出图标齐全`, info.titleSvg && info.settingSvgs === 2 && info.closeSvg && info.exitSvg,
     { title: info.titleSvg, settings: info.settingSvgs, close: info.closeSvg, exit: info.exitSvg });
   check(`${tag}：暂停面板无横向溢出`, info.overflow <= 1, info.overflow);
-  check(`${tag}：入口文字未变化`, JSON.stringify(info.labels) === JSON.stringify(['名片', '队伍', '背包', '图鉴', '主线', '世界志', '任务', '每日', '竞技场', '孵化', '成就', '商店', '存档', '说明']), info.labels);
+  check(`${tag}：入口文字未变化`, JSON.stringify(info.labels) === JSON.stringify(['名片', '队伍', '背包', '图鉴', '主线', '世界志', '主线任务', '每日任务', '竞技场', '孵化', '成就', '商店', '存档', '说明']), info.labels);
   return info;
 }
 

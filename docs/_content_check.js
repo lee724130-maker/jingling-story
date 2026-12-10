@@ -1316,5 +1316,53 @@ check('页签样式落地', /\.task-tabs\{/.test(w12Css) && /\.task-tab\.active/
 check('每周挑战三层测试脚本齐全（逻辑/HTTP/UI）',
   ['_e2e_weekly_logic.js', '_e2e_weekly_http.js', '_visual_weekly.js'].every(f => fs.existsSync(path.join(__dirname, f))));
 
+// 阶段13：全局面板分栏布局与响应式适配
+const w13Css = css;
+const w13Panel = panel;
+const w13Read = f => read(f);
+const w13Panels = [
+  'web/src/components/DailyPanel.tsx', 'web/src/components/QuestPanel.tsx',
+  'web/src/components/ShopPanel.tsx', 'web/src/components/WorldPanel.tsx',
+  'web/src/components/StoryPanel.tsx', 'web/src/components/AchievementPanel.tsx',
+  'web/src/components/EggPanel.tsx', 'web/src/components/ArenaPanel.tsx'
+].map(w13Read);
+check('分栏比例：两栏 30/70、三栏 20/60/20',
+  /\.panel-split\.ps-two\{ grid-template-columns:30% minmax\(0,1fr\); \}/.test(w13Css)
+  && /\.panel-split\.ps-three\{ grid-template-columns:20% minmax\(0,1fr\) 20%; \}/.test(w13Css));
+check('面板宽度分级：compact 76% / spacious 92%',
+  /\.panel-box\.compact\{ width:76%; \}/.test(w13Css)
+  && /\.panel-box\.spacious\{ width:92%; \}/.test(w13Css));
+check('分栏面板使用确定高度并让各列独立滚动',
+  /\.panel-box:has\(\.panel-split\)\{ height:min\(90%, 640px\); \}/.test(w13Css)
+  && /\.ps-col\.ps-scroll\{ overflow-y:auto; overflow-x:hidden/.test(w13Css)
+  && /\.panel-box:has\(\.panel-split\) \.panel-split\{ flex:1; min-height:0; \}/.test(w13Css));
+check('移动端分栏折叠为单列且改为整块滚动',
+  /\.panel-split\.ps-two,\.panel-split\.ps-three\{ grid-template-columns:1fr/.test(w13Css)
+  && /\.panel-box:has\(\.panel-split\) \.panel-body\{ overflow:auto; display:block; \}/.test(w13Css));
+check('精灵详情三栏：档案 / 雷达技能 / 个体养成',
+  /detail-split/.test(w13Panel) && /ps-detail-left/.test(w13Panel)
+  && /ps-detail-mid/.test(w13Panel) && /ps-detail-right/.test(w13Panel));
+check('队伍三栏：总览 / 出战 / 仓库',
+  /team-split/.test(w13Panel) && /ps-team-left/.test(w13Panel)
+  && /ps-team-mid/.test(w13Panel) && /ps-team-right/.test(w13Panel));
+check('背包三栏：概览 / 球系消耗品 / 技能机养成',
+  /bag-split/.test(w13Panel) && /ps-bag-left/.test(w13Panel)
+  && /ps-bag-mid/.test(w13Panel) && /ps-bag-right/.test(w13Panel));
+check('图鉴三栏：统计 / 灵兽族 / 妖精族',
+  /dex-split/.test(w13Panel) && /ps-dex-left/.test(w13Panel)
+  && /ps-dex-mid/.test(w13Panel) && /ps-dex-right/.test(w13Panel));
+check('八个内容面板均改为两栏布局',
+  w13Panels.every(s => /panel-split ps-two/.test(s)));
+check('竞技场缩略图不再溢出裁切',
+  /size=\{52\}/.test(w13Read('web/src/components/ArenaPanel.tsx'))
+  && /\.arena-split \.arena-opp-art \.spirit-art\{ width:52px !important/.test(w13Css));
+check('队伍缩略图星标不再越界',
+  /\.lead-star\{ position:absolute; bottom:0; right:0;/.test(w13Css));
+check('暂停菜单任务入口文案不再重复',
+  /label: '主线任务'/.test(w13Read('web/src/components/PauseMenu.tsx'))
+  && /label: '每日任务'/.test(w13Read('web/src/components/PauseMenu.tsx'))
+  && !/label: '任务', sub: '每日/.test(w13Read('web/src/components/PauseMenu.tsx')));
+check('多分辨率布局审计脚本就位', fs.existsSync(path.join(__dirname, '_panel_layout_audit.js')));
+
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

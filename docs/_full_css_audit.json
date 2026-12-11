@@ -31,12 +31,8 @@
       "pageOverflowX": false,
       "bodyOverflowX": false,
       "outOfView": [],
-      "textOverflow": [
-        ".msg-avatar(44>25)"
-      ],
-      "clipped": [
-        ".battle-msgbox(49>35)"
-      ],
+      "textOverflow": [],
+      "clipped": [],
       "tiny": [],
       "overlaps": []
     },
@@ -162,9 +158,7 @@
       "bodyOverflowX": false,
       "outOfView": [],
       "textOverflow": [],
-      "clipped": [
-        ".battle-msgbox(49>34)"
-      ],
+      "clipped": [],
       "tiny": [],
       "overlaps": []
     },
@@ -279,9 +273,7 @@
     "pad768:home": {
       "pageOverflowX": false,
       "bodyOverflowX": false,
-      "outOfView": [
-        ".b-home-hero@-119"
-      ],
+      "outOfView": [],
       "textOverflow": [],
       "clipped": [],
       "tiny": [],
@@ -292,9 +284,7 @@
       "bodyOverflowX": false,
       "outOfView": [],
       "textOverflow": [],
-      "clipped": [
-        ".battle-msgbox(49>34)"
-      ],
+      "clipped": [],
       "tiny": [],
       "overlaps": []
     },
@@ -409,14 +399,9 @@
     "phone390:home": {
       "pageOverflowX": false,
       "bodyOverflowX": false,
-      "outOfView": [
-        ".b-hero-zone@-22",
-        ".b-home-hero@-88"
-      ],
+      "outOfView": [],
       "textOverflow": [],
-      "clipped": [
-        ".home-scene.home-scene-b(847>830)"
-      ],
+      "clipped": [],
       "tiny": [],
       "overlaps": []
     },
@@ -425,9 +410,7 @@
       "bodyOverflowX": false,
       "outOfView": [],
       "textOverflow": [],
-      "clipped": [
-        ".battle-msgbox(49>34)"
-      ],
+      "clipped": [],
       "tiny": [],
       "overlaps": []
     },
@@ -542,16 +525,9 @@
     "phone320:home": {
       "pageOverflowX": false,
       "bodyOverflowX": false,
-      "outOfView": [
-        ".b-hero-zone@-18",
-        ".b-home-hero@-60",
-        ".b-hero-name@-6"
-      ],
+      "outOfView": [],
       "textOverflow": [],
-      "clipped": [
-        ".home-scene.home-scene-b(639>626)",
-        ".b-hub-panel(498>374)"
-      ],
+      "clipped": [],
       "tiny": [],
       "overlaps": []
     },
@@ -560,9 +536,7 @@
       "bodyOverflowX": false,
       "outOfView": [],
       "textOverflow": [],
-      "clipped": [
-        ".battle-msgbox(49>34)"
-      ],
+      "clipped": [],
       "tiny": [],
       "overlaps": []
     },
@@ -679,9 +653,7 @@
       "bodyOverflowX": false,
       "outOfView": [],
       "textOverflow": [],
-      "clipped": [
-        ".b-hub-panel(356>329)"
-      ],
+      "clipped": [],
       "tiny": [],
       "overlaps": []
     },
@@ -690,9 +662,7 @@
       "bodyOverflowX": false,
       "outOfView": [],
       "textOverflow": [],
-      "clipped": [
-        ".battle-msgbox(49>34)"
-      ],
+      "clipped": [],
       "tiny": [],
       "overlaps": []
     },
@@ -701,9 +671,7 @@
       "bodyOverflowX": false,
       "outOfView": [],
       "textOverflow": [],
-      "clipped": [
-        ".panel-body(405>280)"
-      ],
+      "clipped": [],
       "tiny": [],
       "overlaps": []
     },
@@ -807,109 +775,6 @@
       "overlaps": []
     }
   },
-  "issues": [
-    {
-      "state": "pc1920:battle",
-      "type": "textOverflow",
-      "value": [
-        ".msg-avatar(44>25)"
-      ]
-    },
-    {
-      "state": "pc1920:battle",
-      "type": "clipped",
-      "value": [
-        ".battle-msgbox(49>35)"
-      ]
-    },
-    {
-      "state": "pc1366:battle",
-      "type": "clipped",
-      "value": [
-        ".battle-msgbox(49>34)"
-      ]
-    },
-    {
-      "state": "pad768:home",
-      "type": "outOfView",
-      "value": [
-        ".b-home-hero@-119"
-      ]
-    },
-    {
-      "state": "pad768:battle",
-      "type": "clipped",
-      "value": [
-        ".battle-msgbox(49>34)"
-      ]
-    },
-    {
-      "state": "phone390:home",
-      "type": "outOfView",
-      "value": [
-        ".b-hero-zone@-22",
-        ".b-home-hero@-88"
-      ]
-    },
-    {
-      "state": "phone390:home",
-      "type": "clipped",
-      "value": [
-        ".home-scene.home-scene-b(847>830)"
-      ]
-    },
-    {
-      "state": "phone390:battle",
-      "type": "clipped",
-      "value": [
-        ".battle-msgbox(49>34)"
-      ]
-    },
-    {
-      "state": "phone320:home",
-      "type": "outOfView",
-      "value": [
-        ".b-hero-zone@-18",
-        ".b-home-hero@-60",
-        ".b-hero-name@-6"
-      ]
-    },
-    {
-      "state": "phone320:home",
-      "type": "clipped",
-      "value": [
-        ".home-scene.home-scene-b(639>626)",
-        ".b-hub-panel(498>374)"
-      ]
-    },
-    {
-      "state": "phone320:battle",
-      "type": "clipped",
-      "value": [
-        ".battle-msgbox(49>34)"
-      ]
-    },
-    {
-      "state": "phoneLandscape:home",
-      "type": "clipped",
-      "value": [
-        ".b-hub-panel(356>329)"
-      ]
-    },
-    {
-      "state": "phoneLandscape:battle",
-      "type": "clipped",
-      "value": [
-        ".battle-msgbox(49>34)"
-      ]
-    },
-    {
-      "state": "phoneLandscape:team",
-      "type": "clipped",
-      "value": [
-        ".panel-body(405>280)"
-      ]
-    }
-  ],
+  "issues": [],
   "errors": []
 }

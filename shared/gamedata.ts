@@ -194,6 +194,8 @@ export interface Skill {
   category?: 'physical' | 'special';
   /** 命中后附加的异常状态与概率（0-1，缺省为无附加状态） */
   status?: StatusId; statusRate?: number;
+  /** 先制度：数值大的技能优先出手；缺省 0。与有效速度共同决定回合内行动顺序 */
+  priority?: number;
 }
 /** 技能伤害类型（详情面板与伤害公式共用；缺省按物理处理） */
 export function skillCategory(id: string): 'physical' | 'special' {
@@ -207,7 +209,7 @@ export const SKILLS: Record<string, Skill> = {
   surge:    { name: '洪流', type: 'water',   power: 85, acc: 85,  pp: 10, kind:'dmg', category:'special' },
   vine:     { name: '藤鞭', type: 'wood',    power: 55, acc: 95,  pp: 25, kind:'dmg', category:'physical', status: 'paralysis', statusRate: 0.20 },
   crush:    { name: '木碎', type: 'wood',    power: 85, acc: 85,  pp: 10, kind:'dmg', category:'physical', status: 'paralysis', statusRate: 0.30 },
-  spark:    { name: '电光', type: 'thunder', power: 55, acc: 95,  pp: 25, kind:'dmg', category:'special', status: 'paralysis', statusRate: 0.20 },
+  spark:    { name: '电光', type: 'thunder', power: 55, acc: 95,  pp: 25, kind:'dmg', category:'special', status: 'paralysis', statusRate: 0.20, priority: 1 },
   bolt:     { name: '雷击', type: 'thunder', power: 85, acc: 85,  pp: 10, kind:'dmg', category:'special', status: 'paralysis', statusRate: 0.30 },
   rockfall: { name: '落石', type: 'rock',    power: 55, acc: 95,  pp: 25, kind:'dmg', category:'physical' },
   avalanche:{ name: '岩崩', type: 'rock',    power: 85, acc: 85,  pp: 10, kind:'dmg', category:'physical' },

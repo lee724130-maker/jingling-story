@@ -376,6 +376,24 @@ export function isFaster(a: Monster, b: Monster, terrain?: TerrainId): boolean {
   return sa >= sb;
 }
 
+/** 技能先制度：数值大的先出手，缺省 0（与有效速度共同决定回合内顺序） */
+export function skillPriority(skillId: string): number {
+  const p = SKILLS[skillId]?.priority;
+  return typeof p === 'number' && Number.isFinite(p) ? p : 0;
+}
+
+/** 回合行动顺序：先比技能先制度，相同再比有效速度（性格/个体/特性/场地/麻痹），同速玩家优先。
+ *  双方技能在本回合开始时都已确定，因此一次性排出完整顺序；返回数组按出手先后排列。 */
+export function turnOrder(
+  ally: Monster, allySkillId: string,
+  enemy: Monster, enemySkillId: string,
+  terrain?: TerrainId
+): ('ally' | 'enemy')[] {
+  const pa = skillPriority(allySkillId), pe = skillPriority(enemySkillId);
+  if (pa !== pe) return pa > pe ? ['ally', 'enemy'] : ['enemy', 'ally'];
+  return isFaster(ally, enemy, terrain) ? ['ally', 'enemy'] : ['enemy', 'ally'];
+}
+
 /** 捕获率（新版：球种 + 种族对症 + 血量）
  *  - 每档球有基准率：普通 0.50 / 高级 0.70 / 顶级 1.00（灵兽球系与妖精球系对称）
  *  - 对症（灵兽球抓灵兽种 / 妖精球抓妖精种）= 基准率；错配 = 基准率 × 0.6

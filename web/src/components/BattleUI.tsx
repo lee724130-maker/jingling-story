@@ -26,7 +26,8 @@ function TeamBalls({ team, currentId, side }: { team: Monster[]; currentId?: str
     {team.map((m, i) => {
       const alive = m.hp > 0;
       const type = TYPES[MONSTERS[m.species].type];
-      return <i key={m.id || i}
+      // 队伍里可能出现同 id 的精灵（例如捕获后服务端返回重复 id），key 必须按位置唯一
+      return <i key={'tb-' + side + '-' + i}
         className={'tb' + (alive ? '' : ' tb-down') + (currentId && m.id === currentId ? ' tb-current' : '')}
         style={{ ['--tb-color' as any]: type.color }}
         title={`${MONSTERS[m.species].name} · ${alive ? `${Math.max(0, m.hp)}/${m.maxHp}` : '已倒下'}`} />;
@@ -301,8 +302,10 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, 
   const aliveCount = save.team.filter(m => m.hp > 0).length;
   const ballTotal = owned(save, BALL_ORDER);
   const itemTotal = owned(save, [...HEAL_ORDER, ...ENERGY_ORDER, ...CURE_ORDER]);
-  const railDisabled = !!battle.locked || !!battle.ballFx;
+  // 回合制：resolve/fx/nextRound 阶段一律禁用全部操作，避免连点重复行动
+  const railDisabled = !!battle.locked || !!battle.ballFx || (battle.phase || 'select') !== 'select';
   const lockCls = railDisabled ? ' battle-locked' : '';
+  const orderText = (battle.order || []).map(s => s === 'ally' ? '我方' : '对手').join(' → ');
   return (
     <div className="overlay battle">
       <div className="battle-layout">
@@ -355,6 +358,10 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, 
             <div className="skillbar-head">
               <span className="skillbar-title">技能</span>
               <span className="skillbar-sub">{MONSTERS[ally.species].name} · Lv.{ally.level}</span>
+              <span className="round-chip" title={orderText ? `本回合出手顺序：${orderText}` : '选择技能后双方按先制度与速度依次出手'}>
+                第 {battle.round || 1} 回合
+              </span>
+              {battle.enemySkill && <span className="enemy-move">对手 · {battle.enemySkill}</span>}
               <span className="skillbar-legend">威力 · 次数 · 命中率</span>
               <span className="skillbar-tip">威力 / 剩余次数 · 命中率按当前速度差计算</span>
               <span className="fx-controls">
@@ -370,6 +377,7 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, 
                 const max = sk.pp || 20;
                 const cur = ally.pp?.[i] ?? max;
                 const empty = cur <= 0;
+                const unusable = empty || railDisabled;
                 const casting = battle.skillFx?.skillId === sid;
                 const mult = monsterTypeMultiplier(sk.type, ally, enemy, battle.weather, battle.terrain);
                 const eff = multiplierText(mult);
@@ -380,7 +388,7 @@ export default function BattleUI({ battle, onAction, onSwitch, onUseItem, save, 
                 return <button key={i} className={'actbtn skill-btn' + (empty ? ' pp-empty' : '') + (casting ? ' skill-casting' : '')}
                   style={{ ['--type-color' as any]: t.color, ['--type-light' as any]: t.light,
                     ['--pp-pct' as any]: Math.round(Math.max(0, Math.min(1, cur / max)) * 100) + '%' }}
-                  disabled={empty} title={empty ? `${sk.name} 次数已用尽，使用精力草补充` :
+                  disabled={unusable} title={empty ? `${sk.name} 次数已用尽，使用精力草补充` : railDisabled ? '本回合行动尚未结束，请稍候' :
                     `${sk.name}：威力 ${sk.power || '-'}，命中 ${acc}%${guaranteed ? '（保底必中）' : ''}，剩余 ${cur}/${max}${eff ? `，对 ${MONSTERS[enemy.species].name} ${eff}` : ''}${sk.status ? `，${Math.round((sk.statusRate || 0) * 100)}% 概率造成${STATUS_DEFS[sk.status].name}` : ''}`}
                   onClick={() => onAction('skill', i)}>
                   <span className="skill-main"><span className="skill-type-dot" data-type={t.name} /><span className="skill-name">{sk.name}</span>{statusTag && <i className="skill-status-tag">{statusTag}</i>}</span>

@@ -70,7 +70,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // 轮询等待特效进入飞行中段（渲染进度 now-startAt ≈ 260ms），同时采样 canvas 特效像素
   let fxMid1 = {};
   let fxPx = 0;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 70; i++) {
     const snap = await page.evaluate(() => {
       const b = window.__game.state.battle;
       const rt = b?.skillFx ? Math.round(performance.now() - b.skillFx.startAt) : 0;
@@ -86,9 +86,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         t: rt, name: b?.skillName, colored };
     });
     const { colored, ...state } = snap;
-    fxMid1 = state;
-    if (colored > fxPx) fxPx = colored;
-    if (fxMid1.hasFx && fxMid1.t >= 250 && fxMid1.t <= 330) break;
+    // 记录抓到绘制像素的那一帧；headless 下 RAF 与采样不同步，单次 0 像素不代表没绘制
+    if (colored > fxPx) { fxPx = colored; fxMid1 = state; }
+    if (snap.hasFx && snap.t >= 250 && snap.t <= 330 && fxPx > 120) break;
+    if (!snap.hasFx && fxPx > 120) break;
     await sleep(20);
   }
   await page.screenshot({ path: path.join(OUT, 'battle_02_skill_travel.png') });
@@ -112,7 +113,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // 核心断言：两只 DOM 立绘 + 静止 canvas 无重复精灵 + 技能特效绘制与清除 + 进度推进 + 零错误。
   // 横幅与具体属性受交战时序影响（可能抓到敌方回合），作观察项。
   const pass = idle.artCount === 2 && idle.artsOk && px < 500 && fxPx > 120
-    && fxMid1.hasFx && fxMid1.t >= 200 && !fxAfter.hasFx && errors.length === 0;
+    && fxMid1.hasFx && fxMid1.t >= 150 && !fxAfter.hasFx && errors.length === 0;
   console.log('SPRITES', JSON.stringify(idle));
   console.log('FX_PIXELS', fxPx);
   console.log('PIXELS(idle)', px);

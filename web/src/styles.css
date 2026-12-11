@@ -2897,3 +2897,50 @@ kbd{ background:#eef8ff !important; border-color:#cfe6d2 !important; }
 .arena-split .arena-opp-art .spirit-art{ width:52px !important; height:52px !important; }
 /* 卡片内缩略图不再被旧 canvas 规则误伤 */
 .mon-ball-thumb .spirit-art{ position:relative; z-index:1; max-width:100%; max-height:100%; }
+
+/* ==========================================================================
+ * 阶段 14 · 回合制战斗 + 昨日检测遗留的 5 类布局边界修复（2026-12-11）
+ * ========================================================================== */
+
+/* 回合信息：技能栏标题右侧显示回合数、对手本回合技能与出手顺序 */
+.skillbar-head .round-chip{ flex:none; font-size:11px; font-weight:800; color:#fff; padding:2px 9px; border-radius:9px;
+  background:linear-gradient(135deg,#5bb0e8,#7ec8a0); white-space:nowrap; }
+.skillbar-head .enemy-move{ flex:none; font-size:11px; color:#5a6b8c; white-space:nowrap; }
+
+/* ① 战斗消息框头像：图片跟随容器缩放，避免 44px 图塞进 28px 框被裁 */
+.battle-left .msg-avatar .spirit-art{ width:100% !important; height:100% !important; }
+.battle-left .battle-msgbox{ height:46px !important; flex:0 0 46px !important; min-height:46px !important;
+  padding:3px 12px 3px 5px !important; }
+.battle-left .msg-avatar{ width:38px !important; height:38px !important; }
+@media (max-height:430px){
+  .battle-left .battle-msgbox{ height:40px !important; flex:0 0 40px !important; min-height:40px !important; }
+  .battle-left .msg-avatar{ width:32px !important; height:32px !important; }
+}
+@media (max-width:560px){
+  .battle-left .battle-msgbox{ height:42px !important; flex:0 0 42px !important; min-height:42px !important; }
+  .battle-left .msg-avatar{ width:34px !important; height:34px !important; }
+}
+
+/* ② 矮屏/横屏面板：改为整块可滚动，避免 405px 内容困在 280px 容器里不可达 */
+@media (max-height:520px){
+  .panel-box:has(.panel-split) .panel-body{ overflow-y:auto; display:block; }
+  .panel-box:has(.panel-split) .panel-split{ flex:none; height:auto; }
+  .panel-box:has(.panel-split) .ps-col.ps-scroll{ overflow:visible; }
+}
+
+/* ③ 窄屏主页 HUB：内容超出时可纵向滚动，底部按钮不再被裁 */
+.b-hub-panel{ overflow-y:auto; overflow-x:hidden; }
+
+/* ④ 手机/平板主页立绘：收回屏幕内，不越出左边界 */
+@media (max-width:1024px){
+  .b-hero-zone{ left:0; }
+  .b-home-hero{ max-width:100%; }
+}
+@media (max-width:760px){
+  .b-hero-zone{ left:0; width:54%; bottom:0; }
+  .b-home-hero{ max-width:100%; }
+}
+
+/* ⑤ 主页场景层：裁剪装饰粒子与立绘底边，消除窄屏 13~17px 溢出 */
+.home-scene-b{ overflow:hidden; }
+.scene-ambience{ overflow:hidden; }

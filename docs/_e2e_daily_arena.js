@@ -129,7 +129,9 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
   await page.evaluate(() => document.querySelector('.arena-challenge')?.click());
   await sleep(700);
   check('UI 挑战进入战斗', !!(await page.$('.battle-controls')));
-  for (let i = 0; i < 60; i++) {
+  // 阶段 14：回合制引入独立演出延迟，测试切 2x 并放宽轮询上限，避免按旧节奏提前放弃
+  await page.evaluate(() => window.__game.toggleFxSpeed());
+  for (let i = 0; i < 120; i++) {
     const done = await page.evaluate(() => {
       const g = window.__game;
       if (!g.state.battle) return true;

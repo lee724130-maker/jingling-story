@@ -3,7 +3,7 @@ import type { Monster, SaveData, BattleSettleDto, CaptureSettleDto, SettleResult
 import { TILE, SKILLS, TYPES, MONSTERS, ENCOUNTERS, BALLS, STATUS_DEFS, STATUS_IDS, isStatusId, isBallId, speciesRace } from './config';
 import { isWalkable } from './sprites';
 import { rnd, newMonster, maxHpFor } from './model';
-import { checksum, seededRandom, captureRate, grantExp, isFaster, ppMax, refillPp, monsterTypeMultiplier, applyStatus, clearStatus, tickStatus as tickStatusInternal, statusBlocksAction, calcDamage, worldWeatherAt, isStatusImmune, rollHit } from '@shared/rules';
+import { checksum, seededRandom, captureRate, grantExp, isFaster, turnOrder, skillPriority, ppMax, refillPp, monsterTypeMultiplier, applyStatus, clearStatus, tickStatus as tickStatusInternal, statusBlocksAction, calcDamage, worldWeatherAt, isStatusImmune, rollHit } from '@shared/rules';
 import type { WeatherId, TerrainId } from '@shared/gamedata';
 import { terrainForDungeon } from '@shared/gamedata';
 import type { DungeonId } from '@shared/dungeons';
@@ -47,7 +47,7 @@ export interface BattleView {
   options: string[];
   mode: 'main' | 'skills' | 'balls' | 'switch' | 'item';
   allyFx: 'idle' | 'attack' | 'hurt' | 'heal';
-  enemyFx: 'idle' | 'attack' | 'hurt';
+  enemyFx: 'idle' | 'attack' | 'hurt' | 'heal';
   ballFx: { t: number; caught: boolean } | null;
   skillFx: SkillFx | null;
   skillName: string;   // 当前施放的技能名，用于战斗 UI 横幅提示
@@ -63,7 +63,15 @@ export interface BattleView {
   enemyMissStreak: number;
   /** 当前演出速度（1 或 2），由 UI 切换 */
   fxSpeed: number;
-  locked?: boolean;    // 敌方抢先出手动画期间锁定玩家操作（速度先手）
+  locked?: boolean;    // 回合结算/演出期间锁定玩家操作
+  /** 回合阶段：select 玩家选择 → resolve 按序结算 → fx 技能演出 → nextRound 切下一回合 → end 战斗结束 */
+  phase?: 'select' | 'resolve' | 'fx' | 'nextRound' | 'end';
+  /** 当前回合序号（1 起） */
+  round?: number;
+  /** 本回合双方行动顺序（按实际出手先后） */
+  order?: ('ally' | 'enemy')[];
+  /** 敌方本回合已选定的技能名（玩家出招后公布） */
+  enemySkill?: string;
   /** 道馆 BOSS 战状态（普通战斗为 undefined） */
   boss?: { id: string; name: string; phase: 1 | 2; phase2At: number };
   /** 本场天气（按战斗种子确定性选取，双方技能倍率与 UI 提示共用） */
@@ -520,10 +528,10 @@ export class GameEngine {
       enemy, ally: this.save.team[this.allyIndex], message: `野生的 ${base.name} 出现了！`,
       options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: '',
+      phase: 'select', round: 1, order: [], enemySkill: '',
       damageFx: null, shakeFx: null, missFx: null, allyMissStreak: 0, enemyMissStreak: 0, fxSpeed: this.fxSpeedSetting,
       weather: worldWeatherAt(Date.now()), terrain: terrainForDungeon(undefined)
     };
-    this.maybeEnemyFirst();
   }
 
   /** 保留：直接进战斗（调试/特殊事件用），正常地图遭遇走上面的过场。
@@ -549,13 +557,13 @@ export class GameEngine {
       enemy, ally: this.save.team[this.allyIndex], message: boss ? boss.intro : `野生的 ${base.name} 出现了！`,
       options: ['技能', '换精灵', '精灵球', '道具', '逃跑'], mode: 'main',
       allyFx: 'idle', enemyFx: 'idle', ballFx: null, skillFx: null, skillName: '',
+      phase: 'select', round: 1, order: [], enemySkill: '',
       damageFx: null, shakeFx: null, missFx: null, allyMissStreak: 0, enemyMissStreak: 0, fxSpeed: this.fxSpeedSetting,
       boss: boss ? { id: boss.id, name: boss.name, phase: 1, phase2At: boss.phase2At } : undefined,
       weather: worldWeatherAt(Date.now()),
       terrain: terrainForDungeon(dungeonId)
     };
     if (!this.save.pokedex.seen.includes(speciesId)) this.save.pokedex.seen.push(speciesId);
-    this.maybeEnemyFirst();
     this.onSaveDirty();
   }
 
@@ -687,7 +695,8 @@ export class GameEngine {
   }
 
   battleAction(action: 'fight' | 'ball' | 'throw_ball' | 'herb' | 'run' | 'back' | 'skill' | 'switch' | 'item', skillIdx?: number, ballId?: BallId) {
-    const b = this.state.battle; if (!b || b.ballFx || b.locked) return;
+    const b = this.state.battle;
+    if (!b || b.ballFx || b.locked || (b.phase || 'select') !== 'select') return;
     if (action === 'skill') { if (skillIdx !== undefined) this.useSkill(skillIdx); return; }
     if (action === 'fight') { b.mode = 'skills'; return; }
     if (action === 'ball') { b.mode = 'balls'; return; }       // 进入选球子菜单
@@ -699,24 +708,80 @@ export class GameEngine {
     if (action === 'run') return this.runAway();
   }
 
+  /** 玩家选定技能，开启一个完整回合：敌方同时定招 → 按先制度+速度排序 → 双方依次释放 → 回合末结算。
+   *  连点防护：进入回合的第一时间 b.locked=true，且 phase 离开 select，任何重复点击都被守卫拦下。 */
   useSkill(idx: number) {
-    const b = this.state.battle; if (!b) return;
+    const b = this.state.battle;
+    if (!b || this.settled || b.locked || b.ballFx || (b.phase || 'select') !== 'select') return;
     const sid = b.ally.skills[idx], sk = SKILLS[sid];
-    // 睡眠 / 麻痹阻断：不消耗 PP 与回合，直接交给对手行动
-    if (this.blockedByStatus(b.ally, MONSTERS[b.ally.species].name)) {
-      this.later(() => { if (!this.state.battle || this.settled) return; this.enemyTurn(); }, 420);
-      return;
-    }
+    if (!sk) return;
     if (!Array.isArray(b.ally.pp) || b.ally.pp.length !== b.ally.skills.length) refillPp(b.ally);
     if ((b.ally.pp[idx] || 0) <= 0) { this.setBattleMsg(`${sk.name} 的使用次数已用尽！`); return; }
-    b.ally.pp[idx]--;
-    this.ppUsed[idx] = (this.ppUsed[idx] || 0) + 1;
-    this.setBattleMsg(`${MONSTERS[b.ally.species].name} 使用了 ${sk.name}！`);
+    // 睡眠 / 麻痹阻断：本回合无法行动，不消耗 PP，但仍占用一个回合（敌方照常出手）
+    const blocked = this.blockedByStatus(b.ally, MONSTERS[b.ally.species].name);
+    if (!blocked) {
+      b.ally.pp[idx]--;
+      this.ppUsed[idx] = (this.ppUsed[idx] || 0) + 1;
+    }
+    this.beginTurn(blocked ? null : sid);
+  }
+
+  /** 敌方本回合选技能：从 PP 未耗尽的技能里挑，残血时可能用回春；BOSS 二阶段技能池已在阶段切换时替换。 */
+  private pickEnemySkill(): string {
+    const b = this.state.battle; if (!b) return 'tackle';
+    if (!Array.isArray(b.enemy.pp) || b.enemy.pp.length !== b.enemy.skills.length) refillPp(b.enemy);
+    const usable = b.enemy.skills.filter((s, i) => SKILLS[s] && (b.enemy.pp?.[i] ?? 0) > 0);
+    const pool = usable.length ? usable : (b.enemy.skills.length ? [...b.enemy.skills] : ['tackle']);
+    const healer = pool.find(s => SKILLS[s].kind === 'heal');
+    if (healer && b.enemy.hp < b.enemy.maxHp * 0.35 && Math.random() < 0.35) return healer;
+    const dmg = pool.filter(s => SKILLS[s].kind === 'dmg');
+    return dmg.length ? dmg[rnd(0, dmg.length - 1)] : pool[0];
+  }
+
+  /** 回合开始：锁定操作，双方技能已定，按先制度→有效速度排出行动顺序。 */
+  private beginTurn(allySkillId: string | null) {
+    const b = this.state.battle; if (!b || this.settled) return;
+    b.locked = true;
+    b.phase = 'resolve';
+    this.rounds++;
+    b.round = this.rounds;
+    const enemySkillId = this.pickEnemySkill();
+    b.enemySkill = SKILLS[enemySkillId]?.name || '';
+    const order = turnOrder(b.ally, allySkillId || 'tackle', b.enemy, enemySkillId, b.terrain);
+    if (!allySkillId) {
+      const i = order.indexOf('ally');
+      if (i >= 0) order.splice(i, 1);
+    }
+    b.order = [...order];
+    if (allySkillId) this.setBattleMsg(`${MONSTERS[b.ally.species].name} 使用了 ${SKILLS[allySkillId].name}！`);
+    this.later(() => this.resolveTurnAction(0, allySkillId, enemySkillId), 200);
+  }
+
+  /** 逐个释放本回合行动：全部释放完才进入回合末结算与下一回合。 */
+  private resolveTurnAction(i: number, allySkillId: string | null, enemySkillId: string) {
+    const b = this.state.battle; if (!b || this.settled) return;
+    const order = b.order || [];
+    if (i >= order.length) { this.finishTurn(); return; }
+    b.phase = 'fx';
+    const side = order[i];
+    const next = () => {
+      if (!this.state.battle || this.settled) return;
+      b.phase = 'resolve';
+      this.resolveTurnAction(i + 1, allySkillId, enemySkillId);
+    };
+    if (side === 'ally' && allySkillId) this.resolveAllyStrike(allySkillId, next);
+    else this.resolveEnemyStrike(enemySkillId, next);
+  }
+
+  /** 我方本回合的一次技能释放（含演出延迟），结束后回调 next 进入顺序中的下一行动。 */
+  private resolveAllyStrike(sid: string, next: () => void) {
+    const b = this.state.battle; if (!b || this.settled) return;
+    const sk = SKILLS[sid];
     b.skillName = sk.name;
     b.allyFx = 'attack'; b.enemyFx = 'idle';
     this.spawnSkillFx(sid, 'ally');
     this.later(() => {
-      if (!this.state.battle) return;
+      if (!this.state.battle || this.settled) return;
       b.allyFx = 'idle';
       if (sk.kind === 'heal') {
         const heal = Math.floor(b.ally.maxHp * (sk.value || 0.5));
@@ -724,66 +789,68 @@ export class GameEngine {
         b.allyFx = 'heal';
         this.spawnHitFx('ally', heal, 'heal');
         this.setBattleMsg(`${MONSTERS[b.ally.species].name} 回复了生命！`);
-        this.later(() => { if (!this.state.battle) return; b.allyFx = 'idle'; this.enemyTurn(); }, 500);
-      } else {
-        const hit = this.resolveHit(b.ally, b.enemy, sid, 'ally');
-        if (!hit.hit) {
-          this.showMiss('enemy');
-          this.setBattleMsg(`${sk.name}没有命中！`);
-          this.later(() => { if (!this.state.battle) return; b.enemyFx = 'idle'; this.enemyTurn(); }, 480);
-          return;
-        }
-        const res = this.damage(b.ally, b.enemy, sid);
-        b.enemy.hp -= res.dmg;
-        b.enemyFx = 'hurt';
-        this.spawnHitFx('enemy', res.dmg, 'damage', res.mult);
-        this.onSfx('hit');
-        let msg = `造成 ${res.dmg} 点伤害`;
-        if (res.mult >= 2) msg += '，效果拔群！'; else if (res.mult <= 0.5) msg += '，效果不佳…'; else msg += '。';
-        this.setBattleMsg(msg);
-        if (b.enemy.hp <= 0) { this.later(() => this.win(), 700); return; }
-        this.maybeBossPhase2();
-        // 命中后按技能配置概率附加异常状态（状态提示会覆盖伤害文本，保留伤害条数在消息前缀）
-        const st = this.tryInflictStatus(b.enemy, sid, 'enemy');
-        if (st) this.setBattleMsg(`造成 ${res.dmg} 点伤害，${MONSTERS[b.enemy.species].name} 陷入了${STATUS_DEFS[st].name}状态！`);
-        this.later(() => {
-          if (!this.state.battle) return;
-          b.enemyFx = 'idle';
-          this.enemyTurn();
-        }, 420);
+        this.later(() => { if (!this.state.battle || this.settled) return; b.allyFx = 'idle'; next(); }, 420);
+        return;
       }
+      const hit = this.resolveHit(b.ally, b.enemy, sid, 'ally');
+      if (!hit.hit) {
+        this.showMiss('enemy');
+        this.setBattleMsg(`${sk.name}没有命中！`);
+        this.later(() => { if (!this.state.battle || this.settled) return; next(); }, 420);
+        return;
+      }
+      const res = this.damage(b.ally, b.enemy, sid);
+      b.enemy.hp -= res.dmg;
+      b.enemyFx = 'hurt';
+      this.spawnHitFx('enemy', res.dmg, 'damage', res.mult);
+      this.onSfx('hit');
+      let msg = `造成 ${res.dmg} 点伤害`;
+      if (res.mult >= 2) msg += '，效果拔群！'; else if (res.mult <= 0.5) msg += '，效果不佳…'; else msg += '。';
+      this.setBattleMsg(msg);
+      if (b.enemy.hp <= 0) { b.enemy.hp = 0; this.later(() => this.win(), 620); return; }
+      this.maybeBossPhase2();
+      const st = this.tryInflictStatus(b.enemy, sid, 'enemy');
+      if (st) this.setBattleMsg(`造成 ${res.dmg} 点伤害，${MONSTERS[b.enemy.species].name} 陷入了${STATUS_DEFS[st].name}状态！`);
+      this.later(() => { if (!this.state.battle || this.settled) return; b.enemyFx = 'idle'; next(); }, 400);
     }, 384);
   }
 
-  private enemyTurn(first = false) {
-    const b = this.state.battle; if (!b || b.enemy.hp <= 0) return;
-    if (!first) this.rounds++;
-    // 敌方状态回合末结算（中毒扣血 / 倒计时递减）
-    if (this.tickStatus(b.enemy, `${b.boss ? '首领' : '野生'} ${MONSTERS[b.enemy.species].name}`)) {
-      if (b.enemy.hp <= 0) { this.later(() => this.win(), 500); return; }
+  /** 敌方本回合的一次技能释放：与玩家共用 PP 扣减规则，结束后回调 next。 */
+  private resolveEnemyStrike(sid: string, next: () => void) {
+    const b = this.state.battle; if (!b || this.settled || b.enemy.hp <= 0) return;
+    const label = `${b.boss ? '首领' : '野生'} ${MONSTERS[b.enemy.species].name}`;
+    // 敌方 PP 与玩家统一扣减（原版敌方 PP 从不消耗）
+    const slot = b.enemy.skills.indexOf(sid);
+    if (slot >= 0 && Array.isArray(b.enemy.pp) && b.enemy.pp.length === b.enemy.skills.length) {
+      b.enemy.pp[slot] = Math.max(0, (b.enemy.pp[slot] || 0) - 1);
     }
     this.maybeBossPhase2();
-    // 睡眠 / 麻痹阻断敌方行动
-    if (this.blockedByStatus(b.enemy, `野生 ${MONSTERS[b.enemy.species].name}`)) {
-      this.later(() => { if (!this.state.battle || this.settled) return; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 420);
+    if (this.blockedByStatus(b.enemy, label)) {
+      this.later(() => { if (!this.state.battle || this.settled) return; next(); }, 400);
       return;
     }
-    const pool = b.enemy.skills.filter(s => SKILLS[s] && SKILLS[s].kind === 'dmg');
-    const sid = pool[rnd(0, pool.length - 1)] || 'tackle';
-    this.setBattleMsg(first
-      ? `野生 ${MONSTERS[b.enemy.species].name} 抢先出手，使用了 ${SKILLS[sid].name}！`
-      : `野生 ${MONSTERS[b.enemy.species].name} 使用了 ${SKILLS[sid].name}！`);
-    b.skillName = SKILLS[sid].name;
-    b.enemyFx = 'attack';
+    const sk = SKILLS[sid];
+    b.skillName = sk.name;
+    b.enemyFx = 'attack'; b.allyFx = 'idle';
     this.spawnSkillFx(sid, 'enemy');
+    this.setBattleMsg(`${label} 使用了 ${sk.name}！`);
     this.later(() => {
-      if (!this.state.battle) return;
+      if (!this.state.battle || this.settled) return;
       b.enemyFx = 'idle';
+      if (sk.kind === 'heal') {
+        const heal = Math.floor(b.enemy.maxHp * (sk.value || 0.5));
+        b.enemy.hp = Math.min(b.enemy.maxHp, b.enemy.hp + heal);
+        b.enemyFx = 'heal';
+        this.spawnHitFx('enemy', heal, 'heal');
+        this.setBattleMsg(`${label} 回复了生命！`);
+        this.later(() => { if (!this.state.battle || this.settled) return; b.enemyFx = 'idle'; next(); }, 420);
+        return;
+      }
       const hit = this.resolveHit(b.enemy, b.ally, sid, 'enemy');
       if (!hit.hit) {
         this.showMiss('ally');
-        this.setBattleMsg(`野生 ${MONSTERS[b.enemy.species].name} 的攻击没有命中！`);
-        this.later(() => { if (!this.state.battle) return; b.allyFx = 'idle'; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 480);
+        this.setBattleMsg(`${label} 的攻击没有命中！`);
+        this.later(() => { if (!this.state.battle || this.settled) return; next(); }, 420);
         return;
       }
       const res = this.damage(b.enemy, b.ally, sid);
@@ -794,24 +861,41 @@ export class GameEngine {
       let msg = `受到 ${res.dmg} 点伤害`;
       if (res.mult >= 2) msg += '，效果拔群！'; else if (res.mult <= 0.5) msg += '，效果不佳…'; else msg += '。';
       this.setBattleMsg(msg);
-      if (b.ally.hp <= 0) { b.ally.hp = 0; b.locked = false; this.later(() => this.allyFainted(), 700); return; }
+      if (b.ally.hp <= 0) { b.ally.hp = 0; this.later(() => this.allyFainted(), 620); return; }
       const st = this.tryInflictStatus(b.ally, sid, 'ally');
       if (st) this.setBattleMsg(`受到 ${res.dmg} 点伤害，${MONSTERS[b.ally.species].name} 陷入了${STATUS_DEFS[st].name}状态！`);
-      // 我方状态回合末结算
-      if (this.tickStatus(b.ally, MONSTERS[b.ally.species].name)) {
-        b.ally.hp = 0; b.locked = false; this.later(() => this.allyFainted(), 700); return;
-      }
-      this.later(() => { if (!this.state.battle) return; b.allyFx = 'idle'; b.mode = 'main'; b.locked = false; this.onSaveDirty(); }, 420);
+      this.later(() => { if (!this.state.battle || this.settled) return; b.allyFx = 'idle'; next(); }, 400);
     }, 380);
   }
 
-  /** 速度先手：敌方有效速度更高时，开场抢先出手一次（期间锁定玩家操作）。 */
-  private maybeEnemyFirst() {
-    const b = this.state.battle; if (!b) return;
-    if (isFaster(b.enemy, b.ally, b.terrain)) {
-      b.locked = true;
-      this.later(() => { if (this.state.battle && !this.settled && b.enemy.hp > 0) this.enemyTurn(true); }, 650);
+  /** 回合末：双方状态结算（中毒扣血/倒计时），随后解锁并回到 select，进入下一回合。 */
+  private finishTurn() {
+    const b = this.state.battle; if (!b || this.settled) return;
+    b.phase = 'nextRound';
+    const enemyLabel = `${b.boss ? '首领' : '野生'} ${MONSTERS[b.enemy.species].name}`;
+    if (this.tickStatus(b.enemy, enemyLabel) && b.enemy.hp <= 0) {
+      this.later(() => this.win(), 520); return;
     }
+    if (this.tickStatus(b.ally, MONSTERS[b.ally.species].name) && b.ally.hp <= 0) {
+      this.later(() => this.allyFainted(), 520); return;
+    }
+    b.order = []; b.enemySkill = '';
+    b.mode = 'main'; b.locked = false; b.phase = 'select';
+    b.round = this.rounds + 1;   // 解锁即展示下一回合，等待玩家选择
+    this.onSaveDirty();
+  }
+
+  /** 非技能行动（投球/换人/道具/逃跑失败）后的敌方反击：同样占用一个回合，走统一的回合演出。 */
+  private enemyTurn(_first = false) {
+    const b = this.state.battle; if (!b || this.settled || b.enemy.hp <= 0) return;
+    b.locked = true;
+    b.phase = 'resolve';
+    this.rounds++;
+    b.round = this.rounds;
+    const enemySkillId = this.pickEnemySkill();
+    b.enemySkill = SKILLS[enemySkillId]?.name || '';
+    b.order = ['enemy'];
+    this.later(() => this.resolveTurnAction(0, null, enemySkillId), 220);
   }
 
   private throwBall(ballId: BallId) {

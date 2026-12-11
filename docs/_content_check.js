@@ -191,7 +191,10 @@ check('六边形雷达图已渲染',
 check('精灵详情去掉精灵球底座只显示精灵本体',
   /\.mon-detail-ball\{[^}]*background:none/.test(read('web/src/styles.css'))
   && /\.mon-detail-ball::after\{ content:none/.test(read('web/src/styles.css')));
-check('速度先手判定存在', /isFaster/.test(growthRules) && /maybeEnemyFirst/.test(growthEngine) && /enemyTurn\(true\)/.test(growthEngine));
+check('回合制先手顺序：先制度 + 有效速度',
+  /isFaster/.test(growthRules) && /turnOrder/.test(growthRules) && /skillPriority/.test(growthRules)
+  && /beginTurn/.test(growthEngine) && /resolveTurnAction/.test(growthEngine) && /finishTurn/.test(growthEngine)
+  && !/maybeEnemyFirst/.test(growthEngine));
 check('升级 maxHp 带 IV/性格', /maxHpFor\(m\.species, m\.level, m\.iv, m\.nature\)/.test(growthRules));
 check('技能机定义 14 种且教会技能', /SKILL_MACHINES/.test(gd) && /isSkillMachineId/.test(gd) && (gd.match(/skill:\s*'(ember|bubble|vine|spark|rockfall|gust|blaze|surge|bolt|heal|thunderstorm|quake|solarflare|fireblade)'/g) || []).length === 14);
 check('技能机商店上架', (maps.match(/tm_\w+:\s*\{\s*name:\s*'技能机/g) || []).length === 14);
@@ -491,7 +494,7 @@ check('calcDamage/typeMultiplier 透传 terrain',
 check('isFaster 纳入场地先手', /export function isFaster[\s\S]{0,240}terrainSpeed\(terrain, a\.species\)/.test(terrainRules));
 check('战斗视图带 terrain 且两处入口设置', /terrain: TerrainId/.test(terrainEngine)
   && (terrainEngine.match(/terrain: terrainForDungeon\(/g) || []).length === 2);
-check('引擎伤害与先手传入场地', /b\?\.weather, b\?\.terrain\)/.test(terrainEngine) && /isFaster\(b\.enemy, b\.ally, b\.terrain\)/.test(terrainEngine));
+check('引擎伤害与先手传入场地', /b\?\.weather, b\?\.terrain\)/.test(terrainEngine) && /turnOrder\(b\.ally, allySkillId \|\| 'tackle', b\.enemy, enemySkillId, b\.terrain\)/.test(terrainEngine));
 check('startBattle 接 dungeonId', /startBattle\(speciesId: number, level: number, bossId\?: string, dungeonId\?: DungeonId\)/.test(terrainEngine));
 check('App 探索传 dungeonId 到战斗', /dungeonId: currentDungeon\.current/.test(terrainApp) && /enc\.dungeonId\)/.test(terrainApp));
 check('UI 显示场地条', /terrain-chip/.test(terrainUI) && /TERRAINS\[battle\.terrain\]/.test(terrainUI));
@@ -1363,6 +1366,43 @@ check('暂停菜单任务入口文案不再重复',
   && /label: '每日任务'/.test(w13Read('web/src/components/PauseMenu.tsx'))
   && !/label: '任务', sub: '每日/.test(w13Read('web/src/components/PauseMenu.tsx')));
 check('多分辨率布局审计脚本就位', fs.existsSync(path.join(__dirname, '_panel_layout_audit.js')));
+
+/* ===== 阶段 14：完整回合制对战 + 昨日检测遗留布局修复 ===== */
+const w14Engine = w13Read('web/src/game/engine.ts');
+const w14UI = w13Read('web/src/components/BattleUI.tsx');
+const w14Css = w13Read('web/src/styles.css');
+const w14Rules = w13Read('shared/rules.ts');
+const w14Gd = w13Read('shared/gamedata.ts');
+check('回合阶段状态机落地：select/resolve/fx/nextRound',
+  /'select' \| 'resolve' \| 'fx' \| 'nextRound' \| 'end'/.test(w14Engine)
+  && /b\.phase = 'resolve'/.test(w14Engine) && /b\.phase = 'select'/.test(w14Engine)
+  && /this\.rounds\+\+/.test(w14Engine));
+check('出手顺序按先制度 + 有效速度决定',
+  /export function turnOrder/.test(w14Rules) && /export function skillPriority/.test(w14Rules)
+  && /priority\?: number/.test(w14Gd) && /spark:.*priority: 1/.test(w14Gd)
+  && /turnOrder\(b\.ally/.test(w14Engine));
+check('连点防护：进入回合即锁定，UI 同步禁用全部技能',
+  /b\.locked \|\| b\.ballFx \|\| \(b\.phase \|\| 'select'\) !== 'select'\) return/.test(w14Engine)
+  && /unusable = empty \|\| railDisabled/.test(w14UI)
+  && /disabled=\{unusable\}/.test(w14UI));
+check('双方技能全部释放完才进入下一回合',
+  /resolveTurnAction\(i \+ 1, allySkillId, enemySkillId\)/.test(w14Engine)
+  && /i >= order\.length.*finishTurn\(\)/.test(w14Engine)
+  && /b\.enemySkill = SKILLS\[enemySkillId\]/.test(w14Engine));
+check('技能释放有可加速/跳过的回合延迟',
+  /this\.later\(\(\) => this\.resolveTurnAction\(0/.test(w14Engine)
+  && /b\.phase = 'fx'/.test(w14Engine)
+  && /toggleFxSpeed/.test(w14Engine) && /skipFx/.test(w14Engine));
+check('敌方 PP 与玩家统一扣减',
+  /b\.enemy\.pp\[slot\] = Math\.max\(0, \(b\.enemy\.pp\[slot\] \|\| 0\) - 1\)/.test(w14Engine));
+check('UI 展示回合数与对手本回合技能',
+  /round-chip/.test(w14UI) && /enemy-move/.test(w14UI) && /battle\.round \|\| 1/.test(w14UI));
+check('五类布局边界问题已修复',
+  /\.battle-left \.msg-avatar \.spirit-art\{ width:100% !important/.test(w14Css)
+  && /@media \(max-height:520px\)/.test(w14Css)
+  && /\.b-hub-panel\{ overflow-y:auto/.test(w14Css)
+  && /\.b-hero-zone\{ left:0/.test(w14Css)
+  && /\.home-scene-b\{ overflow:hidden/.test(w14Css));
 
 console.log('\n=== CONTENT CHECK ' + R.filter(x => x.pass).length + '/' + R.length + ' PASS ===');
 process.exit(R.every(x => x.pass) ? 0 : 1);

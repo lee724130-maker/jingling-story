@@ -61,15 +61,32 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     for (const b of btns) { const t = await b.textContent(); if (t && t.includes('精灵球')) return true; }
     return false;
   };
+  // 阶段 14：投球失败后敌方仍要走完一个回合，等回合解锁再点，避免点到禁用态
+  const waitReady = async () => {
+    for (let i = 0; i < 70; i++) {
+      const ok = await page.evaluate(() => {
+        const b = window.__game.state.battle;
+        return !b || (!b.locked && (b.phase || 'select') === 'select' && !b.ballFx);
+      });
+      if (ok) return;
+      await sleep(100);
+    }
+  };
   const throwOnce = async () => {
-    const btns = await page.$$('.actbtn');
-    let main = null;
-    for (const b of btns) { const t = await b.textContent(); if (t && t.includes('精灵球')) { main = b; break; } }
-    if (!main) return false;
-    await main.click(); await sleep(150);
-    const opts = await page.$$('.ball-opt');
-    for (const o of opts) { const t = await o.textContent(); if (t && t.includes('普通灵兽球')) { await o.click(); return true; } }
-    return false;
+    await waitReady();
+    // 用 DOM click 绕开弹窗入场动画导致的 "element is not stable"，显式检查禁用态
+    const opened = await page.evaluate(() => {
+      const main = [...document.querySelectorAll('.actbtn')].find(b => (b.textContent || '').includes('精灵球'));
+      if (!main || main.disabled) return false;
+      main.click(); return true;
+    });
+    if (!opened) return false;
+    await sleep(180);
+    return page.evaluate(() => {
+      const opt = [...document.querySelectorAll('.ball-opt')].find(b => (b.textContent || '').includes('普通灵兽球'));
+      if (!opt || opt.disabled) return false;
+      opt.click(); return true;
+    });
   };
 
   let failedOnce = false, retryTriggered = false, ballsBefore = 8, ballsAfterFail = 0;

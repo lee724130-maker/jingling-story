@@ -121,8 +121,8 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
     if (b) { b.locked = false; b.mode = 'main'; }
     g.useSkill(0);
   });
-  // 施法态窗口很短（~0.6s），敌方反击定时器可能提前清掉 skillFx；
-  // 用短轮询捕获 first-seen 快照，避免固定 sleep 恰好错过窗口造成偶发失败。
+  // 阶段 14：回合制在 useSkill 后先走 200ms 起始延迟再排定双方行动，施法态出现更晚；
+  // 轮询窗口放宽到 ~1s，捕获 first-seen 快照，避免固定采样错过施法窗口。
   const cast = await page.evaluate(async () => {
     const snap = () => {
       const scene = document.querySelector('.battle-scene');
@@ -132,10 +132,10 @@ function check(name, cond, extra) { R.push({ name, pass: !!cond }); console.log(
         bannerType: banner?.getAttribute('data-type') || '',
         bannerAfter: banner ? getComputedStyle(banner, '::after').content : '' };
     };
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 70; i++) {
       const s = snap();
       if (s.scene && s.skill && s.bannerType) return s;
-      await new Promise(r => setTimeout(r, 10));
+      await new Promise(r => setTimeout(r, 15));
     }
     return snap();
   });

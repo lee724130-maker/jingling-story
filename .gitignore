@@ -59,3 +59,12 @@ docs/_white_marks.json
 docs/_spirit_alpha_audit.png
 docs/_spirit_mark_*.png
 docs/_spirit_zoom_*.png
+
+# 回归/验收截图一律不入库（跑测试可重新生成）
+# 历史累积曾使公开仓库膨胀到 1 GB：视觉回归每次覆盖都会在历史里新增一份 blob。
+# 游戏成品素材在 web/public/art/ 与 web/public/models/，不受此规则影响。
+docs/**/*.png
+docs/**/*.jpg
+docs/**/*.jpeg
+docs/**/*.webp
+

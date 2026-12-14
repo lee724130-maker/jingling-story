@@ -2,11 +2,12 @@ node_modules/
 dist/
 *.log
 
-# 敏感凭证：绝不提交
-.env
-.env.local
-.env.*.local
-server/.env
+# ===== 敏感凭证：绝不提交 =====
+# 全量收编所有 .env 变体（.env / .env.local / .env.development / .env.production / web/.env / server/.env.* 等）
+# 放行模板文件：任何层级的 *.env.example 仍可入库，但只允许放占位符
+.env*
+!.env.example
+!**/.env.example
 
 # 生成脚本（含调用逻辑，可保留但不提交 Key）
 docs/_gen_art.js
@@ -67,4 +68,11 @@ docs/**/*.png
 docs/**/*.jpg
 docs/**/*.jpeg
 docs/**/*.webp
+
+# ===== 本地安全工具（可重新下载，不入库）=====
+# gitleaks 二进制约 22MB，由 tools/setup-gitleaks.sh 按需下载
+tools/bin/
+# gitleaks 扫描产物
+gitleaks-report.json
+.gitleaks-cache/
 

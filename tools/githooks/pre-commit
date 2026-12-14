@@ -1,0 +1,98 @@
+#!/bin/sh
+# ============================================================
+# 精灵物语 · 提交前敏感信息防线
+# ============================================================
+# 安装：git config core.hooksPath tools/githooks
+# 卸载：git config --unset core.hooksPath
+# 绕过：git commit --no-verify   （仅在你已确认改动无敏感信息时使用）
+#
+# 三层拦截：
+#   1) 结构性拦截 —— .env 类文件禁止入库（.env.example 除外）
+#   2) 内容扫描   —— gitleaks 扫暂存区；未安装时降级为内置正则
+#   3) 服务器信息 —— 公网 IP 拦截（私网/回环放行）
+# ============================================================
+
+ROOT=$(git rev-parse --show-toplevel) || exit 1
+cd "$ROOT" || exit 1
+
+if [ -t 1 ]; then
+  R='\033[31m'; Y='\033[33m'; G='\033[32m'; D='\033[2m'; N='\033[0m'
+else
+  R=''; Y=''; G=''; D=''; N=''
+fi
+
+fail=0
+
+# 暂存的文件列表（新增/修改/复制/重命名）
+STAGED=$(git diff --cached --name-only --diff-filter=ACMR)
+
+if [ -z "$STAGED" ]; then
+  exit 0
+fi
+
+# ------------------------------------------------------------
+# 1) .env 类文件结构性拦截
+# ------------------------------------------------------------
+ENV_HITS=$(printf '%s\n' "$STAGED" | grep -E '(^|/)\.env($|\.)' | grep -vE '\.env\.example$' || true)
+if [ -n "$ENV_HITS" ]; then
+  printf "${R}[1/3] .env 类文件被暂存，禁止提交${N}\n"
+  printf '%s\n' "$ENV_HITS" | sed 's/^/      /'
+  printf "${D}      修复：git restore --staged <文件>，并把真实值写进已忽略的本地 .env${N}\n"
+  fail=1
+fi
+
+# ------------------------------------------------------------
+# 2) 密钥扫描：优先 gitleaks，缺失则内置正则降级
+# ------------------------------------------------------------
+GL=''
+if [ -x 'tools/bin/gitleaks.exe' ]; then
+  GL='tools/bin/gitleaks.exe'
+elif [ -x 'tools/bin/gitleaks' ]; then
+  GL='tools/bin/gitleaks'
+elif command -v gitleaks >/dev/null 2>&1; then
+  GL='gitleaks'
+fi
+
+if [ -n "$GL" ]; then
+  if ! "$GL" git --staged --pre-commit --config .gitleaks.toml \
+        --no-banner --no-color --redact -v >/tmp/gl_out.txt 2>&1; then
+    printf "${R}[2/3] gitleaks 发现疑似密钥，已阻止提交${N}\n"
+    grep -E 'File:|RuleID:|Secret:|Line:' /tmp/gl_out.txt | head -40 | sed 's/^/      /'
+    printf "${D}      若为误报，在 .gitleaks.toml 的 allowlist 里加规则，勿直接 --no-verify${N}\n"
+    fail=1
+  fi
+else
+  printf "${Y}[2/3] 未找到 gitleaks，降级为内置正则检查${N}\n"
+  printf "${D}      建议安装：bash tools/setup-gitleaks.sh${N}\n"
+  PATTERNS='-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.'
+  LEAK=$(git diff --cached -U0 --no-color | grep -E '^\+' | grep -vE '^\+\+\+' | grep -nE "$PATTERNS" || true)
+  if [ -n "$LEAK" ]; then
+    printf "${R}      命中疑似密钥：${N}\n"
+    printf '%s\n' "$LEAK" | head -20 | sed 's/^/      /'
+    fail=1
+  fi
+fi
+
+# ------------------------------------------------------------
+# 3) 公网 IP 检查（服务器信息泄露）
+# ------------------------------------------------------------
+# 排除：回环、私网 A/B/C、链路本地、广播、以及行尾带 ip-ok 的显式豁免
+IP_HITS=$(git diff --cached -U0 --no-color \
+  | grep -E '^\+' | grep -vE '^\+\+\+' \
+  | grep -nE '([0-9]{1,3}\.){3}[0-9]{1,3}' \
+  | grep -vE '127\.[0-9]+\.[0-9]+\.[0-9]+|0\.0\.0\.0|192\.168\.|(^|[^0-9])10\.[0-9]+\.[0-9]+\.[0-9]+|172\.(1[6-9]|2[0-9]|3[01])\.|255\.255\.|169\.254\.|ip-ok' \
+  || true)
+if [ -n "$IP_HITS" ]; then
+  printf "${Y}[3/3] 检测到疑似公网 IP，请确认是否应入库${N}\n"
+  printf '%s\n' "$IP_HITS" | head -15 | sed 's/^/      /'
+  printf "${D}      若确属文档示例，在该行行尾加注释 ip-ok 即可放行${N}\n"
+  fail=1
+fi
+
+if [ "$fail" -ne 0 ]; then
+  printf "\n${R}提交已阻止。${N} 处理完上述问题后重新 git add && git commit。\n\n"
+  exit 1
+fi
+
+printf "${G}敏感信息检查通过${N}（.env / 密钥 / 公网 IP）\n"
+exit 0

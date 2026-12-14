@@ -1,0 +1,47 @@
+# 精灵物语 · gitleaks 配置
+# 作用：在 pre-commit 与手动全量扫描时，识别密钥/令牌/私钥，并放行模板占位符。
+# 原则：宁可误报也不要漏报；只放行「明确的占位符形态」，不放行整个 .env.example 文件，
+#       这样万一有人往 example 里填了真实值，依然会被抓出来。
+
+title = "精灵物语 · 密钥扫描规则"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "放行占位符形态与第三方产物目录"
+
+# 只对匹配到的 secret 值做正则豁免，不按文件整体豁免
+regexTarget = "secret"
+regexes = [
+  # <REPLACE_WITH_RANDOM_64_CHARS> / <DB_HOST> / <DB_PASSWORD> 等模板占位符
+  '''^<[A-Za-z0-9_]+>$''',
+  # 文档里出现的示例值
+  '''^(your|example|placeholder|changeme|dummy)[-_a-z0-9]*$''',
+]
+
+paths = [
+  # 第三方依赖与构建产物
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  # 本工具自身
+  '''(^|/)tools/bin/''',
+  # 打包进仓库的第三方库（playwright 内核，含 Sec-WebSocket-Key 等固有字符串）
+  '''(^|/)tools/playwright-core/''',
+  # 本地运行数据与存档（已 .gitignore，含玩家账号字段，不入库）
+  '''(^|/)server/data/''',
+  '''(^|/)server/backups/''',
+  # 3D 模型处理临时目录
+  '''(^|/)\.tmp_model2?/''',
+  # 浏览器测试临时目录
+  '''(^|/)\.chrome-e2e/''',
+  # 本地真实凭证文件：永不入库，由 pre-commit 第 1 层结构性拦截负责，
+  # 此处排除只为消除 dir 全量扫描的噪音（.env.example 不在此列，仍会被扫）
+  '''(^|/)\.env$''',
+  '''(^|/)\.env\.(local|development|production|test|staging)$''',
+  # 已 .gitignore 的生成脚本（含本地测试 JWT）
+  '''(^|/)docs/_b_visual_.*\.js$''',
+  # 测试/审计脚本里刻意构造的假 token（形如 test-xxx / fake-xxx）
+  '''(^|/)docs/_e2e.*\.js$''',
+  '''(^|/)docs/_content_check\.js$''',
+]
